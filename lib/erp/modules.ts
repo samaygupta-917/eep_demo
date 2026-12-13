@@ -49,92 +49,42 @@ export const hub = (label: string, tabs: ModLink[]): ModLink => ({
   tabs,
 });
 
+// Each module lists its screens directly (no menus inside menus): hover a module and click the screen.
 export const MODULES: ModuleDef[] = [
   {
-    key: "accounting",
-    label: "Accounting",
-    color: "#1e40af",
-    blurb: "Invoices, payments, journal entries, banking, tax and budgets",
+    key: "selling",
+    label: "Selling",
+    color: "#2563eb",
+    blurb: "Customers, quotations, invoices, deliveries and the shop counter (POS)",
     groups: [
       {
-        title: "Entries & setup",
+        title: "Sell",
         links: [
-          hub("Invoices & payments", [doc("sales-invoice"), doc("payment-entry"), doc("journal-entry")]),
-          hub("Banking & tax", [
-            page("Bank Reconciliation", "banking", ["admin"]),
-            doc("bank-account"),
-            doc("bank-transaction"),
-            rep("tax-summary"),
-            doc("tax-template"),
-          ]),
-          hub("Accounts & budgets", [
-            page("Chart of Accounts", "accounting/chart", ["admin"]),
-            page("Accounts overview", "accounts", ["admin"]),
-            doc("cost-center"),
-            doc("budget"),
-            rep("budget-variance"),
-          ]),
+          page("Point of Sale", "pos", ["admin", "rep"]),
+          doc("sales-invoice"),
+          doc("customer"),
+          doc("quotation"),
+          doc("delivery-note"),
+          page("Loyalty & rewards", "loyalty", ["admin", "rep", "store", "executive"]),
+        ],
+      },
+      {
+        title: "Prices & counter",
+        links: [
+          doc("price-list"),
+          doc("scheme", "Offers"),
+          doc("pos-invoice", "Counter bills"),
+          doc("pos-closing-entry", "Shift closings"),
+          doc("pos-profile", "Counter setup"),
         ],
       },
       {
         title: "Reports",
         links: [
-          hub("Financial statements", [
-            rep("profit-and-loss"),
-            rep("balance-sheet"),
-            rep("cash-flow"),
-            page("Cash flow forecast", "cash-forecast", ["admin", "executive"]),
-            rep("consolidated", "Consolidated Statement"),
-            rep("profitability"),
-          ]),
-          hub("Ledgers & dues", [
-            rep("general-ledger"),
-            rep("trial-balance"),
-            rep("trial-balance-party"),
-            rep("accounts-receivable"),
-            rep("accounts-payable"),
-          ]),
-        ],
-      },
-    ],
-  },
-  {
-    key: "stock",
-    label: "Stock",
-    color: "#0d9488",
-    blurb: "Stock entries, deliveries, picking, packing, serials, batches and stock reports",
-    groups: [
-      {
-        title: "Transactions",
-        links: [
-          hub("Stores & transfers", [
-            page("Stores & dispatch", "stores", ["admin", "rep"]),
-            doc("store-transfer"),
-            doc("store"),
-            rep("store-transfers"),
-          ]),
-          hub("Moves & deliveries", [
-            doc("stock-entry"),
-            doc("stock-reconciliation"),
-            doc("landed-cost-voucher"),
-            doc("delivery-note"),
-            doc("pick-list"),
-            doc("packing-slip"),
-          ]),
-          hub("Warehouses, serials & batches", [doc("warehouse"), doc("serial-no"), doc("batch")]),
-        ],
-      },
-      {
-        title: "Reports",
-        links: [
-          hub("Stock reports", [
-            rep("stock-balance"),
-            rep("stock-ledger"),
-            rep("stock-projected-qty"),
-            rep("stock-analytics"),
-            page("Ageing & dead stock", "stock-ageing", ["admin", "executive"]),
-            rep("stock-ageing", "Ageing by warehouse"),
-          ]),
+          page("Sales trends", "trends", ["admin", "executive"]),
+          rep("sales-register"),
+          rep("accounts-receivable", "Who owes us"),
+          page("Credit control", "credit", ["admin", "executive"]),
         ],
       },
     ],
@@ -146,70 +96,139 @@ export const MODULES: ModuleDef[] = [
     blurb: "Requests, supplier quotes, purchase orders and goods received",
     groups: [
       {
-        title: "Purchasing",
+        title: "Buy",
         links: [
-          hub("Orders & receipts", [
-            page("Buy stock (reorder)", "reorder", ["admin"]),
-            page("Purchase Orders", "purchase-orders", ["admin"]),
-            doc("purchase-receipt"),
-            doc("material-request"),
-            doc("supplier-quotation"),
-            rep("supplier-quotation-comparison"),
-          ]),
-          hub("Suppliers & items", [
-            page("Suppliers", "suppliers", ["admin"]),
-            doc("item"),
-            doc("item-group"),
-            doc("price-list"),
-          ]),
-          hub("Purchase reports", [
-            rep("purchase-analytics"),
-            rep("purchase-register"),
-            rep("accounts-payable"),
-          ]),
+          page("Buy stock", "reorder", ["admin"]),
+          page("Purchase orders", "purchase-orders", ["admin"]),
+          page("PO approvals", "po-approvals", ["admin"]),
+          doc("purchase-receipt", "Goods received"),
+          doc("supplier-quotation", "Supplier quotes"),
+        ],
+      },
+      {
+        title: "Suppliers & items",
+        links: [
+          page("Suppliers", "suppliers", ["admin"]),
+          doc("item"),
+          page("Categories", "categories", ["admin"]),
+        ],
+      },
+      {
+        title: "Reports",
+        links: [rep("purchase-register"), rep("accounts-payable", "What we owe"), rep("po-tracking")],
+      },
+    ],
+  },
+  {
+    key: "stock",
+    label: "Stock",
+    color: "#0d9488",
+    blurb: "Stock entries, deliveries, picking, packing, serials, batches and stock reports",
+    groups: [
+      {
+        title: "Move stock",
+        links: [
+          page("Stores & dispatch", "stores", ["admin", "rep"]),
+          doc("stock-entry", "Stock moves"),
+          doc("pick-list", "Picking lists"),
+          doc("delivery-note"),
+          doc("stock-reconciliation", "Stock corrections"),
+        ],
+      },
+      {
+        title: "Setup",
+        links: [doc("warehouse"), doc("batch"), doc("serial-no")],
+      },
+      {
+        title: "Reports",
+        links: [
+          rep("stock-balance", "Stock on hand"),
+          rep("stock-ledger", "Stock movements"),
+          page("Ageing & dead stock", "stock-ageing", ["admin", "executive"]),
         ],
       },
     ],
   },
   {
-    key: "selling",
-    label: "Selling",
-    color: "#2563eb",
-    blurb: "Customers, quotations, invoices, deliveries and the shop counter (POS)",
+    key: "accounting",
+    label: "Accounting",
+    color: "#1e40af",
+    blurb: "Invoices, payments, journal entries, banking, tax and budgets",
     groups: [
       {
-        title: "Selling",
+        title: "Money in & out",
         links: [
-          hub("Invoices & customers", [
-            doc("sales-invoice"),
-            doc("customer"),
-            doc("quotation"),
-            doc("delivery-note"),
-          ]),
-          hub("Counter (POS)", [
-            page("POS terminal", "pos", ["admin", "rep"]),
-            doc("pos-invoice"),
-            doc("pos-opening-entry", "Shift openings"),
-            doc("pos-closing-entry", "Shift closings"),
-            doc("pos-profile"),
-          ]),
-          hub("Items, prices & offers", [doc("item"), doc("item-group"), doc("price-list"), doc("scheme")]),
-          hub("Sales reports", [
-            page("Sales trends", "trends", ["admin", "executive"]),
-            page("Credit control", "credit", ["admin", "executive"]),
-            page("Cash flow forecast", "cash-forecast", ["admin", "executive"]),
-            page("Loyalty & rewards", "loyalty", ["admin", "rep", "store", "executive"]),
-            rep("sales-analytics"),
-            rep("sales-register"),
-            rep("pos-register"),
-            rep("accounts-receivable"),
-            rep("profitability"),
-          ]),
+          doc("payment-entry", "Payments"),
+          doc("journal-entry", "Journal entries"),
+          page("Bank reconciliation", "banking", ["admin"]),
+          doc("budget"),
+        ],
+      },
+      {
+        title: "Statements",
+        links: [
+          rep("profit-and-loss"),
+          rep("balance-sheet"),
+          rep("cash-flow"),
+          rep("general-ledger"),
+          rep("tax-summary"),
+        ],
+      },
+      {
+        title: "Setup",
+        links: [
+          page("Chart of accounts", "accounting/chart", ["admin"]),
+          doc("bank-account"),
+          doc("tax-template"),
         ],
       },
     ],
   },
 ];
+
+/** everything the old menus reached, for search (Ctrl+K) and the module pages: nothing is lost */
+export const MORE_LINKS: Record<string, ModLink[]> = {
+  selling: [
+    doc("item"),
+    doc("item-group"),
+    doc("pos-opening-entry", "Shift openings"),
+    page("Cash flow forecast", "cash-forecast", ["admin", "executive"]),
+    rep("sales-analytics"),
+    rep("pos-register", "Counter (POS) sales"),
+    rep("profitability"),
+  ],
+  buying: [
+    doc("material-request", "Purchase requests"),
+    rep("supplier-quotation-comparison"),
+    doc("item-group"),
+    doc("price-list"),
+    rep("purchase-analytics"),
+  ],
+  stock: [
+    doc("store-transfer"),
+    doc("store"),
+    rep("store-transfers"),
+    doc("landed-cost-voucher"),
+    doc("packing-slip"),
+    rep("stock-projected-qty"),
+    rep("stock-analytics"),
+    rep("stock-ageing", "Ageing by warehouse"),
+  ],
+  accounting: [
+    doc("sales-invoice"),
+    doc("bank-transaction"),
+    page("Accounts overview", "accounts", ["admin"]),
+    doc("cost-center"),
+    rep("budget-variance"),
+    page("Cash flow forecast", "cash-forecast", ["admin", "executive"]),
+    rep("consolidated", "Consolidated Statement"),
+    rep("profitability"),
+    rep("trial-balance"),
+    rep("trial-balance-party"),
+    rep("accounts-receivable"),
+    rep("accounts-payable"),
+  ],
+};
 
 /** the hub a link belongs to, and its tabs the role may see */
 export function visibleLink(l: ModLink, role: Role): ModLink | null {
@@ -230,12 +249,10 @@ export const EXECUTIVE_LINKS: ModGroup[] = [
   {
     title: "Financial statements",
     links: [
-      hub("Statements", [
-        rep("profit-and-loss"),
-        rep("balance-sheet"),
-        rep("cash-flow"),
-        rep("consolidated", "Consolidated Statement"),
-      ]),
+      rep("profit-and-loss"),
+      rep("balance-sheet"),
+      rep("cash-flow"),
+      rep("consolidated", "Consolidated Statement"),
       rep("profitability"),
       rep("budget-variance"),
     ],
@@ -253,19 +270,21 @@ export const EXECUTIVE_LINKS: ModGroup[] = [
   {
     title: "Sales & purchasing",
     links: [
-      hub("Sales", [
-        rep("sales-analytics"),
-        rep("sales-register"),
-        rep("pos-register", "Counter (POS) sales"),
-      ]),
-      hub("Purchasing", [rep("purchase-analytics"), rep("purchase-register")]),
-      hub("Receivables & payables", [rep("accounts-receivable"), rep("accounts-payable")]),
+      rep("sales-analytics"),
+      rep("sales-register"),
+      rep("pos-register", "Counter (POS) sales"),
+      rep("purchase-analytics"),
+      rep("purchase-register"),
+      rep("accounts-receivable"),
+      rep("accounts-payable"),
     ],
   },
   {
     title: "Stock & tax",
     links: [
-      hub("Stock", [rep("stock-balance"), rep("stock-ageing"), rep("stock-analytics")]),
+      rep("stock-balance"),
+      rep("stock-ageing"),
+      rep("stock-analytics"),
       rep("store-transfers"),
       rep("tax-summary"),
     ],

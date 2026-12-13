@@ -59,7 +59,7 @@ import { salesDrop } from "@/lib/erp/trends";
 import { poOverdue } from "@/lib/perf";
 import { WORKSPACES, workspaceGroups } from "@/lib/erp/workspaces";
 import { todoItems } from "@/lib/erp/todo";
-import { EXECUTIVE_LINKS, MODULES, visibleGroups, type ModGroup } from "@/lib/erp/modules";
+import { EXECUTIVE_LINKS, MODULES, MORE_LINKS, visibleGroups, type ModGroup } from "@/lib/erp/modules";
 import { useStore } from "@/lib/store";
 import { modalOpen } from "@/components/ui";
 import { FullViewContext, isFullUrl } from "@/components/FullView";
@@ -880,6 +880,23 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
           kind: "page",
           trail: [{ label: n.label, href: n.href }],
         });
+    }
+  // screens kept off the short module menus are still found by search
+  for (const m of MODULES)
+    for (const l of MORE_LINKS[m.key] ?? []) {
+      const href = `${base}/${l.href}`;
+      if (!l.roles.includes(role) || jumps.some((j) => j.href === href)) continue;
+      const home = `${base}/m/${m.key}`;
+      jumps.push({
+        label: l.label,
+        href,
+        group: `${m.label} › More`,
+        kind: "page",
+        trail: [
+          { label: m.label, href: home },
+          { label: l.label, href },
+        ],
+      });
     }
 
   // one-click "new" for everything this person may create

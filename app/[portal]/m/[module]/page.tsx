@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { ArrowRight, BarChart3, FileText, LayoutList } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { MODULES, visibleGroups } from "@/lib/erp/modules";
+import { MODULES, MORE_LINKS, visibleGroups } from "@/lib/erp/modules";
 import {
   accountingKpis,
   buyingKpis,
@@ -26,7 +26,11 @@ export default function Workspace() {
   const { module, portal } = useParams<{ module: string; portal: string }>();
   const { data, user } = useStore();
   const mod = MODULES.find((m) => m.key === module);
-  const groups = mod ? visibleGroups(mod, user!.role) : [];
+  const more = mod ? (MORE_LINKS[mod.key] ?? []).filter((l) => l.roles.includes(user!.role)) : [];
+  // the short menu, plus everything else this module has, in one flat list
+  const groups = mod
+    ? [...visibleGroups(mod, user!.role), ...(more.length ? [{ title: "More", links: more }] : [])]
+    : [];
 
   const body = useMemo(() => {
     if (!mod) return null;
@@ -131,9 +135,7 @@ export default function Workspace() {
                       {b.name}
                     </Link>
                     <span className="truncate text-slate-500">{item(data, b.itemCode)?.itemName}</span>
-                    <Badge tone={b.expiryDate < isoDate() ? "danger" : "warn"}>
-                      {fmtDate(b.expiryDate)}
-                    </Badge>
+                    <Badge tone={b.expiryDate < isoDate() ? "danger" : "warn"}>{fmtDate(b.expiryDate)}</Badge>
                   </li>
                 ))}
                 {!k.expiringBatches.length && (
