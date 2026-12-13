@@ -4,7 +4,8 @@ import ExportMenu from "@/components/ExportMenu";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Cake, CheckCircle2, Gift, Heart, Plus, Sparkles, Users } from "lucide-react";
+import { Cake, CheckCircle2, Gift, Heart, Plus, Sparkles, Users, Wand2 } from "lucide-react";
+import ProgramBanner from "@/components/loyalty/ProgramBanner";
 import { useStore } from "@/lib/store";
 import {
   autoSendWishes,
@@ -172,6 +173,11 @@ export default function LoyaltyPage() {
               }
             />
             <FullViewButton />
+            {user!.role === "admin" && (
+              <Link href="/admin/loyalty/program" className="btn-ghost">
+                <Wand2 size={16} /> Programme builder
+              </Link>
+            )}
             {canEdit && (
               <button
                 className="btn-primary"
@@ -186,6 +192,8 @@ export default function LoyaltyPage() {
           </>
         }
       />
+
+      {user!.role === "admin" && <ProgramBanner />}
 
       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
         <StatCard
@@ -407,6 +415,16 @@ export default function LoyaltyPage() {
         </Table>
       )}
 
+      {tab === "rules" && L.settings.program?.active && (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <b>{L.settings.program.title}</b> from the programme builder is live, so bills earn by its rules.
+          The earning rate and tiers below only apply if it&apos;s paused. Bonuses (welcome, birthday,
+          anniversary) still apply.{" "}
+          <Link href="/admin/loyalty/program" className="font-medium underline">
+            Open the builder
+          </Link>
+        </p>
+      )}
       {tab === "rules" && <Rules settings={L.settings} editable={isAdmin} />}
 
       <Modal open={adding} onClose={() => setAdding(false)} title="New loyalty member">
@@ -460,7 +478,7 @@ function Rules({ settings, editable }: { settings: LoyaltySettings; editable: bo
             onSubmit={(e) => {
               e.preventDefault();
               run((d) => {
-                d.loyalty!.settings = f;
+                d.loyalty!.settings = { ...f, program: d.loyalty!.settings.program };
               });
               setSaved(true);
               setTimeout(() => setSaved(false), 2500);

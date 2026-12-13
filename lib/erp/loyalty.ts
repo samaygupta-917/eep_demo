@@ -8,6 +8,7 @@
 import type { ErpData } from "../types";
 import type { Rec } from "./types";
 import { getRec, invalidateGL, recs, round2 } from "./ledger";
+import { programEarn } from "./loyaltyProgram";
 
 export interface LoyaltyMember {
   id: string;
@@ -52,6 +53,8 @@ export interface LoyaltySettings {
   birthdayBonus: number;
   anniversaryBonus: number;
   tiers: Tier[];
+  /** the programme designed in the loyalty builder; once active it sets how bills earn */
+  program?: import("./loyaltyProgram").LoyaltyProgram;
 }
 
 export interface Wish {
@@ -245,11 +248,32 @@ export function addPoints(
   loyaltyOf(d).txns.push({ id: uid(), memberId, date, kind, points: Math.round(points), note, by });
 }
 
+/**
+ * Points one bill earns: by the live programme from the loyalty builder if there is one,
+ * otherwise points per $ × the member's tier multiplier.
+ */
+export function earnFor(
+  d: ErpData,
+  memberId: string | undefined,
+  amount: number,
+  opts: { discounted?: boolean; now?: Date } = {},
+) {
+  const s = loyaltySettings(d);
+  const st = memberId ? memberStats(d, memberId, opts.now) : null;
+  const tier = st ? st.tier : tierFor(d, 0).tier;
+  const p = programEarn(d, amount, st?.spend ?? 0, opts);
+  if (p) return { points: p.points, note: p.note, tier };
+  return {
+    points: Math.floor(Math.max(0, amount) * s.earnPerDollar * tier.multiplier),
+    note: `${tier.name} ×${tier.multiplier}`,
+    tier,
+  };
+}
+
 /** points for a bill entered by hand at the counter ("customer being served") */
 export function pointsForBill(d: ErpData, memberId: string | undefined, amount: number) {
-  const s = loyaltySettings(d);
-  const tier = memberId ? memberStats(d, memberId).tier : tierFor(d, 0).tier;
-  return { points: Math.floor(Math.max(0, amount) * s.earnPerDollar * tier.multiplier), tier };
+  const e = earnFor(d, memberId, amount);
+  return { points: e.points, tier: e.tier, note: e.note };
 }
 
 /** gives a member points for a bill entered by hand; an invoice number earns points only once */
@@ -270,7 +294,7 @@ export function addBillPoints(
     const who = member(d, used.memberId)?.name;
     return { error: `Invoice ${no} already earned points${who ? ` for ${who}` : ""}` };
   }
-  const { points, tier } = pointsForBill(d, memberId, amount);
+  const { points, note } = pointsForBill(d, memberId, amount);
   if (points)
     L.txns.push({
       id: uid(),
@@ -279,7 +303,7 @@ export function addBillPoints(
       kind: "earn",
       points,
       billNo: no,
-      note: `Bill of $${amount.toFixed(2)} · ${tier.name} ×${tier.multiplier}`,
+      note: `Bill of $${amount.toFixed(2)} · ${note}`,
       by,
     });
   return { points, balance: pointsBalance(d, memberId) };
@@ -296,6 +320,14 @@ export function redeemLimit(d: ErpData, memberId: string | undefined, billTotal:
       value: 0,
       balance,
       reason: `Needs ${s.minRedeem} ${pointsLabel(d)} to redeem (has ${balance})`,
+    };
+  const t = s.program?.active ? s.program.terms : null;
+  if (t?.minBillToRedeem && billTotal < t.minBillToRedeem)
+    return {
+      points: 0,
+      value: 0,
+      balance,
+      reason: `Rewards can be used on bills of $${t.minBillToRedeem} or more`,
     };
   const cap = Math.floor((billTotal * s.maxRedeemPct) / 100 / s.pointValue);
   const points = Math.min(balance, cap);
@@ -368,9 +400,11 @@ export function pointsAfterBill(d: ErpData, r: Rec, by?: string) {
       note: `Paid $${usedValue.toFixed(2)} with ${pointsLabel(d)}`,
       by,
     });
-  const before = memberStats(d, mid);
   const base = Math.max(0, Number(r.roundedTotal) - usedValue);
-  const earned = Math.floor(base * s.earnPerDollar * before.tier.multiplier);
+  const discounted =
+    (r.items ?? []).some((l: Rec) => Number(l.discountPct) > 0 && !l.scheme) || Number(r.discountAmount) > 0;
+  const e = earnFor(d, mid, base, { discounted });
+  const earned = e.points;
   if (earned)
     L.txns.push({
       id: uid(),
@@ -379,7 +413,7 @@ export function pointsAfterBill(d: ErpData, r: Rec, by?: string) {
       kind: "earn",
       points: earned,
       billNo: r.name,
-      note: `${before.tier.name} ×${before.tier.multiplier}`,
+      note: e.note,
       by,
     });
   r.pointsEarned = earned;

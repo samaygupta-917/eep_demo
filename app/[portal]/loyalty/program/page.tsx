@@ -1,0 +1,1194 @@
+"use client";
+
+// Loyalty programme builder: choose the type, design it next to a live preview of the customer's card,
+// check what's left to customise, then go live with SMS, WhatsApp and email messages.
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgePercent,
+  Check,
+  CheckCircle2,
+  Coins,
+  Footprints,
+  Gift,
+  Home,
+  Image as ImageIcon,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Paintbrush,
+  PartyPopper,
+  Settings2,
+  Trash2,
+  Type,
+  Upload,
+  X,
+} from "lucide-react";
+import { useStore } from "@/lib/store";
+import {
+  BANNERS,
+  MODE_META,
+  TYPE_META,
+  activateProgram,
+  defaultStages,
+  newProgram,
+  pauseProgram,
+  pointValueOf,
+  saveProgram,
+  sectionsFor,
+  stageErrors,
+  type CashbackMode,
+  type LoyaltyProgram,
+  type ProgramType,
+  type Section,
+} from "@/lib/erp/loyaltyProgram";
+import { loyaltyOf } from "@/lib/erp/loyalty";
+import { NoAccess } from "@/components/ui";
+import ProgramCard, { bannerStyle, ruleLine } from "@/components/loyalty/ProgramCard";
+
+type Step = "choose" | "cashback" | "build" | "activate" | "live";
+type Panel = Section | "redeem";
+
+const PANEL_META: Record<Section, { label: string; icon: typeof Paintbrush }> = {
+  theme: { label: "Theme", icon: Paintbrush },
+  title: { label: "Title", icon: Type },
+  points: { label: "Points", icon: Coins },
+  reward: { label: "Reward", icon: Gift },
+  terms: { label: "Terms", icon: Settings2 },
+};
+const STEP_PROGRESS: Record<Step, number> = { choose: 8, cashback: 25, build: 55, activate: 85, live: 100 };
+const TYPE_ICON: Record<ProgramType, typeof Coins> = {
+  cashback: BadgePercent,
+  points: Coins,
+  visits: Footprints,
+};
+
+/** shrinks an uploaded picture so it fits in the browser's saved data */
+function readImage(file: File, max: number): Promise<string> {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = () => rej(new Error("Could not read the file"));
+    r.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => rej(new Error("That file isn't a picture"));
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = String(r.result);
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+export default function LoyaltyProgramPage() {
+  const { data, user, update } = useStore();
+  const saved = loyaltyOf(data).settings.program;
+  const firm = data.settings.firmName;
+  const [step, setStep] = useState<Step>(saved ? "build" : "choose");
+  const [p, setP] = useState<LoyaltyProgram>(() =>
+    saved ? structuredClone(saved) : newProgram("points", firm),
+  );
+  const [panel, setPanel] = useState<Panel>("theme");
+  const [stage, setStage] = useState<string | null>(null);
+  const [checklist, setChecklist] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const errors = useMemo(() => stageErrors(p), [p]);
+  const members = loyaltyOf(data).members.length;
+  if (user!.role !== "admin") return <NoAccess />;
+
+  // any change counts the open section as customised
+  const set = (patch: Partial<LoyaltyProgram>) =>
+    setP((x) => {
+      const sec: Section = panel === "redeem" ? "title" : panel;
+      return { ...x, ...patch, touched: x.touched.includes(sec) ? x.touched : [...x.touched, sec] };
+    });
+  const open = (s: Panel) => {
+    setPanel(s);
+    const sec: Section = s === "redeem" ? "title" : s;
+    setP((x) => (x.touched.includes(sec) ? x : { ...x, touched: [...x.touched, sec] }));
+  };
+  const say = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast((t) => (t === m ? null : t)), 4000);
+  };
+
+  const choose = (type: ProgramType) => {
+    const fresh = newProgram(type, firm, "basic");
+    // keep the look if they already designed one
+    setP(
+      saved
+        ? { ...fresh, theme: saved.theme, howToRedeem: saved.howToRedeem, channels: saved.channels }
+        : fresh,
+    );
+    setStep(type === "cashback" ? "cashback" : "build");
+    setPanel("theme");
+  };
+  const setMode = (m: CashbackMode) =>
+    setP((x) => ({ ...x, cashbackMode: m, stages: defaultStages("cashback", m) }));
+
+  const addStage = () => {
+    setP((x) => {
+      const last = x.stages.at(-1);
+      const id = Math.random().toString(36).slice(2, 9);
+      let st;
+      if (x.type === "cashback") {
+        const from = last ? (last.to ?? last.from) + (last.to ? 0.01 : 500) : 0;
+        if (last && (last.to === null || last.to === undefined)) last.to = Math.round(from - 0.01);
+        st = {
+          id,
+          from: Math.round(from * 100) / 100,
+          to: null,
+          value: (last?.value ?? 2) + 2,
+          label: x.cashbackMode === "lifetime" ? "Platinum" : "",
+        };
+      } else {
+        const from = last ? Math.round(last.from * 1.6) : x.type === "visits" ? 3 : 500;
+        const value = last ? Math.round(last.value * 1.7) : 20;
+        st = { id, from, to: null, value, label: `Get $${value} off your bill` };
+      }
+      setStage(id);
+      return { ...x, stages: [...x.stages.map((s) => ({ ...s })), st] };
+    });
+    open("reward");
+  };
+  const patchStage = (id: string, patch: Partial<LoyaltyProgram["stages"][number]>) =>
+    setP((x) => ({ ...x, stages: x.stages.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
+
+  const next = () => {
+    if (step === "cashback") return setStep("build");
+    if (step === "build") {
+      const bad = Object.entries(errors)[0];
+      if (bad) {
+        const i = p.stages.findIndex((s) => s.id === bad[0]);
+        setStage(bad[0]);
+        open("reward");
+        return say(`Stage ${i + 1}: ${bad[1]}`);
+      }
+      if (!p.title.trim()) {
+        open("title");
+        return say("Give the programme a name");
+      }
+      if (sectionsFor(p).some((s) => !p.touched.includes(s))) return setChecklist(true);
+      return setStep("activate");
+    }
+  };
+
+  const goLive = () => {
+    update((d) => activateProgram(d, p, user!.name));
+    setP((x) => ({ ...x, active: true }));
+    setStep("live");
+  };
+  const saveDraft = () => {
+    update((d) => saveProgram(d, p, user!.name));
+    setFlash(
+      p.active
+        ? "Changes are live"
+        : "Draft saved. Bills keep earning by the current rules until you go live.",
+    );
+    setTimeout(() => setFlash(null), 3500);
+  };
+
+  /* ---------- top bar ---------- */
+  const bar = (
+    <div className="sticky top-14 z-20 -mx-4 mb-6 border-b border-slate-200 bg-white/95 backdrop-blur lg:-mx-8">
+      <div className="flex items-center gap-3 px-4 py-2.5 lg:px-8">
+        {step === "choose" || (step === "build" && saved) ? (
+          <Link href="/admin/loyalty" className="btn-ghost px-3 py-1.5">
+            <Home size={15} /> Loyalty
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="btn-ghost px-3 py-1.5"
+            onClick={() =>
+              setStep(
+                step === "activate"
+                  ? "build"
+                  : step === "build"
+                    ? p.type === "cashback"
+                      ? "cashback"
+                      : "choose"
+                    : step === "live"
+                      ? "build"
+                      : "choose",
+              )
+            }
+          >
+            <ArrowLeft size={15} /> Back
+          </button>
+        )}
+        <p className="truncate text-sm font-medium text-slate-700">
+          {step === "choose" ? "Choose loyalty type" : p.title}
+          {saved?.active && step !== "choose" && (
+            <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+              Live
+            </span>
+          )}
+        </p>
+        <div className="ml-auto flex items-center gap-2">
+          {step === "build" && (
+            <button type="button" className="btn-ghost px-3 py-1.5" onClick={saveDraft}>
+              {p.active ? "Save changes" : "Save draft"}
+            </button>
+          )}
+          {(step === "cashback" || step === "build") && (
+            <button
+              type="button"
+              className="btn-primary bg-teal-600 px-4 py-1.5 hover:bg-teal-700"
+              onClick={next}
+            >
+              Next <ArrowRight size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="h-1 bg-slate-100">
+        <div className="h-1 bg-teal-600 transition-all" style={{ width: `${STEP_PROGRESS[step]}%` }} />
+      </div>
+    </div>
+  );
+
+  /* ---------- 1. choose the type ---------- */
+  if (step === "choose")
+    return (
+      <div>
+        {bar}
+        <h1 className="text-2xl font-semibold text-slate-900">Choose loyalty type</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Find the right programme for your customers and make it your own. You can change everything on the
+          next screen.
+        </p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          {(["cashback", "points", "visits"] as ProgramType[]).map((t) => {
+            const ex = newProgram(t, firm, t === "cashback" ? "basic" : "basic");
+            ex.theme = {
+              ...ex.theme,
+              banner: t === "cashback" ? "aurora" : t === "points" ? "night" : "maple",
+              color: t === "cashback" ? "#9d174d" : t === "points" ? "#334155" : "#7f1d1d",
+            };
+            const Icon = TYPE_ICON[t];
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => choose(t)}
+                className="group flex flex-col rounded-2xl bg-white p-5 text-left shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-teal-400"
+              >
+                <p className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-teal-50 text-teal-700">
+                    <Icon size={17} />
+                  </span>
+                  {TYPE_META[t].label}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">{TYPE_META[t].blurb}</p>
+                <p className="mt-2 text-xs font-medium text-teal-700">Here&apos;s an example ↓</p>
+                <div className="pointer-events-none mt-3 flex h-[360px] justify-center overflow-hidden rounded-xl bg-slate-50 pt-4 [mask-image:linear-gradient(#000_80%,transparent)]">
+                  <ProgramCard p={ex} width={260} showExtras={false} />
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1.5 self-start rounded-lg bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white group-hover:bg-teal-700">
+                  Use {TYPE_META[t].label.toLowerCase()} <ArrowRight size={14} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+
+  /* ---------- 2. cashback type ---------- */
+  if (step === "cashback")
+    return (
+      <div>
+        {bar}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="flex flex-col items-center rounded-2xl bg-gradient-to-b from-teal-50/60 to-transparent p-6">
+            <div className="mb-5 flex gap-2">
+              {(["basic", "lifetime", "order"] as CashbackMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 ${p.cashbackMode === m ? "bg-teal-600 text-white ring-teal-600" : "bg-white text-slate-600 ring-slate-200"}`}
+                >
+                  {MODE_META[m].tab}
+                </button>
+              ))}
+            </div>
+            <ProgramCard p={p} showExtras={false} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Choose cashback type</h1>
+            <div className="mt-5 space-y-3">
+              {(["basic", "lifetime", "order"] as CashbackMode[]).map((m) => (
+                <label
+                  key={m}
+                  className={`flex cursor-pointer items-start gap-4 rounded-xl p-4 ring-1 transition ${p.cashbackMode === m ? "bg-teal-50/60 ring-teal-400" : "bg-white ring-slate-200 hover:ring-slate-300"}`}
+                >
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-teal-700">💡 {MODE_META[m].hint}</p>
+                    <p className="mt-1 font-semibold text-slate-900">{MODE_META[m].label}</p>
+                    <p className="mt-0.5 text-sm text-slate-500">{MODE_META[m].blurb}</p>
+                  </div>
+                  <input
+                    type="radio"
+                    name="mode"
+                    className="mt-1 h-4 w-4 accent-teal-600"
+                    checked={p.cashbackMode === m}
+                    onChange={() => setMode(m)}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+  /* ---------- 4. go live ---------- */
+  if (step === "activate" || step === "live") {
+    const msg =
+      p.type === "cashback"
+        ? `Hi Owen! Welcome to ${p.title}. You've earned $6.45 cashback on today's bill. Use it on your next visit.`
+        : p.type === "visits"
+          ? `Hi Owen! Thanks for visiting. You now have 2 visits at ${p.title}. ${p.stages[0] ? `${p.stages[0].from - 2} more for: ${p.stages[0].label}` : ""}`
+          : `Hi Owen! You earned 129 ${p.unitName} at ${p.title}. ${p.stages[0] ? `Reach ${p.stages[0].from} for: ${p.stages[0].label}` : ""}`;
+    const channels: { key: keyof LoyaltyProgram["channels"]; label: string; icon: typeof Mail }[] = [
+      { key: "sms", label: "SMS", icon: MessageSquare },
+      { key: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+      { key: "email", label: "Email", icon: Mail },
+    ];
+    return (
+      <div>
+        {bar}
+        <div className="grid items-center gap-8 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:p-10">
+          <div>
+            {step === "live" ? (
+              <>
+                <PartyPopper size={40} className="text-teal-600" />
+                <h1 className="mt-3 text-3xl font-bold leading-tight text-slate-900 lg:text-4xl">
+                  {p.title} is live!
+                </h1>
+                <p className="mt-3 text-slate-600">
+                  From the next bill, members earn by these rules: <b>{ruleLine(p)}</b>
+                  {p.type === "cashback" && p.cashbackMode !== "basic"
+                    ? ` (${MODE_META[p.cashbackMode].tab.toLowerCase()})`
+                    : ""}
+                  . At the till, each point is worth ${pointValueOf(p)}
+                  {p.type === "cashback" ? " (1 point = 1¢ of cashback)" : ""}. All {members} members&apos;
+                  balances kept their dollar value.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <Link href="/admin/loyalty" className="btn-primary bg-teal-600 hover:bg-teal-700">
+                    Back to loyalty
+                  </Link>
+                  <button type="button" className="btn-ghost" onClick={() => setStep("build")}>
+                    Edit programme
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h1 className="text-3xl font-bold leading-tight text-slate-900 lg:text-4xl">
+                  Your customers receive loyalty messages on SMS, WhatsApp &amp; Email
+                </h1>
+                <p className="mt-3 text-slate-600">
+                  After every bill, members get a message with what they earned and their next reward. Pick
+                  the channels to use.
+                </p>
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  {channels.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => set({ channels: { ...p.channels, [c.key]: !p.channels[c.key] } })}
+                      className={`flex flex-col items-center gap-1.5 rounded-xl p-3 text-sm font-medium ring-1 transition ${p.channels[c.key] ? "bg-teal-50 text-teal-800 ring-teal-400" : "bg-white text-slate-500 ring-slate-200"}`}
+                    >
+                      <c.icon size={20} />
+                      {c.label}
+                      <span className="text-xs">{p.channels[c.key] ? "On" : "Off"}</span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary mt-6 w-full bg-teal-600 py-3 hover:bg-teal-700"
+                  onClick={goLive}
+                >
+                  {saved?.active ? "Update live programme" : "Go live"}
+                </button>
+                <p className="mt-2 text-center text-xs text-slate-500">
+                  Existing balances are converted so members keep the same dollar value.
+                </p>
+              </>
+            )}
+          </div>
+          {/* phone */}
+          <div className="flex justify-center">
+            <div className="w-[270px] rounded-[2.6rem] bg-slate-900 p-2.5 shadow-2xl">
+              <div className="overflow-hidden rounded-[2.1rem] bg-[#ece5dd]">
+                <div className="flex items-center gap-2 bg-[#075e54] px-4 pb-2.5 pt-6 text-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.theme.logo || "/logo.png"}
+                    alt=""
+                    className="h-8 w-8 rounded-full bg-white object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{firm}</p>
+                    <p className="text-[10px] opacity-80">Business account</p>
+                  </div>
+                </div>
+                <div className="space-y-2 p-3">
+                  <div className="overflow-hidden rounded-lg bg-white shadow-sm">
+                    <div className="h-20" style={bannerStyle(p.theme.banner)} />
+                    <div className="p-2.5 text-[12px] leading-snug text-slate-800">
+                      <p className="font-semibold">{p.title}</p>
+                      <p className="mt-1">{msg}</p>
+                      <p className="mt-1.5 text-right text-[10px] text-slate-400">10:42 AM</p>
+                    </div>
+                    <div className="border-t border-slate-100 py-1.5 text-center text-[12px] font-medium text-sky-600">
+                      View my rewards
+                    </div>
+                  </div>
+                  <div className="ml-auto w-fit rounded-lg bg-[#dcf8c6] px-2.5 py-1.5 text-[12px] text-slate-800 shadow-sm">
+                    Thank you! 🙌
+                  </div>
+                </div>
+                <div className="h-24" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- 3. build ---------- */
+  const secs = sectionsFor(p);
+  const sel = p.stages.find((s) => s.id === stage) ?? null;
+  const selIdx = sel ? p.stages.indexOf(sel) : -1;
+  const isCash = p.type === "cashback";
+  const unitWord = p.type === "visits" ? "visits" : "points";
+
+  return (
+    <div>
+      {bar}
+      {toast && (
+        <div
+          className="fixed right-6 top-24 z-50 flex max-w-sm items-start gap-3 rounded-xl bg-white p-4 shadow-xl ring-1 ring-red-200"
+          role="alert"
+        >
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-red-600 text-xs font-bold text-white">
+            !
+          </span>
+          <div className="text-sm">
+            <p className="font-semibold text-slate-900">Check the rewards</p>
+            <p className="text-slate-600">{toast}</p>
+          </div>
+          <button type="button" onClick={() => setToast(null)} aria-label="Close" className="text-slate-400">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {flash && (
+        <p className="mb-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200">
+          <CheckCircle2 size={16} /> {flash}
+        </p>
+      )}
+      <p className="mb-4 text-sm text-teal-700">
+        ✨ We&apos;ve set up{" "}
+        {p.type === "points" ? "an amount spent" : p.type === "visits" ? "a visits" : "a cashback"} programme
+        for you. Click any part of the card to change it.{" "}
+        <button type="button" className="font-medium underline" onClick={() => setStep("choose")}>
+          Change type
+        </button>
+        {saved?.active && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              className="font-medium text-red-700 underline"
+              onClick={() => {
+                update((d) => pauseProgram(d));
+                setP((x) => ({ ...x, active: false }));
+                setFlash("Programme paused. Bills earn by the original Maple Points rules again.");
+              }}
+            >
+              Pause programme
+            </button>
+          </>
+        )}
+      </p>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
+        {/* live preview */}
+        <div className="flex justify-center rounded-2xl bg-gradient-to-b from-teal-50/60 to-transparent py-6 lg:justify-end lg:pr-[max(2rem,calc(50%-170px))] lg:pl-36">
+          <ProgramCard
+            p={p}
+            edit={open}
+            active={panel}
+            selectedStage={panel === "reward" ? stage : null}
+            onStage={(id) => {
+              setStage(id);
+              open("reward");
+            }}
+            onAddStage={addStage}
+          />
+        </div>
+
+        {/* editor */}
+        <div className="card sticky top-32 flex max-h-[calc(100vh-9rem)] flex-col p-0">
+          <div className="flex-1 overflow-y-auto p-5">
+            {panel === "theme" && <ThemePanel p={p} set={set} />}
+
+            {(panel === "title" || panel === "redeem") && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-semibold text-slate-900">
+                  {panel === "redeem" ? "How to redeem" : "Edit title"}
+                </h2>
+                <Field label="Programme name">
+                  <input
+                    className="input"
+                    value={p.title}
+                    onChange={(e) => set({ title: e.target.value })}
+                    maxLength={40}
+                  />
+                </Field>
+                <Field label="Line under the name">
+                  <input
+                    className="input"
+                    value={p.subtitle}
+                    onChange={(e) => set({ subtitle: e.target.value })}
+                    maxLength={60}
+                  />
+                </Field>
+                <Field
+                  label={isCash ? "What customers call their cashback" : "What customers call their points"}
+                >
+                  <input
+                    className="input"
+                    value={p.unitName}
+                    onChange={(e) => set({ unitName: e.target.value })}
+                    maxLength={24}
+                  />
+                </Field>
+                <Field label="How to redeem (shown under the card)">
+                  <textarea
+                    className="input min-h-20"
+                    value={p.howToRedeem}
+                    onChange={(e) => set({ howToRedeem: e.target.value })}
+                  />
+                </Field>
+              </div>
+            )}
+
+            {panel === "points" && !isCash && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-semibold text-slate-900">How many points can customers earn?</h2>
+                {p.type === "points" ? (
+                  <>
+                    <Field label="Every time a customer spends">
+                      <Money value={p.spendPer} onChange={(v) => set({ spendPer: Math.max(0.01, v) })} />
+                    </Field>
+                    <Field label="They earn">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={1}
+                          className="input w-28"
+                          value={p.pointsPer}
+                          onChange={(e) =>
+                            set({ pointsPer: Math.max(1, Math.round(Number(e.target.value) || 1)) })
+                          }
+                        />
+                        <span className="text-sm text-slate-600">points</span>
+                      </div>
+                    </Field>
+                  </>
+                ) : (
+                  <Field label="Points for every visit">
+                    <input
+                      type="number"
+                      min={1}
+                      className="input w-28"
+                      value={p.pointsPerVisit}
+                      onChange={(e) =>
+                        set({ pointsPerVisit: Math.max(1, Math.round(Number(e.target.value) || 1)) })
+                      }
+                    />
+                  </Field>
+                )}
+                <p className="rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-900 ring-1 ring-violet-200">
+                  Customers earn <b>{ruleLine(p).replace(" = ", " → ")}</b>. Points are given on what&apos;s
+                  paid after rewards are used.
+                </p>
+              </div>
+            )}
+
+            {panel === "reward" && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-semibold text-slate-900">
+                  {isCash && p.cashbackMode === "basic"
+                    ? "Cashback"
+                    : sel
+                      ? `Configure stage ${selIdx + 1}`
+                      : "Reward stages"}
+                </h2>
+                {isCash && (
+                  <div className="flex flex-wrap gap-2">
+                    {(["basic", "lifetime", "order"] as CashbackMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setMode(m);
+                          setStage(null);
+                        }}
+                        className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${p.cashbackMode === m ? "bg-teal-600 text-white ring-teal-600" : "bg-white text-slate-600 ring-slate-200"}`}
+                      >
+                        {MODE_META[m].tab}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {isCash && p.cashbackMode === "basic" ? (
+                  <Field label="Customer earns back on every bill">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0.5}
+                        max={50}
+                        step={0.5}
+                        className="input w-28"
+                        value={p.basicPct}
+                        onChange={(e) =>
+                          set({ basicPct: Math.min(50, Math.max(0, Number(e.target.value) || 0)) })
+                        }
+                      />
+                      <span className="text-sm text-slate-600">% cashback</span>
+                    </div>
+                  </Field>
+                ) : (
+                  <>
+                    {!sel && (
+                      <p className="text-sm text-slate-500">
+                        Click a stage on the card, or one below, to change it.
+                      </p>
+                    )}
+                    <div className="space-y-2">
+                      {p.stages.map((s, i) => (
+                        <div
+                          key={s.id}
+                          className={`rounded-xl p-3 ring-1 ${s.id === stage ? "bg-teal-50/50 ring-teal-400" : "ring-slate-200"}`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <button
+                              type="button"
+                              className="text-sm font-semibold text-slate-900"
+                              onClick={() => setStage(s.id === stage ? null : s.id)}
+                            >
+                              Stage {i + 1}
+                              {isCash
+                                ? ` · ${s.to ? `$${s.from}–$${s.to}` : `$${s.from}+`} · ${s.value}%`
+                                : ` · ${s.from} ${unitWord} · $${s.value} off`}
+                            </button>
+                            <button
+                              type="button"
+                              className="text-slate-400 hover:text-red-600 disabled:opacity-30"
+                              aria-label={`Delete stage ${i + 1}`}
+                              disabled={p.stages.length <= 1}
+                              onClick={() =>
+                                setP((x) => ({ ...x, stages: x.stages.filter((y) => y.id !== s.id) }))
+                              }
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                          {errors[s.id] && <p className="mt-1 text-xs text-red-700">⚠ {errors[s.id]}</p>}
+                          {s.id === stage && (
+                            <div className="mt-3 space-y-3">
+                              {isCash ? (
+                                <>
+                                  <Field
+                                    label={
+                                      p.cashbackMode === "lifetime" ? "Customer's total spend" : "Bill value"
+                                    }
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <Money value={s.from} onChange={(v) => patchStage(s.id, { from: v })} />
+                                      <span className="text-slate-400">–</span>
+                                      <Money
+                                        value={s.to ?? ""}
+                                        placeholder="and up"
+                                        onChange={(v) => patchStage(s.id, { to: v || null })}
+                                      />
+                                    </div>
+                                  </Field>
+                                  <Field label="Customer earns">
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="number"
+                                        min={0.5}
+                                        max={50}
+                                        step={0.5}
+                                        className="input w-24"
+                                        value={s.value}
+                                        onChange={(e) =>
+                                          patchStage(s.id, { value: Number(e.target.value) || 0 })
+                                        }
+                                      />
+                                      <span className="text-sm text-slate-600">% cashback</span>
+                                    </div>
+                                  </Field>
+                                  {p.cashbackMode === "lifetime" && (
+                                    <Field label="Level name">
+                                      <input
+                                        className="input"
+                                        value={s.label}
+                                        onChange={(e) => patchStage(s.id, { label: e.target.value })}
+                                        placeholder="e.g. Silver"
+                                      />
+                                    </Field>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <Field label={`${p.type === "visits" ? "Visits" : "Points"} needed`}>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      className="input w-32"
+                                      value={s.from}
+                                      onChange={(e) =>
+                                        patchStage(s.id, { from: Math.round(Number(e.target.value) || 0) })
+                                      }
+                                    />
+                                  </Field>
+                                  <Field label="Reward worth">
+                                    <Money value={s.value} onChange={(v) => patchStage(s.id, { value: v })} />
+                                  </Field>
+                                  <Field label="What the customer sees">
+                                    <input
+                                      className="input"
+                                      value={s.label}
+                                      onChange={(e) => patchStage(s.id, { label: e.target.value })}
+                                    />
+                                  </Field>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <button type="button" className="btn-ghost w-full" onClick={addStage}>
+                      + Add reward stage
+                    </button>
+                    {!isCash && p.stages[0] && (
+                      <p className="text-xs text-slate-500">
+                        At the till each point is worth ${pointValueOf(p)} (from stage 1: ${p.stages[0].value}{" "}
+                        for {p.stages[0].from} {unitWord}). Members can use rewards once they reach stage 1.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {panel === "terms" && (
+              <div className="space-y-3">
+                <h2 className="text-xl font-semibold text-slate-900">Terms</h2>
+                <Toggle
+                  label="Minimum bill for using rewards"
+                  on={p.terms.minBillToRedeem !== null}
+                  set={(on) => set({ terms: { ...p.terms, minBillToRedeem: on ? 25 : null } })}
+                >
+                  <Money
+                    value={p.terms.minBillToRedeem ?? 0}
+                    onChange={(v) => set({ terms: { ...p.terms, minBillToRedeem: v } })}
+                  />
+                </Toggle>
+                <Toggle
+                  label="Minimum bill to earn rewards"
+                  on={p.terms.minBillToEarn !== null}
+                  set={(on) => set({ terms: { ...p.terms, minBillToEarn: on ? 10 : null } })}
+                >
+                  <Money
+                    value={p.terms.minBillToEarn ?? 0}
+                    onChange={(v) => set({ terms: { ...p.terms, minBillToEarn: v } })}
+                  />
+                </Toggle>
+                <Toggle
+                  label="No rewards on bills with a manual discount"
+                  on={p.terms.excludeDiscounted}
+                  set={(on) => set({ terms: { ...p.terms, excludeDiscounted: on } })}
+                />
+                <Toggle
+                  label="Most a customer can earn on one bill"
+                  on={p.terms.maxRewardPerBill !== null}
+                  set={(on) => set({ terms: { ...p.terms, maxRewardPerBill: on ? 25 : null } })}
+                >
+                  <Money
+                    value={p.terms.maxRewardPerBill ?? 0}
+                    onChange={(v) => set({ terms: { ...p.terms, maxRewardPerBill: v } })}
+                  />
+                </Toggle>
+                <Toggle
+                  label="Limit rewards to part of the bill"
+                  on={p.terms.maxRedeemPct !== null}
+                  set={(on) => set({ terms: { ...p.terms, maxRedeemPct: on ? 50 : null } })}
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      className="input w-24"
+                      value={p.terms.maxRedeemPct ?? 100}
+                      onChange={(e) =>
+                        set({
+                          terms: {
+                            ...p.terms,
+                            maxRedeemPct: Math.min(100, Math.max(1, Number(e.target.value) || 1)),
+                          },
+                        })
+                      }
+                    />
+                    <span className="text-sm text-slate-600">% of the bill</span>
+                  </div>
+                </Toggle>
+                <Field label="Terms & conditions (one per line)">
+                  <textarea
+                    className="input min-h-24"
+                    value={p.terms.notes.join("\n")}
+                    onChange={(e) =>
+                      set({
+                        terms: {
+                          ...p.terms,
+                          notes: e.target.value
+                            .split("\n")
+                            .map((x) => x.replace(/^\*/, ""))
+                            .filter((x, i, a) => x.trim() || i < a.length - 1),
+                        },
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+            )}
+          </div>
+
+          {/* bottom tabs */}
+          <div
+            className="grid border-t border-slate-100"
+            style={{ gridTemplateColumns: `repeat(${secs.length}, minmax(0,1fr))` }}
+          >
+            {secs.map((s) => {
+              const M = PANEL_META[s];
+              const on = panel === s || (s === "title" && panel === "redeem");
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => open(s)}
+                  className={`flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium ${on ? "text-teal-700" : "text-slate-500 hover:text-slate-800"}`}
+                >
+                  <M.icon size={18} />
+                  {M.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* still to customise */}
+      {checklist && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-lg font-semibold leading-snug text-slate-900">
+                You still have a few more things to customise in your loyalty
+              </p>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setChecklist(false)}
+                className="text-slate-400"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2">
+              {secs.map((s) => {
+                const done = p.touched.includes(s);
+                const M = PANEL_META[s];
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      setChecklist(false);
+                      open(s);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${done ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900"}`}
+                  >
+                    <M.icon size={16} />
+                    <span className="flex-1 text-left">{M.label}</span>
+                    {done ? (
+                      <Check size={16} className="text-emerald-600" />
+                    ) : (
+                      <X size={16} className="text-red-600" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="btn-primary mt-4 w-full bg-teal-600 hover:bg-teal-700"
+              onClick={() => {
+                setChecklist(false);
+                open(secs.find((s) => !p.touched.includes(s)) ?? "theme");
+              }}
+            >
+              Edit loyalty
+            </button>
+            <button
+              type="button"
+              className="btn-ghost mt-2 w-full"
+              onClick={() => {
+                setChecklist(false);
+                setStep("activate");
+              }}
+            >
+              Proceed anyway
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- pieces ---------- */
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <div className="mt-1.5">{children}</div>
+    </label>
+  );
+}
+
+function Money({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: number | "";
+  onChange: (v: number) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div className="relative w-32">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+        $
+      </span>
+      <input
+        inputMode="decimal"
+        className="input pl-6 tabular-nums"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
+      />
+    </div>
+  );
+}
+
+function Toggle({
+  label,
+  on,
+  set,
+  children,
+}: {
+  label: string;
+  on: boolean;
+  set: (on: boolean) => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl p-3 ring-1 ring-slate-200">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-slate-800">{label}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={label}
+          onClick={() => set(!on)}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-teal-600" : "bg-slate-300"}`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${on ? "left-[22px]" : "left-0.5"}`}
+          />
+        </button>
+      </div>
+      {on && children && <div className="mt-3">{children}</div>}
+    </div>
+  );
+}
+
+function ThemePanel({ p, set }: { p: LoyaltyProgram; set: (x: Partial<LoyaltyProgram>) => void }) {
+  const logoIn = useRef<HTMLInputElement>(null);
+  const bannerIn = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const t = p.theme;
+  const setT = (x: Partial<LoyaltyProgram["theme"]>) => set({ theme: { ...t, ...x } });
+  const upload = async (f: File | undefined, kind: "logo" | "banner") => {
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) return setErr("Pick a picture under 10 MB");
+    try {
+      const url = await readImage(f, kind === "logo" ? 256 : 900);
+      setErr(null);
+      if (kind === "logo") setT({ logo: url });
+      else setT({ banner: url, uploads: [url, ...t.uploads.filter((u) => u !== url)].slice(0, 6) });
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-900">Edit theme</h2>
+      <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
+        <p className="font-medium text-slate-900">Logo</p>
+        <p className="text-xs text-slate-500">
+          A square picture works best (JPG or PNG). Without one, the company logo is used.
+        </p>
+        <div className="mt-3 flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={t.logo || "/logo.png"}
+            alt=""
+            className="h-12 w-12 rounded-full bg-white object-cover ring-1 ring-slate-200"
+          />
+          <button type="button" className="btn-ghost flex-1" onClick={() => logoIn.current?.click()}>
+            <Upload size={15} /> Upload your logo
+          </button>
+          {t.logo && (
+            <button
+              type="button"
+              className="text-xs text-slate-500 underline"
+              onClick={() => setT({ logo: "" })}
+            >
+              Use company logo
+            </button>
+          )}
+        </div>
+        <input
+          ref={logoIn}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => upload(e.target.files?.[0], "logo")}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {(
+          [
+            ["color", "Theme colour"],
+            ["textColor", "Text colour"],
+          ] as const
+        ).map(([k, label]) => (
+          <label
+            key={k}
+            className="flex items-center justify-between rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/70"
+          >
+            <span className="text-sm font-medium text-slate-800">{label}</span>
+            <input
+              type="color"
+              value={t[k]}
+              onChange={(e) => setT({ [k]: e.target.value })}
+              className="h-8 w-8 cursor-pointer rounded-full border-0 bg-transparent p-0"
+            />
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {[
+          ["#2b2340", "#ffffff"],
+          ["#9d174d", "#ffffff"],
+          ["#065f46", "#ffffff"],
+          ["#1e3a8a", "#ffffff"],
+          ["#fff7ed", "#7c2d12"],
+          ["#ffffff", "#0f172a"],
+        ].map(([bg, fg]) => (
+          <button
+            key={bg}
+            type="button"
+            aria-label={`Colours ${bg}`}
+            onClick={() => setT({ color: bg, textColor: fg })}
+            className={`h-8 w-8 rounded-full ring-2 ${t.color === bg ? "ring-teal-500" : "ring-slate-200"}`}
+            style={{ background: bg }}
+          >
+            <span className="text-[10px] font-bold" style={{ color: fg }}>
+              Aa
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
+        <p className="font-medium text-slate-900">Banner</p>
+        <p className="text-xs text-slate-500">
+          Pick a style or upload your own picture (a wide photo of the store or products works well).
+        </p>
+        <button type="button" className="btn-ghost mt-3 w-full" onClick={() => bannerIn.current?.click()}>
+          <ImageIcon size={15} /> Upload your own
+        </button>
+        <input
+          ref={bannerIn}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => upload(e.target.files?.[0], "banner")}
+        />
+        {err && <p className="mt-2 text-xs text-red-700">{err}</p>}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[...t.uploads, ...Object.keys(BANNERS)].map((b) => (
+            <button
+              key={b.slice(0, 60)}
+              type="button"
+              onClick={() => setT({ banner: b })}
+              aria-label={BANNERS[b]?.label ?? "Your picture"}
+              className={`relative h-16 overflow-hidden rounded-lg ring-2 ${t.banner === b ? "ring-teal-500" : "ring-transparent"}`}
+              style={bannerStyle(b)}
+            >
+              {t.banner === b && (
+                <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-white text-teal-600">
+                  <Check size={12} />
+                </span>
+              )}
+              <span className="absolute bottom-1 left-1.5 text-[10px] font-semibold text-white drop-shadow">
+                {BANNERS[b]?.label ?? "Yours"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1294,7 +1294,9 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
             {deeper && (
               <>
                 <ChevronRight size={14} className="shrink-0 text-slate-300" />
-                <span className="px-1.5 py-1 font-medium text-slate-900">Details</span>
+                <span className="px-1.5 py-1 font-medium text-slate-900">
+                  {pathname.endsWith("/loyalty/program") ? "Programme builder" : "Details"}
+                </span>
               </>
             )}
           </nav>
