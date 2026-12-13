@@ -158,6 +158,10 @@ export interface ErpData {
   salesHistory?: SalesMonth[];
   /** loyalty programme: members, points and settings */
   loyalty?: import("./erp/loyalty").LoyaltyData;
+  /** past purchases (imported history) used for order patterns and seasonal prices */
+  buyHistory?: import("./erp/buyHistory").PastPurchase[];
+  /** items the buyer asked not to be reminded about */
+  buyReminderMute?: string[];
   /** buying rules per item category (lead time, safety stock, cover, buyer) */
   categoryRules?: Record<string, import("./erp/categories").CategoryRule>;
 }

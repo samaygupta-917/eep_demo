@@ -25,6 +25,7 @@ import { seedDocs } from "./erp/seedDocs";
 import { seedPOS } from "./erp/seedPos";
 import { seedStores } from "./erp/seedStores";
 import { ensureDemoStoreOrders } from "./erp/reorder";
+import { ensureBuyHistory } from "./erp/buyHistory";
 
 // seeded random so the demo data is the same every time
 function mulberry32(a: number) {
@@ -818,5 +819,6 @@ export function buildSeed(): ErpData {
   data.salesHistory = buildSalesHistory(data);
   ensureLoyalty(data);
   ensureDemoStoreOrders(data);
+  ensureBuyHistory(data);
   return data;
 }

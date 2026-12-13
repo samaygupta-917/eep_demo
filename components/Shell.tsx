@@ -72,6 +72,7 @@ import { SECTION_META, daysUntil, fmtMoney, isLow } from "@/lib/utils";
 import { DOCTYPES } from "@/lib/erp/doctypes";
 import { creditRows } from "@/lib/erp/credit";
 import { celebrations } from "@/lib/erp/loyalty";
+import { MONTHS, buyReminders } from "@/lib/erp/buyHistory";
 import CommandPalette, { rememberVisit, type Jump } from "@/components/CommandPalette";
 import AiAssistant from "@/components/AiAssistant";
 import { BrandLogo } from "@/components/BrandIcon";
@@ -178,6 +179,16 @@ export function useAlerts() {
         list.push({
           text: `${over.length} customer${over.length > 1 ? "s are" : " is"} over the credit limit${over.length <= 2 ? `: ${over.map((r) => r.name).join(", ")}` : ""}`,
           href: "credit",
+          tone: "warn",
+        });
+      const cheap = buyReminders(data);
+      if (cheap.length)
+        list.push({
+          text: `Good time to buy: ${cheap
+            .slice(0, 2)
+            .map((r) => `${r.name.split(",")[0]} (${r.saving}% cheaper in ${MONTHS[r.cheapMonth]})`)
+            .join(", ")}${cheap.length > 2 ? ` and ${cheap.length - 2} more` : ""}`,
+          href: "buy-timing",
           tone: "warn",
         });
       const rr = reorderRows(data);

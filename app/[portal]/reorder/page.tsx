@@ -13,6 +13,8 @@ import {
   Send,
   ShoppingCart,
   Truck,
+  History,
+  TrendingDown,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
@@ -26,15 +28,17 @@ import { SECTION_META, addDays, fmtDate, fmtMoney, isoDate, today } from "@/lib/
 import { POStatusBadge, ReceivePOModal } from "@/components/PurchaseOrderParts";
 import { poValue } from "@/lib/perf";
 import type { PurchaseOrder } from "@/lib/types";
+import { buyReminders, reminderText } from "@/lib/erp/buyHistory";
 import { Badge, NoAccess, PageHeader, StatCard, TabButtons } from "@/components/ui";
 
-type Tab = "buy" | "Out" | "Short for stores" | "Low" | "On order" | "all";
+type Tab = "buy" | "Out" | "Short for stores" | "Low" | "Due" | "cheap" | "On order" | "all";
 type Pick = { on: boolean; qty: string; supplierId: string; price: string };
 
 const TONE: Record<string, "danger" | "warn" | "info" | "good" | "muted"> = {
   Out: "danger",
   "Short for stores": "danger",
   Low: "warn",
+  Due: "warn",
   "On order": "info",
   OK: "good",
 };
@@ -107,7 +111,13 @@ function Reorder() {
   const shown = rows
     .filter((r) => (focus.length && tab === "all" ? focus.includes(r.code) || pick(r.code).on : true))
     .filter((r) =>
-      tab === "buy" ? needsBuying(r) || pick(r.code).on : tab === "all" ? true : r.status === tab,
+      tab === "buy"
+        ? needsBuying(r) || pick(r.code).on
+        : tab === "all"
+          ? true
+          : tab === "cheap"
+            ? r.cheapNow > 0
+            : r.status === tab,
     )
     .filter((r) => !section || r.section === section)
     .filter((r) => !q || `${r.name} ${r.code}`.toLowerCase().includes(q.toLowerCase()))
@@ -147,11 +157,18 @@ function Reorder() {
         title="Buy stock"
         subtitle="What the warehouse is running out of, and how much to order. Tick the items, check the supplier and price, and create the purchase orders in one go."
         actions={
-          <Link href={`/admin/purchase-orders`} className="btn-ghost">
-            <Truck size={16} /> Purchase orders
-          </Link>
+          <>
+            <Link href="/admin/buy-timing" className="btn-ghost">
+              <TrendingDown size={16} /> Best time to buy
+            </Link>
+            <Link href={`/admin/purchase-orders`} className="btn-ghost">
+              <Truck size={16} /> Purchase orders
+            </Link>
+          </>
         }
       />
+
+      <CheapBanner />
 
       {from && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -214,6 +231,12 @@ function Reorder() {
               { id: "Out" as Tab, label: "Out", count: count("Out") },
               { id: "Short for stores" as Tab, label: "Short for stores", count: count("Short for stores") },
               { id: "Low" as Tab, label: "Low", count: count("Low") },
+              { id: "Due" as Tab, label: "Due by history", count: count("Due") },
+              {
+                id: "cheap" as Tab,
+                label: "Cheap this month",
+                count: rows.filter((r) => r.cheapNow > 0).length,
+              },
               { id: "On order" as Tab, label: "On order", count: count("On order") },
               { id: "all" as Tab, label: "All items" },
             ]}
@@ -296,10 +319,36 @@ function Reorder() {
                             )}{" "}
                             · supplier takes {r.leadDays}
                           </>
+                        ) : r.history ? (
+                          "No sales in 4 weeks"
                         ) : (
                           "No sales in 4 weeks · fixed reorder level"
                         )}
                       </p>
+                      {r.history && (
+                        <p
+                          className={`text-xs ${r.history.due ? "font-medium text-amber-700" : "text-slate-500"}`}
+                        >
+                          <History size={11} className="mr-1 inline" />
+                          Usually ordered every {r.history.interval} days · last {r.history.since} days ago
+                          {r.history.due ? " · due now" : ` · next in ${r.history.dueIn} days`} · a usual
+                          order now: {r.history.typical}{" "}
+                          {r.history.typical === 1 || /s$|kg|^l$|ml/i.test(r.uom) ? r.uom : `${r.uom}s`}
+                          {r.history.season >= 1.1
+                            ? ` (busy season, +${Math.round((r.history.season - 1) * 100)}%)`
+                            : r.history.season <= 0.9
+                              ? ` (quiet season, ${Math.round((r.history.season - 1) * 100)}%)`
+                              : ""}
+                        </p>
+                      )}
+                      {r.cheapNow > 0 ? (
+                        <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+                          <TrendingDown size={11} /> {r.cheapNow}% cheaper than usual this month: good time to
+                          buy ahead
+                        </p>
+                      ) : r.cheapMonth ? (
+                        <p className="text-xs text-slate-400">Cheapest in {r.cheapMonth}</p>
+                      ) : null}
                     </td>
                     <td
                       className={`td text-right tabular-nums ${r.inWarehouse <= 0 ? "font-semibold text-red-700" : ""}`}
@@ -383,10 +432,12 @@ function Reorder() {
           </div>
         )}
         <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
-          Reorder points follow recent sales: what each item sold a day over the last 4 weeks × (supplier lead
-          time + safety days). Suggested quantity = enough for lead time, safety and the category&apos;s cover
-          days, plus what stores have asked for, minus what&apos;s already on order. Lead, safety and cover
-          days are set per category in{" "}
+          Two things decide what to buy. Order history: when an item's usual order is due (how often you've
+          ordered it over the last year) and stock is below one usual order, sized for this time of year.
+          Recent sales: what each item sold a day over the last 4 weeks × (supplier lead time + safety days).
+          Suggested quantity = enough for lead time, safety and the category&apos;s cover days, plus what
+          stores have asked for, minus what&apos;s already on order. Lead, safety and cover days are set per
+          category in{" "}
           <Link href="/admin/categories" className="font-medium text-violet-700 hover:underline">
             Categories
           </Link>
@@ -426,7 +477,7 @@ function Reorder() {
 }
 
 const order = (r: ReorderRow) =>
-  ({ Out: 0, "Short for stores": 1, Low: 2, "On order": 3, OK: 4 })[r.status] ?? 5;
+  ({ Out: 0, "Short for stores": 1, Low: 2, Due: 3, "On order": 4, OK: 5 })[r.status] ?? 5;
 
 /** what has been ordered and what has arrived, with Receive right here */
 function Deliveries() {
@@ -498,5 +549,28 @@ function Deliveries() {
       )}
       {receiving && <ReceivePOModal po={receiving} onClose={() => setReceiving(null)} onDone={setMsg} />}
     </section>
+  );
+}
+
+/** this month's seasonal buys, and cheap months starting soon */
+function CheapBanner() {
+  const { data } = useStore();
+  const list = useMemo(() => buyReminders(data), [data]);
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-wrap items-start gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
+      <TrendingDown size={18} className="mt-0.5 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">Good time to buy</p>
+        <ul className="mt-0.5 space-y-0.5">
+          {list.slice(0, 4).map((r) => (
+            <li key={r.code}>{reminderText(r)}</li>
+          ))}
+        </ul>
+      </div>
+      <Link href="/admin/buy-timing" className="btn-ghost bg-white px-3 py-1.5 text-xs">
+        See all
+      </Link>
+    </div>
   );
 }

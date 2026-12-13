@@ -117,7 +117,7 @@ export default function TodoPage() {
             return n;
           });
         const bulkGo = () => {
-          if (g.kind === "buy") {
+          if (g.kind === "buy" || g.kind === "buy-cheap") {
             const list = (sel.length ? sel : rows).map((r) => r.href.split("items=")[1]).join(",");
             return router.push(`${base}/reorder?items=${list}`);
           }
@@ -204,7 +204,10 @@ export default function TodoPage() {
                           Receive
                         </button>
                       )}
-                      {(r.kind === "to-pack" || r.kind === "to-dispatch" || r.kind === "buy") && (
+                      {(r.kind === "to-pack" ||
+                        r.kind === "to-dispatch" ||
+                        r.kind === "buy" ||
+                        r.kind === "buy-cheap") && (
                         <Link href={`${base}/${r.href}`} className="btn-primary h-8 px-3 text-xs">
                           {g.action} <ChevronRight size={14} />
                         </Link>

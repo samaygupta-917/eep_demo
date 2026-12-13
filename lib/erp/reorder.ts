@@ -5,11 +5,13 @@ import type { Rec } from "./types";
 import { storeStock } from "./stores";
 import { getRec, isoAdd, recs, round2, totalItemQty, warehousesFor, legacyQty } from "./ledger";
 import { DEMAND_DAYS, categoryOf, categoryRule, demandByItem, dynamicLevels } from "./categories";
+import { MONTHS_LONG, MIN_SAVING, orderPattern, priceSeasons, purchasesOf } from "./buyHistory";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => isoDate();
 
-export type ReorderStatus = "Out" | "Short for stores" | "Low" | "On order" | "OK";
+/** Due: stock is fine by recent sales, but order history says the usual order is due */
+export type ReorderStatus = "Out" | "Short for stores" | "Low" | "Due" | "On order" | "OK";
 
 /** the supplier we usually buy an item from */
 export function usualSupplier(d: ErpData, code: string): string {
@@ -48,6 +50,9 @@ const roundUp = (n: number, uom: string) => {
 export function reorderRows(d: ErpData) {
   // what sold over the last few weeks sets the reorder points (not a fixed level)
   const sold = demandByItem(d, DEMAND_DAYS);
+  // how each item has been ordered before: how often, how much, and what it costs month by month
+  const history = purchasesOf(d);
+  const month = new Date().getMonth();
   // stock promised to stores but not yet sent
   const reserved = new Map<string, number>();
   const asked = new Map<string, number>();
@@ -94,12 +99,24 @@ export function reorderRows(d: ErpData) {
       const lv = dynamicLevels(perDay, rule, Number(it.reorderLevel) || 0);
       const level = lv.reorderPoint;
       const free = inWh - res;
-      const need = Math.max(0, lv.target + ask - free - ord.qty);
+      const salesNeed = Math.max(0, lv.target + ask - free - ord.qty);
+      // order history: the usual order is due, and stock won't cover it
+      const pat = orderPattern(history.get(it.name));
+      const due = !!pat && pat.orders12 >= 3 && pat.dueIn <= rule.leadDays;
+      const histNeed =
+        due && free + ord.qty < pat!.typicalNow + level
+          ? Math.max(0, pat!.typicalNow + level + ask - free - ord.qty)
+          : 0;
+      const need = Math.max(salesNeed, histNeed);
       let status: ReorderStatus = "OK";
       if (inWh <= 0 || room <= 0) status = "Out";
       else if (free < ask) status = "Short for stores";
       else if (inWh <= level) status = "Low";
+      else if (histNeed > 0) status = "Due";
       if (status !== "OK" && need <= 0) status = "On order";
+      // the cheapest month of the year to buy it
+      const ps = priceSeasons(history.get(it.name));
+      const cheapNow = ps && ps.cheapMonth === month && ps.saving >= MIN_SAVING ? ps.saving : 0;
       const supplierId = usualSupplier(d, it.name);
       return {
         code: it.name as string,
@@ -122,6 +139,23 @@ export function reorderRows(d: ErpData) {
         /** days the free stock lasts at the current rate of sale */
         daysLeft: perDay > 0 ? Math.max(0, Math.floor(free / perDay)) : null,
         leadDays: rule.leadDays,
+        /** what order history says: usually every N days, last order, a usual order for this time of year */
+        history: pat
+          ? {
+              interval: pat.interval,
+              since: pat.since,
+              dueIn: pat.dueIn,
+              typical: pat.typicalNow,
+              season: pat.season,
+              orders12: pat.orders12,
+              due,
+            }
+          : null,
+        /** which rule set the suggestion */
+        suggestBy: histNeed > salesNeed ? ("history" as const) : salesNeed > 0 ? ("sales" as const) : null,
+        /** % cheaper than usual this month (0 = not the cheap month) */
+        cheapNow,
+        cheapMonth: ps && ps.saving >= MIN_SAVING ? MONTHS_LONG[ps.cheapMonth] : null,
         inStores: round2(totalItemQty(d, it) - inWh),
         status,
         suggest: need > 0 ? roundUp(need, it.uom) : 0,
@@ -191,7 +225,7 @@ export function createPurchaseOrders(
 }
 
 export const needsBuying = (r: ReorderRow) =>
-  r.status === "Out" || r.status === "Short for stores" || r.status === "Low";
+  r.status === "Out" || r.status === "Short for stores" || r.status === "Low" || r.status === "Due";
 
 /* ---------- store purchase orders (central approval) ---------- */
 

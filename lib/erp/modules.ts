@@ -99,6 +99,7 @@ export const MODULES: ModuleDef[] = [
         title: "Buy",
         links: [
           page("Buy stock", "reorder", ["admin"]),
+          page("Best time to buy", "buy-timing", ["admin"]),
           page("Purchase orders", "purchase-orders", ["admin"]),
           page("PO approvals", "po-approvals", ["admin"]),
           doc("purchase-receipt", "Goods received"),

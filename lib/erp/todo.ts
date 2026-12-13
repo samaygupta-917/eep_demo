@@ -5,6 +5,7 @@ import { isoDate } from "../utils";
 import { creditRows } from "./credit";
 import { getRec, item, legacyQty, recs } from "./ledger";
 import { decideStorePO, reorderRows } from "./reorder";
+import { MONTHS_LONG, buyReminders } from "./buyHistory";
 import { approve as approveTransfer, transfers } from "./stores";
 import { receiveBack } from "./storeOps";
 import { performAction, receivePO } from "../actions";
@@ -20,7 +21,8 @@ export type TodoKind =
   | "po-draft"
   | "po-receive"
   | "dues"
-  | "buy";
+  | "buy"
+  | "buy-cheap";
 
 export interface TodoItem {
   id: string; // the record id
@@ -89,6 +91,13 @@ export const TODO_GROUPS: { kind: TodoKind; title: string; hint: string; bulk?: 
     hint: "Buy from suppliers",
     bulk: "Buy selected",
     action: "Buy",
+  },
+  {
+    kind: "buy-cheap",
+    title: "Good time to buy",
+    hint: "Usually cheaper this month, or in the next 3 weeks",
+    bulk: "Plan selected",
+    action: "Plan",
   },
   { kind: "dues", title: "Overdue payments", hint: "Customers past their terms", action: "Remind" },
 ];
@@ -171,6 +180,19 @@ export function todoItems(d: ErpData): TodoItem[] {
       sub: `${r.status} · ${r.inWarehouse} ${r.uom} in the warehouse`,
       urgent: r.status === "Out",
       href: `reorder?items=${r.code}:${r.suggest || 1}`,
+    });
+  // seasonal price reminders: the item's cheapest month has started or is close
+  for (const r of buyReminders(d))
+    out.push({
+      id: r.code,
+      kind: "buy-cheap",
+      title: r.name,
+      sub:
+        r.status === "Cheap now"
+          ? `Usually ${r.saving}% cheaper in ${MONTHS_LONG[r.cheapMonth]}: buy now`
+          : `${r.saving}% cheaper in ${MONTHS_LONG[r.cheapMonth]}, starts in ${r.daysTo} days`,
+      urgent: false,
+      href: `reorder?items=${r.code}:${Math.max(1, r.typicalQty)}`,
     });
   for (const c of creditRows(d)
     .filter((x) => x.overdue > 0)
