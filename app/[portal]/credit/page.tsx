@@ -1,11 +1,13 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { creditRows, reminderLink, type CreditRow } from "@/lib/erp/credit";
-import { Badge, Card, NoAccess, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
+import { Badge, NoAccess, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 import { InfoReport, readFullViewState } from "@/components/FullView";
 import { CreditCards } from "@/components/ReportGraphics";
@@ -25,7 +27,7 @@ export default function CreditPage() {
   const [tab, setTab] = useState<Tab>(carried.tab ?? "due");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => creditRows(data).sort((a, b) => b.due - a.due), [data]);
-  if (user!.role !== "admin" && user!.role !== "executive") return <NoAccess />;
+  if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
   const base = `/${user!.role}`;
 
   const due = rows.filter((r) => r.due > 0);
@@ -39,11 +41,6 @@ export default function CreditPage() {
           : rows;
   const total = due.reduce((s, r) => s + r.due, 0);
   const overdue = due.reduce((s, r) => s + r.overdue, 0);
-  const age = (lo: number, hi: number) =>
-    due
-      .flatMap((r) => r.bills)
-      .filter((b) => b.daysLate >= lo && b.daysLate <= hi)
-      .reduce((s, b) => s + b.outstanding, 0);
 
   return (
     <div className="space-y-8">
@@ -185,7 +182,7 @@ function Rows({
               <span className="block text-xs text-slate-500">{r.oldestDays} days late</span>
             </span>
           ) : (
-            "—"
+            "-"
           )}
         </td>
         <td className="td">

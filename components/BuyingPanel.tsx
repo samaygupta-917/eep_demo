@@ -21,7 +21,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
   const trend = useMemo(() => buyingTrend(data), [data]);
   const season = useMemo(() => seasonality(data), [data]);
   const po = useMemo(() => poTracking(data), [data]);
-  const sup = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "—";
+  const sup = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "-";
   const last = trend[10],
     prev = trend[9];
   const ch = prev?.buying ? Math.round(((last.buying - prev.buying) / prev.buying) * 1000) / 10 : null;
@@ -133,7 +133,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
 
       <Card
         title="Seasonal buying and pricing"
-        subtitle={`Average of ${season.years[2]}–${season.years[0]}. 100 = an average month. Buying index = stock bought; price level = average bill value.`}
+        subtitle={`Average of ${season.years[2]}-${season.years[0]}. 100 = an average month. Buying index = stock bought; price level = average bill value.`}
       >
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <LineChartBox

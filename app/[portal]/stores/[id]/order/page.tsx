@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 // Store managers order from suppliers here. Suggested quantities come from what the store actually
 // sold over the last 4 weeks. Orders go to the central purchasing team for approval before the
 // supplier sees them (unless a category is set to skip approval).
@@ -28,7 +30,7 @@ export default function StoreOrderPage() {
   const { id } = useParams<{ id: string }>();
   const { data, user, run } = useStore();
   const st = storeById(data, id)!;
-  const mine = canManage(user!, st) || user!.role === "admin";
+  const mine = canManage(user!, st) || isHeadOffice(user);
   const rows = useMemo(() => storeOrderRows(data, st), [data, st]);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [all, setAll] = useState(false);
@@ -60,7 +62,7 @@ export default function StoreOrderPage() {
   const chosen = rows.filter((r) => pick(r.code).on && Number(pick(r.code).qty) > 0);
   const total = chosen.reduce((s, r) => s + Number(pick(r.code).qty) * (Number(pick(r.code).price) || 0), 0);
   const orders = data.purchaseOrders.filter((p) => p.storeId === st.id);
-  const supName = (sid: string) => data.suppliers.find((s) => s.id === sid)?.name ?? "—";
+  const supName = (sid: string) => data.suppliers.find((s) => s.id === sid)?.name ?? "-";
 
   const submit = () => {
     let res: { made: string[]; pending: string[] } | null = null;
@@ -180,7 +182,7 @@ export default function StoreOrderPage() {
                           <span className="block text-xs text-slate-500">{r.incoming} coming</span>
                         )}
                       </td>
-                      <td className="td text-right tabular-nums">{r.perDay || "—"}</td>
+                      <td className="td text-right tabular-nums">{r.perDay || "-"}</td>
                       <td className="td">
                         <input
                           inputMode="decimal"

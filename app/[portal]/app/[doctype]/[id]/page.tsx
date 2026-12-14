@@ -1,5 +1,7 @@
 "use client";
 
+import { MODULE_PERM, canModule, roleFor } from "@/lib/perms";
+
 import { useClickAway } from "@/lib/useClickAway";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -70,10 +72,10 @@ function FieldInput({
     let shown: string;
     if (field.type === "check") shown = value ? "Yes" : "No";
     else if (field.type === "currency") shown = money(Number(value));
-    else if (field.type === "date") shown = value ? fmtDate(String(value)) : "—";
+    else if (field.type === "date") shown = value ? fmtDate(String(value)) : "-";
     else if (field.type === "link") shown = linkLabel(d, link, String(value ?? ""));
     else if (typeof value === "number") shown = value.toLocaleString("en-CA", { maximumFractionDigits: 2 });
-    else shown = value === undefined || value === "" ? "—" : String(value);
+    else shown = value === undefined || value === "" ? "-" : String(value);
     return (
       <div className={`${compact ? "px-2 py-1.5" : "py-2"} min-h-[36px] truncate text-sm text-slate-800`}>
         {shown}
@@ -245,11 +247,12 @@ export default function DocFormPage() {
   }, []);
 
   if (!dt) return <p className="text-sm text-slate-500">Unknown document type.</p>;
-  if (!dt.view.includes(user!.role)) return <NoAccess />;
+  if (!dt.view.includes(roleFor(user!)) || !canModule(user!, dt.module))
+    return <NoAccess needs={MODULE_PERM[dt.module]} />;
   if (!isNew && !saved) return <p className="text-sm text-slate-500">Not found.</p>;
   if (!draft) return null;
 
-  const canEdit = dt.edit.includes(user!.role);
+  const canEdit = dt.edit.includes(roleFor(user!)) && canModule(user!, dt.module);
   const docstatus = draft.docstatus ?? 0;
   const locked = !canEdit || (dt.submittable && docstatus !== 0);
   const st = !isNew ? dt.status?.(data, saved!) : null;
@@ -340,7 +343,8 @@ export default function DocFormPage() {
     .map((m, i) => ({ m, i }))
     .filter(
       ({ m }) =>
-        (!m.when || m.when(data, saved ?? draft)) && DOCTYPES[m.target]?.edit.includes(user!.role) !== false,
+        (!m.when || m.when(data, saved ?? draft)) &&
+        DOCTYPES[m.target]?.edit.includes(roleFor(user!)) !== false,
     );
   const gl = !isNew && docstatus === 1 ? allGL(data).filter((e) => e.voucherNo === draft.name) : [];
   const sle = !isNew && docstatus === 1 ? data.erp.sle.filter((e) => e.voucherNo === draft.name) : [];

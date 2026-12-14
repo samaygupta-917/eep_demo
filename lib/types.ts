@@ -1,4 +1,6 @@
-export type Role = "admin" | "rep" | "executive" | "store";
+/** admin = the Owner. purchasing, warehouse, accounts and marketing are head-office staff (see lib/perms.ts) */
+export type Role =
+  "admin" | "purchasing" | "warehouse" | "accounts" | "marketing" | "rep" | "executive" | "store";
 export type Section = "grocery" | "bright-idea" | "raw-material";
 
 export interface User {
@@ -14,6 +16,11 @@ export interface User {
   storeId?: string; // store managers: the store they run
   /** reps: share of their sales paid as commission, e.g. 0.03 = 3% */
   commissionRate?: number;
+  /** permissions the Owner switched on or off for this person, on top of their role */
+  permsOn?: import("./perms").Perm[];
+  permsOff?: import("./perms").Perm[];
+  /** this person's own limits, instead of their role's */
+  limits?: Partial<import("./perms").Limits>;
 }
 
 // grocery
@@ -158,6 +165,10 @@ export interface ErpData {
   salesHistory?: SalesMonth[];
   /** loyalty programme: members, points and settings */
   loyalty?: import("./erp/loyalty").LoyaltyData;
+  /** who did what: approvals, permission changes, loyalty changes, points by hand */
+  audit?: import("./audit").AuditEntry[];
+  /** permissions people asked the Owner for */
+  permRequests?: import("./permRequests").PermRequest[];
   /** past purchases (imported history) used for order patterns and seasonal prices */
   buyHistory?: import("./erp/buyHistory").PastPurchase[];
   /** items the buyer asked not to be reminded about */

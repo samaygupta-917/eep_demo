@@ -1,14 +1,11 @@
 // Schemes & offers: set once by the admin, applied by themselves at every POS counter.
 // e.g. "10% off all LED bulbs this week", "Buy 2 get 1 free on Marie Biscuits", "5% off bills above $50",
-// "Happy hours: 4–6 pm, 8% off bakery".
+// "Happy hours: 4-6 pm, 8% off bakery".
 
 import type { ErpData } from "@/lib/types";
 import type { Cart, CartLine } from "./pos";
 import { getRec, recs } from "./ledger";
 import type { Rec } from "./types";
-
-export const SCHEME_KINDS = ["% off", "$ off per unit", "Buy X get Y free", "% off the bill above"] as const;
-export const SCHEME_SCOPES = ["All items", "Section", "Item group", "Item"] as const;
 
 const ymdLocal = (t: Date) =>
   `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
@@ -149,7 +146,7 @@ export function seedSchemes(d: ErpData, now = new Date()) {
     },
     {
       id: id(),
-      name: "Happy hours: 8% off bakery, 4–7 pm",
+      name: "Happy hours: 8% off bakery, 4-7 pm",
       docstatus: 0,
       active: true,
       kind: "% off",

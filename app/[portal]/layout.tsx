@@ -5,6 +5,10 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { executiveAllowed, storeAllowed } from "@/lib/erp/modules";
 import { NoAccess } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { isHeadOffice, portalOf, routeAllowed, routeNeeds } from "@/lib/perms";
+import RequestAccess from "@/components/RequestAccess";
+import "@/lib/erp/reports"; // registers which module each report belongs to (for permissions)
+import type { Role } from "@/lib/types";
 import Shell from "@/components/Shell";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -16,17 +20,21 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (!ready) return;
     if (!user) router.replace("/login");
-    else if (user.role !== portal) router.replace(`/${user.role}`);
+    else if (portalOf(user) !== portal) router.replace(`/${portalOf(user)}`);
   }, [ready, user, portal, router]);
 
-  if (!ready || !user || user.role !== portal) {
+  if (!ready || !user || portalOf(user) !== portal) {
     // a skeleton of the app while it loads, instead of a blank page
     return (
       <div className="min-h-screen" aria-busy="true" aria-label="Loading">
         <div className="fixed inset-y-0 left-0 hidden w-64 bg-gradient-to-b from-ink-900 to-[#06122a] p-4 lg:block">
           <div className="skel-dark mb-6 h-9 w-40 rounded-xl" />
           {Array.from({ length: 9 }, (_, i) => (
-            <div key={i} className="skel-dark mb-3 h-6 rounded-lg" style={{ width: `${60 + ((i * 37) % 35)}%` }} />
+            <div
+              key={i}
+              className="skel-dark mb-3 h-6 rounded-lg"
+              style={{ width: `${60 + ((i * 37) % 35)}%` }}
+            />
           ))}
         </div>
         <div className="lg:pl-64">
@@ -56,6 +64,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const rest = pathname.slice(portal.length + 1);
   const blocked =
     (user.role === "executive" && !executiveAllowed(rest)) ||
-    (user.role === "store" && !storeAllowed(rest, user.storeId));
-  return <Shell portal={user.role}>{blocked ? <NoAccess /> : children}</Shell>;
+    (user.role === "store" && !storeAllowed(rest, user.storeId)) ||
+    // head-office staff only reach the pages their permissions open
+    (isHeadOffice(user) && !routeAllowed(user, rest));
+  // head-office staff can ask the Owner for the missing permission right here
+  const denied = isHeadOffice(user) ? (
+    <RequestAccess needs={routeNeeds(rest)} page={rest || "/"} />
+  ) : (
+    <NoAccess />
+  );
+  return <Shell portal={portalOf(user) as Role}>{blocked ? denied : children}</Shell>;
 }

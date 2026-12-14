@@ -170,7 +170,7 @@ export default function RepDashboard() {
                       <Badge tone={c.status === "Over limit" ? "danger" : "warn"}>{c.status}</Badge>
                     )}
                   </td>
-                  <td className="td text-right tabular-nums">{c.limit ? fmtMoney(c.limit) : "—"}</td>
+                  <td className="td text-right tabular-nums">{c.limit ? fmtMoney(c.limit) : "-"}</td>
                   <td className="td text-right tabular-nums">{fmtMoney(c.due)}</td>
                   <td
                     className={`td text-right font-medium tabular-nums ${c.left !== null && c.left <= 0 ? "text-red-700" : "text-emerald-700"}`}

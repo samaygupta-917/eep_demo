@@ -1,8 +1,10 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import { useMemo, useState } from "react";
-import { Archive, ArchiveRestore, Download, Printer } from "lucide-react";
+import { Archive, ArchiveRestore, Printer } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { Section, Transaction } from "@/lib/types";
 import { Badge, Card, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
@@ -21,7 +23,7 @@ const sectionLabel = (s: Transaction["section"]) => (s === "general" ? "General"
 
 export default function Reports() {
   const { data, user, update } = useStore();
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const [tab, setTab] = useState<Tab>("selling");
   const [range, setRange] = useState("90");
   const [section, setSection] = useState<Section | "all">("all");

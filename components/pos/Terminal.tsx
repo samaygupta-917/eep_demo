@@ -1,5 +1,7 @@
 "use client";
 
+import { isOwner, limitsOf } from "@/lib/perms";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
@@ -63,8 +65,8 @@ export default function Terminal({
 }) {
   const { data, user, run } = useStore();
   const prof = getRec(data, "pos-profile", shift.posProfile)!;
-  const isAdmin = user!.role === "admin";
-  const maxDisc = isAdmin ? 100 : Number(prof.maxDiscount) || 0;
+  // the till's own cap, and never more than this person's discount limit (the Owner has neither)
+  const maxDisc = isOwner(user!) ? 100 : Math.min(Number(prof.maxDiscount) || 0, limitsOf(user!).discountPct);
   const meta = SECTION_META[prof.section as "grocery" | "bright-idea"] ?? {
     color: "#f4a979",
     label: "Store",

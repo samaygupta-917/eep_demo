@@ -265,14 +265,6 @@ export function programEarn(
   return { points, note };
 }
 
-/** for points and visit programmes: the next reward a member is working towards */
-export function nextReward(p: LoyaltyProgram, balance: number) {
-  if (p.type === "cashback") return null;
-  const next = p.stages.find((s) => s.from > balance);
-  const reached = [...p.stages].reverse().find((s) => s.from <= balance);
-  return { next, reached, toGo: next ? next.from - balance : 0 };
-}
-
 /** which builder sections still look untouched */
 export const SECTIONS = ["theme", "title", "points", "reward", "terms"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -313,12 +305,6 @@ export function activateProgram(d: ErpData, p: LoyaltyProgram, by?: string) {
   s.pointValue = newValue;
   s.minRedeem = p.type === "cashback" ? 100 : Math.max(1, p.stages[0]?.from ?? 1);
   s.maxRedeemPct = p.terms.maxRedeemPct ?? 100;
-}
-
-/** keeps the design without changing how bills earn (or, for a live programme, updates it) */
-export function saveProgram(d: ErpData, p: LoyaltyProgram, by?: string) {
-  if (p.active) return activateProgram(d, p, by);
-  d.loyalty!.settings.program = p;
 }
 
 /** back to the original Maple Points rules */

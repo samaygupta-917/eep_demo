@@ -2,8 +2,6 @@
 
 import { BarChartBox } from "@/components/charts";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
-import { fmtMoney } from "@/lib/utils";
-import type { Mover } from "@/lib/erp/trends";
 
 /** ▲ 12% in green, ▼ 30% in red, "New" when there was nothing before */
 export function ChangeChip({
@@ -39,35 +37,6 @@ export function ChangeChip({
         : Math.abs(value).toLocaleString("en-CA", { maximumFractionDigits: 1 })}
       {unit}
     </span>
-  );
-}
-
-/** a list of things with "before → now" and the change, used for rising / falling / sections / stores */
-export function MoverList({
-  rows,
-  empty,
-  showSub = true,
-}: {
-  rows: Mover[];
-  empty: string;
-  showSub?: boolean;
-}) {
-  if (!rows.length) return <p className="py-6 text-sm text-slate-500">{empty}</p>;
-  return (
-    <ul className="divide-y divide-slate-200/70">
-      {rows.map((m) => (
-        <li key={m.key} className="flex items-center gap-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-slate-800">{m.label}</p>
-            <p className="text-xs tabular-nums text-slate-500">
-              {showSub && m.sub ? `${m.sub} · ` : ""}
-              {fmtMoney(m.prev)} → <span className="font-medium text-slate-700">{fmtMoney(m.cur)}</span>
-            </p>
-          </div>
-          <ChangeChip value={m.change} />
-        </li>
-      ))}
-    </ul>
   );
 }
 

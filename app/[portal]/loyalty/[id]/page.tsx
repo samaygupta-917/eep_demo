@@ -1,5 +1,8 @@
 "use client";
 
+import { NO_LIMIT, can, isHeadOffice, limitsOf } from "@/lib/perms";
+import { logAudit } from "@/lib/audit";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -49,7 +52,7 @@ export default function MemberPage() {
   const [adj, setAdj] = useState({ points: "", note: "" });
   const m = member(data, id);
   const st = useMemo(() => (m ? memberStats(data, m.id) : null), [data, m]);
-  if (!["admin", "rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
+  if (!isHeadOffice(user) && !["rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
   if (!m || !st) return <p className="text-sm text-slate-500">Member not found.</p>;
   const s = loyaltySettings(data);
   const P = pointsLabel(data);
@@ -114,7 +117,7 @@ export default function MemberPage() {
               >
                 <Pencil size={15} /> Edit
               </button>
-              {user!.role === "admin" && (
+              {can(user, "loyalty.points") && (
                 <button
                   className="btn-ghost"
                   onClick={() => {
@@ -162,7 +165,7 @@ export default function MemberPage() {
             {[
               ["Client name", m.name],
               ["Contact no.", m.phone],
-              ["Email", m.email || "—"],
+              ["Email", m.email || "-"],
               [
                 "Birthday",
                 m.birthday ? (
@@ -171,7 +174,7 @@ export default function MemberPage() {
                     {m.birthday.slice(0, 4)} ({yearsSince(m.birthday)})
                   </span>
                 ) : (
-                  "—"
+                  "-"
                 ),
               ],
               [
@@ -182,7 +185,7 @@ export default function MemberPage() {
                     {m.anniversary.slice(0, 4)} ({yearsSince(m.anniversary)} years)
                   </span>
                 ) : (
-                  "—"
+                  "-"
                 ),
               ],
               [
@@ -192,11 +195,11 @@ export default function MemberPage() {
                     <Store size={14} className="text-slate-400" /> {String(home.storeName)}
                   </span>
                 ) : (
-                  "—"
+                  "-"
                 ),
               ],
               ["Messages", m.optIn ? "Agreed to wishes and offers" : "Has not agreed"],
-              ["Notes", m.notes || "—"],
+              ["Notes", m.notes || "-"],
             ].map(([k, v]) => (
               <div key={String(k)} className="flex justify-between gap-4">
                 <dt className="text-slate-500">{k}</dt>
@@ -272,7 +275,7 @@ export default function MemberPage() {
                         {t.billNo}
                       </Link>
                     ) : (
-                      (t.billNo ?? "—")
+                      (t.billNo ?? "-")
                     )}
                   </td>
                   <td
@@ -355,12 +358,32 @@ export default function MemberPage() {
             if (!n) return setErr(`Enter the ${P} to add (or minus to take away)`);
             if (st.points + n < 0) return setErr(`Can take away at most ${st.points} ${P}`);
             if (!adj.note.trim()) return setErr("Add a reason");
-            run((d) => addPoints(d, m.id, n, "adjust", adj.note.trim(), user!.name));
+            // each person can give or take only up to their own limit; the Owner has none
+            const cap = limitsOf(user!).points;
+            if (Math.abs(n) > cap)
+              return setErr(`Your limit is ${cap} ${P} at a time. Ask the Owner for more.`);
+            const bad = run((d) => {
+              addPoints(d, m.id, n, "adjust", adj.note.trim(), user!.name);
+              logAudit(
+                d,
+                user!,
+                "Loyalty",
+                `${n > 0 ? "Gave" : "Took"} ${Math.abs(n)} ${P} by hand`,
+                m.name,
+                adj.note.trim(),
+              );
+            });
+            if (bad) return setErr(bad);
             setAdjusting(false);
           }}
         >
           <label className="block">
-            <span className="label">{P} (use minus to take away)</span>
+            <span className="label">
+              {P} (use minus to take away)
+              {limitsOf(user!).points < NO_LIMIT && (
+                <span className="ml-1 font-normal text-slate-500">· your limit {limitsOf(user!).points}</span>
+              )}
+            </span>
             <input
               className="input"
               type="number"

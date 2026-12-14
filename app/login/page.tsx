@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { BarChart3, ShieldCheck, Store, UserRound } from "lucide-react";
 import { BrandLogo } from "@/components/BrandIcon";
 import { useStore } from "@/lib/store";
+import { ROLE_META, portalOf } from "@/lib/perms";
+import { DEMO_STAFF } from "@/lib/demoStaff";
 
 export default function LoginPage() {
   const { ready, user, login, data, remembered, switchTo } = useStore();
@@ -14,14 +16,14 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (ready && user) router.replace(`/${user.role}`);
+    if (ready && user) router.replace(`/${portalOf(user)}`);
   }, [ready, user, router]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const u = login(email, password);
     if (!u) setError("Wrong email or password, or the account is disabled.");
-    else router.replace(`/${u.role}`);
+    else router.replace(`/${portalOf(u)}`);
   };
 
   const quick = (role: "admin" | "rep" | "executive" | "store") => {
@@ -33,14 +35,14 @@ export default function LoginPage() {
           : role === "store"
             ? login("store1@erp.com", "store123")
             : login("exec@erp.com", "exec123");
-    if (u) router.replace(`/${u.role}`);
+    if (u) router.replace(`/${portalOf(u)}`);
   };
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="on-dark relative hidden flex-col justify-between overflow-hidden bg-ink-900 p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <BrandLogo size={40} className="rounded-lg" />
+          <BrandLogo size={48} variant="white" />
           <span className="font-semibold">{data.settings.firmName}</span>
         </div>
         <div>
@@ -53,7 +55,7 @@ export default function LoginPage() {
             {[
               ["#4fd1c5", "Grocery", "Stock, shelves, expiry, backlog, suspicious activity"],
               ["#c4a7f0", "Bright Idea", "Products by supplier & region, low-stock alerts"],
-              ["#7cc4f4", "Raw Material", "Grain, pulse, vegetables & meat — import / export"],
+              ["#7cc4f4", "Raw Material", "Grain, pulse, vegetables & meat - import / export"],
             ].map(([c, t, d]) => (
               <div key={t} className="flex items-start gap-3 rounded-xl bg-white/5 p-3">
                 <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: c }} />
@@ -65,7 +67,7 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
-        <p className="text-xs text-slate-500">Accounting · Stock · Buying · Selling · Reports</p>
+        <p className="text-sm text-white/70">Accounting · Stock · Buying · Selling · Reports</p>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -111,7 +113,7 @@ export default function LoginPage() {
                     key={u.id}
                     onClick={() => {
                       switchTo(u.id);
-                      router.replace(`/${u.role}`);
+                      router.replace(`/${portalOf(u)}`);
                     }}
                     className="btn-ghost w-full justify-between px-3 py-2.5"
                   >
@@ -136,7 +138,7 @@ export default function LoginPage() {
               >
                 <ShieldCheck size={16} />
                 <span className="text-left">
-                  <span className="block">Admin</span>
+                  <span className="block">Owner</span>
                   <span className="block text-xs font-normal text-slate-500">admin@erp.com</span>
                 </span>
               </button>
@@ -171,6 +173,27 @@ export default function LoginPage() {
                 </span>
               </button>
             </div>
+            <details className="mt-2 rounded-lg ring-1 ring-slate-200">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-slate-600">
+                Head-office staff logins
+              </summary>
+              <div className="grid grid-cols-2 gap-2 p-2">
+                {DEMO_STAFF.map((d) => (
+                  <button
+                    key={d.email}
+                    type="button"
+                    onClick={() => {
+                      const u = login(d.email, d.password);
+                      if (u) router.replace(`/${portalOf(u)}`);
+                    }}
+                    className="btn-ghost flex-col items-start justify-start gap-0.5 px-3 py-2"
+                  >
+                    <span className="text-left text-sm">{ROLE_META[d.role].label}</span>
+                    <span className="block text-xs font-normal text-slate-500">{d.email}</span>
+                  </button>
+                ))}
+              </div>
+            </details>
           </div>
         </div>
       </div>

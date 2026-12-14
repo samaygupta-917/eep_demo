@@ -310,7 +310,7 @@ export default function StoreSales() {
                     <td
                       className={`td text-right tabular-nums ${diff < 0 ? "text-red-700" : diff > 0 ? "text-amber-700" : "text-slate-400"}`}
                     >
-                      {c ? (diff ? rs(diff) : "None") : "—"}
+                      {c ? (diff ? rs(diff) : "None") : "-"}
                     </td>
                     <td className="td text-right">
                       {c && (

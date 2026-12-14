@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { AGE_BUCKETS, stockAgeing } from "@/lib/erp/ageing";
@@ -20,7 +22,7 @@ export default function StockAgeingPage() {
     () => stockAgeing(data).sort((a, b) => b.buckets.a90p - a.buckets.a90p || b.value - a.value),
     [data],
   );
-  if (user!.role !== "admin" && user!.role !== "executive") return <NoAccess />;
+  if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
 
   const total = rows.reduce((s, r) => s + r.value, 0);
   const sumB = (k: (typeof AGE_BUCKETS)[number]["key"]) => rows.reduce((s, r) => s + r.buckets[k], 0);
@@ -60,7 +62,7 @@ export default function StockAgeingPage() {
         <StatCard
           label="Slow movers"
           value={rows.filter((r) => r.status === "Slow").length}
-          hint="Last sold 31–60 days ago"
+          hint="Last sold 31-60 days ago"
         />
       </div>
 

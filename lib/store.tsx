@@ -6,10 +6,12 @@ import { buildSeed } from "./seed";
 import { ensureLoyalty } from "./erp/loyalty";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
+import { ensureDemoStaff } from "./demoStaff";
+import { STAFF_ROLES } from "./perms";
 import { seedSchemes } from "./erp/schemes";
 import { keepDemoFresh } from "./erp/demoTopUp";
 import { performAction, pushActivity, submitInDraft } from "./actions";
-import { PARTNER_NAMES_KEY, renamePartners } from "./partnerNames";
+import { NAMES_V3_KEY, PARTNER_NAMES_KEY, renamePartners, renameV3 } from "./partnerNames";
 import { TAX_NAMES_KEY, renameTaxes } from "./taxNames";
 
 const DATA_KEY = "erp-data-v8"; // v8: sales tax, debit instead of UPI (v7: dollars, Canadian stores)
@@ -73,6 +75,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(DATA_KEY, raw);
       }
       localStorage.setItem(TAX_NAMES_KEY, "1");
+      // two customers renamed and chicken breast → chicken wings: once in saved data
+      if (raw && !localStorage.getItem(NAMES_V3_KEY)) {
+        raw = renameV3(raw);
+        localStorage.setItem(DATA_KEY, raw);
+      }
+      localStorage.setItem(NAMES_V3_KEY, "1");
       if (raw) {
         const d: ErpData = JSON.parse(raw);
         // the executive was renamed; fix data saved before that
@@ -85,6 +93,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ensureLoyalty(d);
         ensureDemoStoreOrders(d);
         ensureBuyHistory(d);
+        ensureDemoStaff(d);
         // the separate cashier portal was dropped: remove its demo logins from saved data
         d.users = d.users.filter((u) => (u.role as string) !== "cashier");
         setData(d);
@@ -185,9 +194,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const remembered = useMemo(() => {
-    const ids = [
-      ...new Set((["admin", "rep", "store", "executive"] as Role[]).map((r) => last[r]).filter(Boolean)),
-    ];
+    const ids = [...new Set(STAFF_ROLES.map((r) => last[r]).filter(Boolean))];
     return ids.map((id) => data.users.find((u) => u.id === id && u.active)).filter((u): u is User => !!u);
   }, [last, data.users]);
 

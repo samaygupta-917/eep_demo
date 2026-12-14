@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useState } from "react";
 import { FileText } from "lucide-react";
@@ -35,7 +37,7 @@ export default function PosPage() {
                     <FileText size={16} /> POS bills
                   </Link>
                 )}
-                {user.role === "admin" && (
+                {isHeadOffice(user) && (
                   <Link href={`${base}/report/pos-register`} className="btn-ghost">
                     POS register
                   </Link>

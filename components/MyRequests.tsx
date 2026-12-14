@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { Badge, Card } from "@/components/ui";
@@ -22,7 +24,7 @@ export default function MyRequests({ limit = 6 }: { limit?: number }) {
     return () => clearTimeout(t);
   }, [unseen, update, user]);
 
-  if (user!.role === "admin") return null;
+  if (isHeadOffice(user)) return null;
   return (
     <Card
       title="My approval requests"

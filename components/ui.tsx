@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useStore } from "@/lib/store";
+import { ALL_PERMS, can, isHeadOffice, routeNeeds, type Perm } from "@/lib/perms";
+import RequestAccess from "./RequestAccess";
 import { MoreHorizontal, X } from "lucide-react";
 import { FullReportButton, useFullView } from "./FullView";
 import ScrollStrip from "./ScrollStrip";
@@ -391,12 +395,23 @@ export function Card({
   );
 }
 
-export function NoAccess() {
+/**
+ * "No access". For head-office staff it offers "Request permission" (for the permissions this page needs),
+ * so they can ask the Owner from wherever they were stopped.
+ */
+export function NoAccess({ needs }: { needs?: Perm[] } = {}) {
+  const { user } = useStore();
+  const pathname = usePathname() ?? "";
+  if (user && isHeadOffice(user)) {
+    const rest = pathname.replace(/^\/[^/]+/, "") || "/";
+    const want = needs ?? routeNeeds(rest);
+    return <RequestAccess needs={want.length ? want : ALL_PERMS.filter((p) => !can(user, p))} page={rest} />;
+  }
   return (
     <div className="mx-auto mt-16 max-w-md p-8 text-center">
       <h2 className="text-lg font-semibold">No access</h2>
       <p className="mt-2 text-sm text-slate-500">
-        Your account doesn&apos;t have permission to view this page. Ask an admin to assign it.
+        Your account doesn&apos;t have permission to view this page. Ask the Owner to switch it on for you.
       </p>
     </div>
   );

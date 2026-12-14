@@ -1,3 +1,4 @@
+import { isHeadOffice } from "@/lib/perms";
 // all stock changes go through performAction so approvals can replay them later
 import type { ActivityLog, ApprovalRequest, ErpAction, ErpData, Section, User } from "./types";
 import { isoDate, today, totalQty, uid } from "./utils";
@@ -46,7 +47,7 @@ export function describe(
       const g = d.grocery.find((x) => x.id === a.itemId);
       return {
         kind: "Adjustment",
-        summary: `${g?.name ?? "Item"}: ${a.delta > 0 ? "+" : ""}${a.delta} (${a.where === "shelfQty" ? "shelf" : "store room"}) — ${a.reason}`,
+        summary: `${g?.name ?? "Item"}: ${a.delta > 0 ? "+" : ""}${a.delta} (${a.where === "shelfQty" ? "shelf" : "store room"}) - ${a.reason}`,
         value: Math.abs(a.delta) * (g?.costPrice ?? 0),
       };
     }
@@ -54,7 +55,7 @@ export function describe(
       const g = d.grocery.find((x) => x.id === a.itemId);
       return {
         kind: "Write-off",
-        summary: `${g?.name ?? "Item"}: write off ${a.qty} — ${a.reason}`,
+        summary: `${g?.name ?? "Item"}: write off ${a.qty} - ${a.reason}`,
         value: a.qty * (g?.costPrice ?? 0),
       };
     }
@@ -62,7 +63,7 @@ export function describe(
       const b = d.bright.find((x) => x.id === a.productId);
       return {
         kind: a.delta < 0 && /damag|expir|write/i.test(a.reason) ? "Write-off" : "Adjustment",
-        summary: `${b?.productName ?? "Product"}: ${a.delta > 0 ? "+" : ""}${a.delta} — ${a.reason}`,
+        summary: `${b?.productName ?? "Product"}: ${a.delta > 0 ? "+" : ""}${a.delta} - ${a.reason}`,
         value: Math.abs(a.delta) * (b?.unitPrice ?? 0),
       };
     }
@@ -78,7 +79,7 @@ export function describe(
 }
 
 export function needsApproval(d: ErpData, user: User, a: ErpAction): boolean {
-  if (user.role === "admin") return false;
+  if (isHeadOffice(user)) return false;
   const s = d.settings;
   switch (a.type) {
     case "grocery-adjust":

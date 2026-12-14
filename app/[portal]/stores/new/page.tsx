@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Minus, Plus, Search, Send, Sparkles, Trash2 } from "lucide-react";
@@ -36,7 +38,7 @@ export default function RequestStock() {
         .slice(0, 12)
     : [];
 
-  if (user!.role !== "admin" && !isStore) return <NoAccess />;
+  if (!isHeadOffice(user) && !isStore) return <NoAccess />;
 
   const inWh = (code: string) => legacyQty(data, item(data, code)!, sourceOf(data, code));
   const add = (code: string, n = 1) =>

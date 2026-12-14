@@ -79,7 +79,7 @@ export const POINTS_MODE = "Points";
 
 /** "May 14" from a yyyy-mm-dd date */
 export const dayMonth = (iso: string) =>
-  iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "—";
+  iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : "-";
 export const POINTS_ACCOUNT = "loyalty-rewards";
 
 export const DEFAULT_LOYALTY: LoyaltySettings = {
@@ -476,13 +476,6 @@ export function wishText(d: ErpData, c: Celebration) {
       : `Happy anniversary, ${first}! 💐 Wishing you both many more happy years.`;
   return `${line} To celebrate, we've added ${bonus} bonus ${pointsLabel(d)} to your ${firm} rewards (worth $${(bonus * s.pointValue).toFixed(2)}). See you soon at your nearest store!`;
 }
-
-export const whatsappLink = (phone: string, text: string) => {
-  const digits = phoneKey(phone);
-  return `https://wa.me/1${digits}?text=${encodeURIComponent(text)}`;
-};
-export const mailLink = (email: string, subject: string, text: string) =>
-  `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 
 /** records the wish and gives the bonus (once per member, kind and year) */
 export function sendWish(d: ErpData, c: Celebration, channel: Wish["channel"], by?: string) {

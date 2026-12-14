@@ -21,11 +21,11 @@ export const PARTNER_RENAMES: Record<string, string> = {
   "Coastal Fisheries": "Coastal Seafoods Inc.",
   "Prime Meats": "Prime Quality Meats Inc.",
   // customers and export buyers
-  "Annapurna Foods": "Annapurna Foods Inc.",
+  "Annapurna Foods": "Maplewood Fine Foods Inc.",
   "Global Agri Exports": "Global Agri Exports Ltd.",
   "City Mart Chain": "CityMart Retail Group Inc.",
   "Hotel Supplies Co": "Harbourview Hospitality Supply Co.",
-  "Al Noor Trading": "Al Noor International Trading Ltd.",
+  "Al Noor Trading": "Northgate International Trading Ltd.",
   "Raj Electricals": "Ridgeway Electrical Contractors Ltd.",
   "Prakash Lighting": "Prestige Lighting Design Inc.",
   HomeStore: "HomeStore Canada Inc.",
@@ -53,3 +53,24 @@ export const renamePartners = (text: string) =>
 
 /** set once the saved data has been renamed */
 export const PARTNER_NAMES_KEY = "erp-partner-names-v2";
+
+// second round: two customers renamed, and the chicken breast item is now chicken wings
+const RENAMES_V3: Record<string, string> = {
+  "Annapurna Foods Inc.": "Maplewood Fine Foods Inc.",
+  "Annapurna Foods": "Maplewood Fine Foods Inc.",
+  "Al Noor International Trading Ltd.": "Northgate International Trading Ltd.",
+  "Al Noor Trading": "Northgate International Trading Ltd.",
+  "Chicken Breast, Boneless Skinless": "Chicken Wings, Fresh",
+  "Chicken Breast": "Chicken Wings",
+};
+const PATTERN_V3 = new RegExp(
+  Object.keys(RENAMES_V3)
+    .sort((a, b) => b.length - a.length)
+    .map(esc)
+    .join("|"),
+  "g",
+);
+// also: long dashes (em and en) become a plain "-" everywhere
+export const renameV3 = (text: string) =>
+  text.replace(PATTERN_V3, (m) => RENAMES_V3[m] ?? m).replace(/[\u2013\u2014]/g, "-");
+export const NAMES_V3_KEY = "erp-names-v3";

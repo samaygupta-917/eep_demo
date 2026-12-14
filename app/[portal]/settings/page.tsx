@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { Card, Field, NoAccess, PageHeader } from "@/components/ui";
@@ -8,7 +10,7 @@ export default function SettingsPage() {
   const { data, user, update, resetDemo } = useStore();
   const [f, setF] = useState(data.settings);
   const [saved, setSaved] = useState(false);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -145,7 +147,9 @@ export default function SettingsPage() {
           />
           <span>
             Fill in sample counter sales for days the app wasn&apos;t opened, so the dashboard is never empty.
-            <span className="block text-xs text-slate-500">Turn this off once you start entering real sales.</span>
+            <span className="block text-xs text-slate-500">
+              Turn this off once you start entering real sales.
+            </span>
           </span>
         </label>
         <button

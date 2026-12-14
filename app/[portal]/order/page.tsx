@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 // Salespeople enter a client's order here. Placing it makes the sales invoice and the warehouse
 // picking list automatically, checks the client's credit limit and what's free in the warehouse,
 // and counts the sale towards the rep's target and commission.
@@ -53,7 +55,7 @@ export default function ClientOrderPage() {
         .sort(),
     [data],
   );
-  if (user!.role !== "rep" && user!.role !== "admin") return <NoAccess />;
+  if (user!.role !== "rep" && !isHeadOffice(user)) return <NoAccess />;
 
   const byCode = new Map(stock.map((s) => [s.code, s]));
   const term = q.trim().toLowerCase();
@@ -188,7 +190,7 @@ export default function ClientOrderPage() {
                   <p
                     className={`font-semibold tabular-nums ${c.left !== null && c.left <= 0 ? "text-red-700" : "text-emerald-700"}`}
                   >
-                    {c.left === null ? "—" : fmtMoney(c.left)}
+                    {c.left === null ? "-" : fmtMoney(c.left)}
                   </p>
                 </div>
               </div>

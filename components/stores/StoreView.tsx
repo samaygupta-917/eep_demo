@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useMemo } from "react";
 import { MapPin, PackagePlus, Phone, Store as StoreIcon, Truck, UserRound } from "lucide-react";
@@ -17,7 +19,7 @@ export default function StoreView({ st, dashboard = false }: { st: Rec; dashboar
   const { data, user } = useStore();
   const base = `/${user!.role}`;
   const sum = storeSummary(data, st);
-  const canRequest = user!.role === "admin" || (user!.role === "store" && user!.storeId === st.id);
+  const canRequest = isHeadOffice(user) || (user!.role === "store" && user!.storeId === st.id);
 
   // 14 days of counter sales
   const sales = useMemo(() => {

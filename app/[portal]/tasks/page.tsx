@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useCallback, useState } from "react";
 import { ArrowRightLeft, Check, ClipboardList, PackageCheck, Plus, Truck } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -29,7 +31,7 @@ function DueBadge({ date }: { date: string }) {
 export default function TasksPage() {
   const { data, user, run } = useStore();
   const me = user!.name;
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const can = (s: string) => user!.sections.includes(s as never);
   const [receiving, setReceiving] = useState<PurchaseOrder | null>(null);
   const [adding, setAdding] = useState(false);
@@ -313,7 +315,7 @@ export default function TasksPage() {
 
 function AddTask({ onClose }: { onClose: () => void }) {
   const { data, user, update } = useStore();
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const [f, setF] = useState({
     title: "",
     kind: "other" as Task["kind"],

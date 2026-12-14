@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -33,7 +35,7 @@ export default function SupplierDetail() {
   }, [sup, st]);
   const [item, setItem] = useState<string>("");
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
   if (!sup || !st) return <p className="text-sm text-slate-500">Supplier not found.</p>;
 
   const chosen = priceItems.find((p) => p.name === (item || priceItems[0]?.name));
@@ -76,7 +78,7 @@ export default function SupplierDetail() {
           <dl className="space-y-3 text-sm">
             <div>
               <dt className="text-xs text-slate-500">Contact person</dt>
-              <dd className="font-medium">{sup.contactPerson || "—"}</dd>
+              <dd className="font-medium">{sup.contactPerson || "-"}</dd>
             </div>
             <a
               href={`tel:${sup.phone.replace(/\s/g, "")}`}
@@ -113,13 +115,13 @@ export default function SupplierDetail() {
           <StatCard label="Total purchased" value={fmtMoney(st.purchased)} />
           <StatCard
             label="On-time deliveries"
-            value={st.onTimePct === null ? "—" : `${st.onTimePct}%`}
+            value={st.onTimePct === null ? "-" : `${st.onTimePct}%`}
             tone={st.onTimePct === null ? "default" : st.onTimePct >= 80 ? "good" : "warn"}
             hint={`${st.pos.filter((p) => p.receivedOn).length} deliveries received`}
           />
           <StatCard
             label="Delivery rating"
-            value={st.rating ? st.rating.toFixed(1) + " / 5" : "—"}
+            value={st.rating ? st.rating.toFixed(1) + " / 5" : "-"}
             hint={st.rating ? <Stars value={st.rating} size={12} /> : "Rated when goods arrive"}
           />
         </div>
@@ -220,14 +222,14 @@ export default function SupplierDetail() {
                     {p.receivedOn > p.expectedOn && " (late)"}
                   </span>
                 ) : (
-                  "—"
+                  "-"
                 )}
               </td>
               <td className="td text-right tabular-nums">{fmtMoney(poValue(p))}</td>
               <td className="td">
                 <POStatusBadge po={p} />
               </td>
-              <td className="td">{p.rating ? <Stars value={p.rating} size={12} /> : "—"}</td>
+              <td className="td">{p.rating ? <Stars value={p.rating} size={12} /> : "-"}</td>
             </tr>
           ))}
         </Table>

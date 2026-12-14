@@ -121,10 +121,10 @@ const storePerformance: ReportDef = {
           value: prevTotal ? `${chg(total, prevTotal)}%` : "New",
           tone: total >= prevTotal ? "good" : "warn",
         },
-        { label: "Top store", value: best ? `${best.store.replace(" Store", "")} · ${fm(best.sales)}` : "—" },
+        { label: "Top store", value: best ? `${best.store.replace(" Store", "")} · ${fm(best.sales)}` : "-" },
         {
           label: "Growing fastest",
-          value: growing ? `${growing.store.replace(" Store", "")} · ${growing.change}%` : "—",
+          value: growing ? `${growing.store.replace(" Store", "")} · ${growing.change}%` : "-",
         },
       ],
       note: "Counter (POS) sales only; wholesale invoices are in Sales Analytics. Change compares the same number of days just before.",
@@ -227,7 +227,7 @@ const categoryPerformance: ReportDef = {
         { label: "Categories", value: String(rows.length) },
         {
           label: "Top category",
-          value: rows[0] ? `${rows[0].category} · ${Math.round((rows[0].sales / (total || 1)) * 100)}%` : "—",
+          value: rows[0] ? `${rows[0].category} · ${Math.round((rows[0].sales / (total || 1)) * 100)}%` : "-",
         },
         {
           label: "Need buying",
@@ -300,7 +300,7 @@ const salesTeam: ReportDef = {
       summary: [
         { label: "Team sales", value: fm(total) },
         { label: "Commission due", value: fm(com) },
-        { label: "Top seller", value: rows[0] ? `${rows[0].rep} · ${fm(rows[0].sales)}` : "—" },
+        { label: "Top seller", value: rows[0] ? `${rows[0].rep} · ${fm(rows[0].sales)}` : "-" },
         {
           label: "On target",
           value: `${rows.filter((r) => r.achieved >= 100).length} of ${rows.length}`,
@@ -336,7 +336,7 @@ const poTrackingReport: ReportDef = {
     const list = d.purchaseOrders.filter(
       (p) => p.createdOn >= f.from && p.createdOn <= f.to && (!f.store || p.storeId === f.store),
     );
-    const sup = (id: string) => d.suppliers.find((s) => s.id === id)?.name ?? "—";
+    const sup = (id: string) => d.suppliers.find((s) => s.id === id)?.name ?? "-";
     const storeName = (id?: string) =>
       id ? (stores(d).find((s) => s.id === id)?.storeName ?? "Store") : "Warehouse";
     const late = (p: (typeof list)[number]) =>
@@ -547,8 +547,8 @@ const customerBehaviourReport: ReportDef = {
     const repeat = rows.filter((r) => r.bills >= 2).length;
     const segs = [
       { seg: "1 visit", n: rows.filter((r) => r.bills === 1).length },
-      { seg: "2–3 visits", n: rows.filter((r) => r.bills >= 2 && r.bills <= 3).length },
-      { seg: "4–6 visits", n: rows.filter((r) => r.bills >= 4 && r.bills <= 6).length },
+      { seg: "2-3 visits", n: rows.filter((r) => r.bills >= 2 && r.bills <= 3).length },
+      { seg: "4-6 visits", n: rows.filter((r) => r.bills >= 4 && r.bills <= 6).length },
       { seg: "7+ visits", n: rows.filter((r) => r.bills >= 7).length },
     ];
     return {
@@ -576,13 +576,13 @@ const customerBehaviourReport: ReportDef = {
         { label: "Customers", value: `${rows.length} · ${newC} new` },
         {
           label: "Repeat customers",
-          value: rows.length ? `${Math.round((repeat / rows.length) * 100)}%` : "—",
+          value: rows.length ? `${Math.round((repeat / rows.length) * 100)}%` : "-",
         },
         {
           label: "Bills with a known customer",
-          value: bills.length ? `${Math.round((known / bills.length) * 100)}%` : "—",
+          value: bills.length ? `${Math.round((known / bills.length) * 100)}%` : "-",
         },
-        { label: "Top customer", value: rows[0] ? `${rows[0].customer} · ${fm(rows[0].spend)}` : "—" },
+        { label: "Top customer", value: rows[0] ? `${rows[0].customer} · ${fm(rows[0].spend)}` : "-" },
       ],
       note: "Customers are loyalty members on counter bills and account customers on invoices. Walk-in bills without a member are not counted as customers.",
     };

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -21,12 +23,12 @@ export default function CashForecastPage() {
   const { data, user } = useStore();
   const [h, setH] = useState<Horizon>(() => readFullViewState<{ h: Horizon }>().h ?? "week");
   const f = useMemo(() => cashForecast(data), [data]);
-  if (user!.role !== "admin" && user!.role !== "executive") return <NoAccess />;
+  if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
 
   const t = f.horizons[h];
   const closing = f.cashNow + t.net;
   const label = HORIZONS.find((x) => x.id === h)!.label.toLowerCase();
-  const range = `${fmtDate(t.from)} – ${fmtDate(t.to)}`;
+  const range = `${fmtDate(t.from)} - ${fmtDate(t.to)}`;
   const inList = f.lines.filter((l) => l.dir === "in" && l.date <= t.to);
   const outList = f.lines.filter((l) => l.dir === "out" && l.date <= t.to);
   const days = (iso: string) =>
@@ -46,7 +48,7 @@ export default function CashForecastPage() {
         {no}
       </Link>
     ) : (
-      (no ?? "—")
+      (no ?? "-")
     );
   };
 

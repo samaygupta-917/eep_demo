@@ -65,7 +65,7 @@ export const SECTION_META: Record<Section, { label: string; color: string; href:
     label: "Raw Material",
     color: "#6cb8ef",
     href: "raw-material",
-    blurb: "Unprocessed food — grain, pulse, vegetables, meat. Import & export",
+    blurb: "Unprocessed food - grain, pulse, vegetables, meat. Import & export",
   },
 };
 

@@ -152,7 +152,7 @@ export function RepScorecards({
             <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[
                 { k: "Stock moves", v: String(r.activityWeek) },
-                { k: "Count accuracy", v: r.accuracy === null ? "—" : `${r.accuracy}%` },
+                { k: "Count accuracy", v: r.accuracy === null ? "-" : `${r.accuracy}%` },
                 { k: "Exceptions", v: String(r.flags), bad: r.flags > 0 },
               ].map((x) => (
                 <div key={x.k} className="rounded-xl bg-white/60 px-1 py-2">
@@ -300,7 +300,9 @@ export function CreditCards({
 
             <div className="mt-3 flex items-end justify-between gap-2">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Receivable</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Receivable
+                </p>
                 <p className="text-2xl font-bold tabular-nums tracking-tight text-slate-900">
                   {fmtMoney(r.due)}
                 </p>
@@ -362,12 +364,12 @@ export function FlowPicture({ lines, today, dir }: { lines: FlowLine[]; today: s
     { label: "Overdue", test: (l: FlowLine) => l.overdue, color: "#ef6b6b" },
     { label: "Today", test: (l: FlowLine) => !l.overdue && days(l.due) <= 0, color: "#f3b340" },
     {
-      label: "1–7 days",
+      label: "1-7 days",
       test: (l: FlowLine) => !l.overdue && days(l.due) >= 1 && days(l.due) <= 7,
       color: "",
     },
     {
-      label: "8–30 days",
+      label: "8-30 days",
       test: (l: FlowLine) => !l.overdue && days(l.due) >= 8 && days(l.due) <= 30,
       color: "",
     },
@@ -401,7 +403,7 @@ export function FlowPicture({ lines, today, dir }: { lines: FlowLine[]; today: s
         {buckets.map((b, i) => (
           <div key={b.label} className="flex flex-col items-center gap-1 text-center">
             <span className="text-[11px] font-semibold tabular-nums text-slate-700">
-              {b.amount ? moneyShort(b.amount) : "—"}
+              {b.amount ? moneyShort(b.amount) : "-"}
             </span>
             <div className="info-track-bg flex h-20 w-full items-end overflow-hidden rounded-lg">
               <span

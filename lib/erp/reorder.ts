@@ -1,3 +1,6 @@
+import { can, limitsOf } from "../perms";
+import { logAudit } from "../audit";
+import { poValue } from "../perf";
 import { isoDate } from "@/lib/utils";
 // what the warehouse is running out of, and turning that into purchase orders
 import type { ErpData, POStatus, Section, User } from "../types";
@@ -307,6 +310,21 @@ export function decideStorePO(d: ErpData, u: User, id: string, ok: boolean, reas
   if (!p) return "Order not found";
   if (p.status !== "pending") return `${p.poNo} is no longer waiting for approval`;
   if (!ok && !reason?.trim()) return "Say why it is rejected, so the store knows";
+  if (!can(u, "po.approve")) return "You can't approve purchase orders";
+  // separation of duties: nobody approves their own order, and big orders go to the Owner
+  if (ok && (p.createdBy === u.name || p.createdBy === u.email))
+    return `You raised ${p.poNo}, so someone else has to approve it`;
+  const value = poValue(p);
+  if (ok && value > limitsOf(u).poApprove)
+    return `${p.poNo} is $${Math.round(value).toLocaleString()}. Your approval limit is $${limitsOf(u).poApprove.toLocaleString()}: it needs the Owner.`;
+  logAudit(
+    d,
+    u,
+    "Buying",
+    ok ? "Approved store order" : "Rejected store order",
+    p.poNo,
+    ok ? `$${Math.round(value)}` : reason!.trim(),
+  );
   p.status = ok ? "sent" : "rejected";
   p.decidedBy = u.name;
   p.decidedOn = isoDate();

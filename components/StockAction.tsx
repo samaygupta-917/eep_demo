@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock, Minus, Plus, Search, XCircle } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -246,7 +248,7 @@ export function StockActionForm({
   };
 
   const willNeedApproval = (() => {
-    if (user!.role === "admin" || mode !== "out") return false;
+    if (isHeadOffice(user) || mode !== "out") return false;
     const s = data.settings;
     if ((reason === "Damaged" || reason === "Expired") && s.approveWriteOffs) return true;
     return qty >= s.approvalThreshold;

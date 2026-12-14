@@ -1,5 +1,7 @@
 "use client";
 
+import { MODULE_PERM, canModule, roleFor } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -38,8 +40,9 @@ export default function DocListPage() {
   }, [data, dt]);
 
   if (!dt) return <p className="text-sm text-slate-500">Unknown document type.</p>;
-  if (!dt.view.includes(user!.role)) return <NoAccess />;
-  const canEdit = dt.edit.includes(user!.role);
+  if (!dt.view.includes(roleFor(user!)) || !canModule(user!, dt.module))
+    return <NoAccess needs={MODULE_PERM[dt.module]} />;
+  const canEdit = dt.edit.includes(roleFor(user!)) && canModule(user!, dt.module);
 
   const statuses = [...new Set(rows.map((x) => x.st?.label).filter(Boolean))] as string[];
   const filtered = rows.filter(({ r, st }) => {
@@ -71,7 +74,7 @@ export default function DocListPage() {
   const cell = (r: (typeof rows)[number]["r"], c: Col) => {
     const v = r[c.key];
     if (c.money) return fmtMoney(Number(v) || 0);
-    if (c.date) return v ? fmtDate(v) : "—";
+    if (c.date) return v ? fmtDate(v) : "-";
     if (c.key === "section") return SECTION_META[v as Section]?.label ?? v;
     if (c.key === "costCenter") return linkLabel(data, "cost-center", v);
     if (c.key === "warehouse") return linkLabel(data, "warehouse", v);
@@ -79,7 +82,7 @@ export default function DocListPage() {
     if ("check" in c && c.check) return v ? "Yes" : "No";
     if ("link" in c && c.link && v) return linkLabel(data, c.link as never, v);
     if (Array.isArray(v)) return `${v.length} lines`;
-    return v === undefined || v === "" ? "—" : String(v);
+    return v === undefined || v === "" ? "-" : String(v);
   };
 
   return (

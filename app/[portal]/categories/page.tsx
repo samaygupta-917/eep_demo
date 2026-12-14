@@ -1,5 +1,7 @@
 "use client";
 
+import { can, isHeadOffice } from "@/lib/perms";
+
 // Category management: the buying rules behind dynamic reordering and store purchase orders.
 
 import Link from "next/link";
@@ -23,9 +25,9 @@ export default function CategoriesPage() {
     for (const r of reorderRows(data)) if (needsBuying(r)) m.set(r.category, (m.get(r.category) ?? 0) + 1);
     return m;
   }, [data]);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
-  const buyers = data.users.filter((u) => u.active && u.role === "admin");
+  const buyers = data.users.filter((u) => u.active && can(u, "buy"));
   const shown = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
   const save = (cat: string, patch: Partial<CategoryRule>) => {
     update((d) => setCategoryRule(d, cat, patch));
@@ -198,7 +200,7 @@ export default function CategoriesPage() {
                         {toBuy.get(r.name)} item{toBuy.get(r.name) === 1 ? "" : "s"}
                       </Badge>
                     ) : (
-                      <span className="text-xs text-slate-400">—</span>
+                      <span className="text-xs text-slate-400">-</span>
                     )}
                   </td>
                 </tr>

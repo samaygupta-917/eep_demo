@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -43,7 +45,7 @@ export default function Approvals() {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<{ id: string; msg: string } | null>(null);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const pending = data.approvals.filter((a) => a.status === "pending");
   const history = data.approvals.filter((a) => a.status !== "pending");
@@ -186,7 +188,7 @@ export default function Approvals() {
                   {r.decidedBy} · {r.decidedAt && fmtDateTime(r.decidedAt)}
                 </p>
               </td>
-              <td className="td whitespace-normal text-slate-500">{r.note ?? "—"}</td>
+              <td className="td whitespace-normal text-slate-500">{r.note ?? "-"}</td>
             </tr>
           ))}
         </Table>

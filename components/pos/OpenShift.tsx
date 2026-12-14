@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useState } from "react";
 import { Lightbulb, LogIn, ShoppingBasket, Store } from "lucide-react";
@@ -20,9 +22,7 @@ export default function OpenShift() {
   const base = `/${user!.role}`;
 
   const recent = recs(data, "pos-opening-entry")
-    .filter(
-      (x) => x.docstatus === 1 && (user!.role === "admin" || profiles.some((p) => p.name === x.posProfile)),
-    )
+    .filter((x) => x.docstatus === 1 && (isHeadOffice(user) || profiles.some((p) => p.name === x.posProfile)))
     .sort((a, b) => (b.periodStart ?? "").localeCompare(a.periodStart ?? ""))
     .slice(0, 6);
 

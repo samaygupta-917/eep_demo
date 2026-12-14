@@ -1,5 +1,5 @@
 import type { ErpData, PurchaseOrder } from "./types";
-import { DAY, addDays, isoDate, today } from "./utils";
+import { addDays, isoDate, today } from "./utils";
 
 export function weekStart(d = today()) {
   const day = (d.getDay() + 6) % 7; // Monday = 0
@@ -92,5 +92,3 @@ export const poValue = (p: PurchaseOrder) => p.lines.reduce((s, l) => s + l.qty 
 export const poOverdue = (p: PurchaseOrder) =>
   (p.status === "sent" || p.status === "partial") &&
   new Date(p.expectedOn + "T00:00:00").getTime() < today().getTime();
-export const daysBetween = (a: string, b: string) =>
-  Math.round((new Date(b).getTime() - new Date(a).getTime()) / DAY);

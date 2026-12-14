@@ -50,7 +50,7 @@ export function ranges(p: Period, now = new Date()) {
       cur: { from: ymd(new Date(t.getFullYear(), t.getMonth(), 1)), to: ymd(t) },
       prev: { from: ymd(prevStart), to: ymd(prevEnd) },
       days: day,
-      vs: `${day === 1 ? "1" : `1–${day}`} ${prevStart.toLocaleDateString("en-CA", { month: "short" })}`,
+      vs: `${day === 1 ? "1" : `1-${day}`} ${prevStart.toLocaleDateString("en-CA", { month: "short" })}`,
     };
   }
   const months = LONG[p];
@@ -238,12 +238,12 @@ export function salesTrends(d: ErpData, p: Period, now = new Date()) {
   const customers = (() => {
     const c = group(
       curT,
-      (t) => t.party || "—",
+      (t) => t.party || "-",
       (t) => t.amount,
     );
     const pr = group(
       prevT,
-      (t) => t.party || "—",
+      (t) => t.party || "-",
       (t) => t.amount,
     );
     return [...c.entries()]
@@ -346,7 +346,7 @@ export function monthlySales(d: ErpData, months = 12, now = new Date()) {
   }));
 }
 
-/** Jan–Dec for each of the last `years` calendar years, one line per year */
+/** Jan-Dec for each of the last `years` calendar years, one line per year */
 export function yearOverYear(d: ErpData, years = 3, now = new Date()) {
   const book = monthBook(d);
   const ys = Array.from({ length: years }, (_, i) => now.getFullYear() - (years - 1 - i));

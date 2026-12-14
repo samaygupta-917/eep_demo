@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useCallback, useMemo, useState } from "react";
 import { ClipboardCheck, Eye, EyeOff, ScanLine } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -14,7 +16,7 @@ type Loc = { key: string; section: "grocery" | "bright-idea"; location: string; 
 
 export default function StockCountPage() {
   const { data, user, run } = useStore();
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const [active, setActive] = useState<{ loc: Loc; lines: (StockCountLine & { entered: string })[] } | null>(
     null,
   );
@@ -28,12 +30,12 @@ export default function StockCountPage() {
   const locations: Loc[] = useMemo(() => {
     const out: Loc[] = [];
     if (user!.sections.includes("grocery")) {
-      out.push({ key: "g-shelf", section: "grocery", location: "Shelf", label: "Grocery — shelves" });
-      out.push({ key: "g-store", section: "grocery", location: "Store room", label: "Grocery — store room" });
+      out.push({ key: "g-shelf", section: "grocery", location: "Shelf", label: "Grocery - shelves" });
+      out.push({ key: "g-store", section: "grocery", location: "Store room", label: "Grocery - store room" });
     }
     if (user!.sections.includes("bright-idea"))
       for (const r of [...new Set(data.bright.map((b) => b.region))])
-        out.push({ key: `b-${r}`, section: "bright-idea", location: r, label: `Bright Idea — ${r} region` });
+        out.push({ key: `b-${r}`, section: "bright-idea", location: r, label: `Bright Idea - ${r} region` });
     return out;
   }, [data.bright, user]);
 
@@ -183,7 +185,7 @@ export default function StockCountPage() {
               <tr key={c.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setViewing(c)}>
                 <td className="td">{fmtDateTime(c.at)}</td>
                 <td className="td">
-                  {SECTION_META[c.section].label} — {c.location}
+                  {SECTION_META[c.section].label} - {c.location}
                 </td>
                 {isAdmin && <td className="td">{c.by}</td>}
                 <td className="td text-right tabular-nums">{c.lines.length}</td>
@@ -257,7 +259,7 @@ export default function StockCountPage() {
         </div>
         <Card
           title={
-            variances.length ? `${variances.length} differences found` : "No differences — records match 🎉"
+            variances.length ? `${variances.length} differences found` : "No differences - records match 🎉"
           }
         >
           {variances.length > 0 && (
@@ -348,7 +350,7 @@ export default function StockCountPage() {
                 type="number"
                 inputMode="numeric"
                 min={0}
-                placeholder="—"
+                placeholder="-"
                 value={l.entered}
                 onChange={(e) => setEntered(i, e.target.value)}
               />

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 // Best time to buy: from past purchase prices, the cheapest month of the year for each item, and a
 // reminder three weeks before it comes round (e.g. tomatoes are cheapest in June).
 
@@ -53,7 +55,7 @@ export default function BuyTimingPage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const worth = rows.filter((r) => r.worth);
   const now = worth.filter((r) => r.status === "Cheap now");

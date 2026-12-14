@@ -1,22 +1,13 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronRight, ListChecks, MessageCircle, PartyPopper } from "lucide-react";
 import { useStore } from "@/lib/store";
-import {
-  TODO_GROUPS,
-  approveWhatWeHave,
-  decideApproval,
-  receiveInFull,
-  receiveReturn,
-  sendPO,
-  doJob,
-  todoItems,
-  type TodoItem,
-  type TodoKind,
-} from "@/lib/erp/todo";
+import { TODO_GROUPS, decideApproval, doJob, todoFor, type TodoItem, type TodoKind } from "@/lib/erp/todo";
 import { creditRows, reminderLink } from "@/lib/erp/credit";
 import { ReceivePOModal } from "@/components/PurchaseOrderParts";
 import { NoAccess, PageHeader } from "@/components/ui";
@@ -32,11 +23,11 @@ const ago = (iso?: string) => {
 export default function TodoPage() {
   const { data, user, run } = useStore();
   const router = useRouter();
-  const items = useMemo(() => todoItems(data), [data]);
+  const items = useMemo(() => todoFor(data, user!), [data, user]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
   const base = `/${user!.role}`;
   const key = (i: TodoItem) => `${i.kind}:${i.id}`;
 

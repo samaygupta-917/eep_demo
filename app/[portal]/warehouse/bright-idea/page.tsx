@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice, can } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import { readFullViewState } from "@/components/FullView";
 import { Suspense, useCallback, useMemo, useState } from "react";
@@ -63,7 +65,7 @@ function BrightIdea() {
   }, [data.bright]);
 
   if (!user!.sections.includes("bright-idea")) return <NoAccess />;
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
 
   const suppliers = ["All", ...new Set(data.bright.map((b) => b.supplierName))];
   const low = data.bright.filter((b) => b.quantity < b.minQuantity);
@@ -161,7 +163,11 @@ function BrightIdea() {
         <StatCard label="Total units" value={fmtNum(data.bright.reduce((s, b) => s + b.quantity, 0))} />
         <StatCard
           label="Stock value"
-          value={fmtMoney(data.bright.reduce((s, b) => s + b.quantity * b.unitPrice, 0))}
+          value={
+            can(user, "costs")
+              ? fmtMoney(data.bright.reduce((s, b) => s + b.quantity * b.unitPrice, 0))
+              : "Hidden"
+          }
         />
         <StatCard
           label="Low quantity alerts"
@@ -180,14 +186,16 @@ function BrightIdea() {
             series={[{ key: "quantity", label: "Units", color: COLOR }]}
           />
         </Card>
-        <Card title="Stock value by supplier">
-          <DonutChart
-            money
-            side
-            centerLabel="Stock value"
-            data={topSlices(bySupplier.map((b) => ({ label: b.supplier, value: b.value })))}
-          />
-        </Card>
+        {can(user, "costs") && (
+          <Card title="Stock value by supplier">
+            <DonutChart
+              money
+              side
+              centerLabel="Stock value"
+              data={topSlices(bySupplier.map((b) => ({ label: b.supplier, value: b.value })))}
+            />
+          </Card>
+        )}
       </div>
 
       <div className="no-print flex flex-wrap items-center gap-2">
@@ -398,7 +406,7 @@ function AdjustDialog({
   const [mode, setMode] = useState<"in" | "out">("in");
   const [qty, setQty] = useState(1);
   return (
-    <Modal open onClose={onClose} title={`Stock in / out – ${product.productName}`}>
+    <Modal open onClose={onClose} title={`Stock in / out - ${product.productName}`}>
       <form
         className="space-y-3"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { isHeadOffice } from "@/lib/perms";
 import { isoDate } from "@/lib/utils";
 // a store's back office: stock counts, write-offs, sending stock back, expenses, bank deposits, P&L
 import type { ErpData, Section, User } from "../types";
@@ -28,8 +29,7 @@ export const EXPENSE_TYPES: { label: string; account: string }[] = [
 export const WRITE_OFF_REASONS = ["Damaged", "Expired", "Theft / missing", "Other"];
 
 /** only the store's own manager (or an admin) can change its books */
-export const canManage = (u: User, st: Rec) =>
-  u.role === "admin" || (u.role === "store" && u.storeId === st.id);
+export const canManage = (u: User, st: Rec) => isHeadOffice(u) || (u.role === "store" && u.storeId === st.id);
 
 function lossLines(
   d: ErpData,
@@ -292,7 +292,7 @@ export function sendBack(
 export function receiveBack(d: ErpData, u: User, id: string, when?: Date): string | null {
   const r = recs(d, "store-return").find((x) => x.id === id || x.name === id);
   if (!r || r.stage !== "On the way back") return "Nothing to receive";
-  if (u.role !== "admin" && u.role !== "rep") return "The warehouse receives returns";
+  if (!isHeadOffice(u) && u.role !== "rep") return "The warehouse receives returns";
   const date = dateOf(when);
   for (const row of r.rows!) {
     const base = {

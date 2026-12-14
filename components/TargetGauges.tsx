@@ -16,7 +16,7 @@ export default function TargetGauges({ settingsHref }: { settingsHref?: string }
   const monthDates =
     now.getDate() === 1
       ? fmtDate(isoDate(now))
-      : `${fmtDate(isoDate(new Date(now.getFullYear(), now.getMonth(), 1)))} – ${fmtDate(isoDate(now))}`;
+      : `${fmtDate(isoDate(new Date(now.getFullYear(), now.getMonth(), 1)))} - ${fmtDate(isoDate(now))}`;
   return (
     <Card
       title="Targets vs actual"

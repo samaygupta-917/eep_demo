@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -97,7 +99,7 @@ function CelebrationRow({ c, portal, text }: { c: Celebration; portal: string; t
         )}
       </td>
       <td className="td text-right font-sans text-slate-700">
-        {c.wished && c.wish?.bonus ? `+${c.wish.bonus}` : <span className="text-slate-400">—</span>}
+        {c.wished && c.wish?.bonus ? `+${c.wish.bonus}` : <span className="text-slate-400">-</span>}
       </td>
     </tr>
   );
@@ -113,7 +115,6 @@ export default function LoyaltyPage() {
   const [span, setSpan] = useState(7);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [flash, setFlash] = useState("");
   const L = loyaltyOf(data);
   const P = pointsLabel(data);
   const sum = useMemo(() => loyaltySummary(data), [data]);
@@ -133,9 +134,9 @@ export default function LoyaltyPage() {
   const todays = useMemo(() => celebrations(data, 0), [data]);
   const upcoming30 = useMemo(() => celebrations(data, 30).length, [data]);
   const today = useMemo(() => celebrations(data, 0).length, [data]);
-  if (!["admin", "rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
+  if (!isHeadOffice(user) && !["rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
   const canEdit = user!.role !== "executive";
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
 
   const s = q.trim().toLowerCase();
   const shown = rows.filter(
@@ -173,7 +174,7 @@ export default function LoyaltyPage() {
               }
             />
             <FullViewButton />
-            {user!.role === "admin" && (
+            {isHeadOffice(user) && (
               <Link href="/admin/loyalty/program" className="btn-ghost">
                 <Wand2 size={16} /> Programme builder
               </Link>
@@ -193,7 +194,7 @@ export default function LoyaltyPage() {
         }
       />
 
-      {user!.role === "admin" && <ProgramBanner />}
+      {isHeadOffice(user) && <ProgramBanner />}
 
       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
         <StatCard
@@ -234,15 +235,6 @@ export default function LoyaltyPage() {
         active={tab}
         onChange={setTab}
       />
-
-      {flash && (
-        <div
-          className="rounded-xl bg-teal-50 px-4 py-2.5 text-sm text-teal-800 ring-1 ring-teal-200"
-          role="status"
-        >
-          {flash}
-        </div>
-      )}
 
       {tab === "members" && (
         <div className="space-y-3">
@@ -287,7 +279,7 @@ export default function LoyaltyPage() {
               >
                 <td className="td font-medium text-slate-900">{m.name}</td>
                 <td className="td tabular-nums">{m.phone}</td>
-                <td className="td">{m.email || "—"}</td>
+                <td className="td">{m.email || "-"}</td>
                 <td className="td">{dayMonth(m.birthday)}</td>
                 <td className="td">{dayMonth(m.anniversary)}</td>
                 <td className="td">
@@ -297,7 +289,7 @@ export default function LoyaltyPage() {
                 </td>
                 <td className="td text-right tabular-nums">{st.visits}</td>
                 <td className="td text-right tabular-nums">{fmtMoney(st.spend)}</td>
-                <td className="td">{st.lastVisit ? fmtDate(st.lastVisit) : "—"}</td>
+                <td className="td">{st.lastVisit ? fmtDate(st.lastVisit) : "-"}</td>
                 <td className="td text-right font-semibold tabular-nums text-violet-700">
                   {st.points.toLocaleString("en-CA")}
                 </td>
@@ -397,11 +389,11 @@ export default function LoyaltyPage() {
                         {m.name}
                       </Link>
                     ) : (
-                      "—"
+                      "-"
                     )}
                   </td>
                   <td className="td">{KIND_LABEL[t.kind] ?? t.kind}</td>
-                  <td className="td">{t.billNo ?? "—"}</td>
+                  <td className="td">{t.billNo ?? "-"}</td>
                   <td className="td text-slate-500">{t.note ?? ""}</td>
                   <td
                     className={`td text-right font-semibold tabular-nums ${t.points < 0 ? "text-rose-600" : "text-teal-700"}`}

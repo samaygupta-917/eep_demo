@@ -1,4 +1,6 @@
 "use client";
+
+import { MODULE_KEY_PERM, can, canAny, isHeadOffice, roleFor } from "@/lib/perms";
 import { isoDate } from "@/lib/utils";
 
 import Link from "next/link";
@@ -26,10 +28,10 @@ export default function Workspace() {
   const { module, portal } = useParams<{ module: string; portal: string }>();
   const { data, user } = useStore();
   const mod = MODULES.find((m) => m.key === module);
-  const more = mod ? (MORE_LINKS[mod.key] ?? []).filter((l) => l.roles.includes(user!.role)) : [];
+  const more = mod ? (MORE_LINKS[mod.key] ?? []).filter((l) => l.roles.includes(roleFor(user!))) : [];
   // the short menu, plus everything else this module has, in one flat list
   const groups = mod
-    ? [...visibleGroups(mod, user!.role), ...(more.length ? [{ title: "More", links: more }] : [])]
+    ? [...visibleGroups(mod, roleFor(user!)), ...(more.length ? [{ title: "More", links: more }] : [])]
     : [];
 
   const body = useMemo(() => {
@@ -83,7 +85,11 @@ export default function Workspace() {
       return (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Stock value" value={fmtMoney(k.value)} hint="At valuation rate" />
+            <StatCard
+              label="Stock value"
+              value={can(user, "costs") ? fmtMoney(k.value) : "Hidden"}
+              hint="At valuation rate"
+            />
             <StatCard label="At or below re-order" value={k.low} tone={k.low ? "warn" : "good"} />
             <StatCard label="Movements (30 days)" value={k.moves30} />
             <StatCard
@@ -93,14 +99,16 @@ export default function Workspace() {
             />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
-            <Card title="Value by warehouse">
-              <DonutChart
-                money
-                side
-                centerLabel="Stock value"
-                data={topSlices(k.byWarehouse.map((w) => ({ label: w.warehouse, value: w.value })))}
-              />
-            </Card>
+            {can(user, "costs") && (
+              <Card title="Value by warehouse">
+                <DonutChart
+                  money
+                  side
+                  centerLabel="Stock value"
+                  data={topSlices(k.byWarehouse.map((w) => ({ label: w.warehouse, value: w.value })))}
+                />
+              </Card>
+            )}
             <Card title="Stock in vs out" subtitle="Value moved per month">
               <BarChartBox
                 data={k.flow}
@@ -275,8 +283,10 @@ export default function Workspace() {
   }, [mod, data, portal]);
 
   if (!mod) return <p className="text-sm text-slate-500">Unknown module.</p>;
+  if (isHeadOffice(user) && user!.role !== "admin" && !canAny(user, MODULE_KEY_PERM[mod.key] ?? []))
+    return <NoAccess />;
   if (!groups.length) return <NoAccess />;
-  const showStats = user!.role === "admin" || mod.key === "stock";
+  const showStats = isHeadOffice(user) || mod.key === "stock";
 
   return (
     <div className="space-y-6">

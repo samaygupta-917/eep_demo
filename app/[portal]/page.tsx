@@ -1,5 +1,9 @@
 "use client";
 
+import { can as hasPerm, isHeadOffice, isOwner } from "@/lib/perms";
+import StaffHome from "@/components/StaffHome";
+import LoyaltyCostCard, { LoyaltyRequestNotice } from "@/components/loyalty/LoyaltyCostCard";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -62,6 +66,8 @@ export default function DashboardPage() {
   const { user } = useStore();
   if (user!.role === "store") return <StoreHome />;
   if (user!.role === "rep") return <RepDashboard />;
+  // Purchasing, Warehouse, Accounts, Marketing: their own home; the Owner keeps the full dashboard
+  if (isHeadOffice(user) && !isOwner(user)) return <StaffHome />;
   return user!.role === "executive" ? <ExecutiveDashboard /> : <Dashboard />;
 }
 
@@ -80,11 +86,11 @@ function Dashboard() {
   const dd = useMemo(() => dashData(data, filter), [data, filter]);
   const periodLabel =
     filter.period === "custom"
-      ? `${fmtDate(dd.cur.from)} – ${fmtDate(dd.cur.to)}`
+      ? `${fmtDate(dd.cur.from)} - ${fmtDate(dd.cur.to)}`
       : DASH_PERIODS.find((p) => p.id === filter.period)!.label;
   // the exact dates behind the period, shown on every card
   const dates =
-    dd.cur.from === dd.cur.to ? fmtDate(dd.cur.from) : `${fmtDate(dd.cur.from)} – ${fmtDate(dd.cur.to)}`;
+    dd.cur.from === dd.cur.to ? fmtDate(dd.cur.from) : `${fmtDate(dd.cur.from)} - ${fmtDate(dd.cur.to)}`;
   const storeStats = useMemo(
     () =>
       stores(data).map((st) => {
@@ -100,7 +106,7 @@ function Dashboard() {
   const transitValue = storeMoves
     .filter((t) => t.stage === "In transit")
     .reduce((s, t) => s + Number(t.totalValue ?? 0), 0);
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const base = `/${user!.role}`;
   const can = (s: string) => user!.sections.includes(s as never);
 
@@ -144,6 +150,7 @@ function Dashboard() {
       />
 
       {isAdmin && <DashFilterBar f={filter} set={setFilter} />}
+      {isAdmin && <LoyaltyRequestNotice />}
 
       {isAdmin ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -394,7 +401,7 @@ function Dashboard() {
           </Card>
         )}
         {!isAdmin && can("bright-idea") && (
-          <Card title="Bright Idea – low quantity" subtitle="Below the minimum level">
+          <Card title="Bright Idea - low quantity" subtitle="Below the minimum level">
             <ul className="divide-y divide-slate-100">
               {brightLow.slice(0, 8).map((b) => (
                 <li key={b.id} className="flex items-center justify-between py-2 text-sm">
@@ -469,6 +476,7 @@ function Dashboard() {
           </ul>
         </Card>
       </div>
+      {isAdmin && hasPerm(user, "money") && <LoyaltyCostCard />}
     </div>
   );
 }
@@ -494,7 +502,7 @@ function RepToday() {
           <Progress label="Sales this month" value={st.salesMonth} target={user!.monthlySalesTarget} money />
           <Progress label="Tasks done this week" value={st.tasksWeek} target={user!.weeklyTaskTarget} />
           <Link href={`${base}/tasks`} className="btn-primary w-full">
-            <CheckSquare size={16} /> {st.openTasks} assigned task{st.openTasks === 1 ? "" : "s"} open — go to
+            <CheckSquare size={16} /> {st.openTasks} assigned task{st.openTasks === 1 ? "" : "s"} open - go to
             my tasks
           </Link>
         </div>

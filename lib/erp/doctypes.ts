@@ -1987,7 +1987,7 @@ const ITEM: DocType = {
     shelfLifeDays: 180,
   }),
   validate: (d, r) => {
-    if (!/^[A-Za-z0-9-]{2,24}$/.test(r.name || "")) return "Item code: 2–24 letters, numbers or dashes";
+    if (!/^[A-Za-z0-9-]{2,24}$/.test(r.name || "")) return "Item code: 2-24 letters, numbers or dashes";
     if (!warehousesFor(r.section).includes(r.defaultWarehouse))
       r.defaultWarehouse = warehousesFor(r.section)[0];
     return null;
@@ -3790,9 +3790,6 @@ export function openInvoices(d: ErpData, partyType: "Customer" | "Supplier", par
       allocated: 0,
     }));
 }
-
-export const isLedgerAccount = (d: ErpData, id: string) =>
-  !descendants(d, id).size || !d.erp.accounts.find((a) => a.id === id)?.isGroup;
 
 /** link to the document behind a voucher number, if it's one of ours */
 export function docHref(d: ErpData, portal: string, voucherNo: string): string | null {

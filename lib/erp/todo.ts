@@ -1,3 +1,4 @@
+import { can, type Perm } from "@/lib/perms";
 // The admin's Action Centre: every job that's waiting, in one list, each with the button that does it.
 
 import type { ErpData, User } from "../types";
@@ -271,4 +272,24 @@ export function doJob(d: ErpData, u: User, kind: TodoKind, id: string): string |
   if (kind === "po-approve") return decideStorePO(d, u, id, true);
   if (kind === "po-receive") return receiveInFull(d, u, id) || null;
   return "Not a one-click job";
+}
+
+/** which permission each kind of to-do needs */
+const KIND_PERM: Record<TodoKind, Perm> = {
+  approval: "stock",
+  "store-request": "stock",
+  "to-pack": "stock",
+  "to-dispatch": "stock",
+  return: "stock",
+  "po-approve": "po.approve",
+  "po-draft": "buy",
+  "po-receive": "stock",
+  buy: "buy",
+  "buy-cheap": "buy",
+  dues: "accounts",
+};
+
+/** the to-dos this person may act on */
+export function todoFor(d: ErpData, u: User): TodoItem[] {
+  return todoItems(d).filter((t) => can(u, KIND_PERM[t.kind] ?? "users"));
 }

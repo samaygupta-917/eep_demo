@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowRight, Boxes, PackagePlus, Store as StoreIcon, Truck } from "lucide-react";
@@ -65,7 +67,7 @@ export default function StoresBoard() {
             : "Every movement of stock from the warehouse to the 8 stores, step by step."
         }
         actions={
-          user!.role === "admin" && (
+          isHeadOffice(user) && (
             <Link href={`${base}/stores/new`} className="btn-primary">
               <PackagePlus size={16} /> Send stock to a store
             </Link>
@@ -91,7 +93,7 @@ export default function StoresBoard() {
           value={
             avgLead
               ? `${avgLead < 48 ? Math.round(avgLead) + " h" : (avgLead / 24).toFixed(1) + " days"}`
-              : "—"
+              : "-"
           }
           hint="Request to received, last 30 days"
           icon={<Boxes size={18} />}
@@ -179,7 +181,7 @@ export default function StoresBoard() {
                   </p>
                 </div>
                 <span className="tabular-nums">{fmtMoney(r.totalValue)}</span>
-                {(user!.role === "admin" || user!.role === "rep") && (
+                {(isHeadOffice(user) || user!.role === "rep") && (
                   <button
                     className="btn-primary px-3 py-1.5 text-xs"
                     onClick={() => run((d) => receiveBack(d, user!, r.id))}

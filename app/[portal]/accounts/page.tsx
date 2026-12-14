@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -29,7 +31,7 @@ export default function Accounts() {
     [data.transactions],
   );
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const t = data.transactions;
   const income = t.filter((x) => x.type === "selling").reduce((s, x) => s + x.amount, 0);

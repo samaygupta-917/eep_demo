@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -20,7 +22,7 @@ export default function TrendsPage() {
   const span = LONG[period] ?? 12;
   const months = useMemo(() => monthlySales(data, span), [data, span]);
   const yoy = useMemo(() => yearOverYear(data, 3), [data]);
-  if (user!.role !== "admin" && user!.role !== "executive") return <NoAccess />;
+  if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
 
   // the running month is never complete, so it is left out of the drops
   const dips = months.slice(0, -1).filter((m) => m.change !== null && m.change <= -20);
@@ -286,7 +288,7 @@ export default function TrendsPage() {
         <div className="lg:col-span-2">
           <Card
             title="Year over year"
-            subtitle={`Sales by month, ${yoy.years[0]}–${yoy.years[yoy.years.length - 1]}`}
+            subtitle={`Sales by month, ${yoy.years[0]}-${yoy.years[yoy.years.length - 1]}`}
           >
             <LineChartBox
               data={yoy.rows}

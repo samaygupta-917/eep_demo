@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -108,7 +110,7 @@ export default function TransferPage() {
               <Printer size={16} /> Delivery challan
             </button>
           )}
-          {user!.role === "admin" && ["Requested", "Approved", "Packed"].includes(stage) && (
+          {isHeadOffice(user) && ["Requested", "Approved", "Packed"].includes(stage) && (
             <button
               className="btn-ghost text-red-700"
               onClick={() =>
@@ -219,7 +221,9 @@ export default function TransferPage() {
                 {reached("pickedQty") && <th className="th text-right">Sent</th>}
                 {reached("receivedQty") && <th className="th text-right">Received</th>}
                 {reached("receivedQty") && <th className="th text-right">Damaged / Short</th>}
-                {(mode === "approve" || mode === "pack") && <th className="th text-right">Warehouse Stock</th>}
+                {(mode === "approve" || mode === "pack") && (
+                  <th className="th text-right">Warehouse Stock</th>
+                )}
                 {inputCol && (
                   <th className="th no-print">
                     {mode === "approve" ? "Approve" : mode === "pack" ? "Picked" : "Arrived"}
@@ -252,24 +256,24 @@ export default function TransferPage() {
                       <td
                         className={`td text-right tabular-nums ${r.approvedQty < r.requestedQty ? "text-amber-700" : ""}`}
                       >
-                        {r.approvedQty ?? "—"}
+                        {r.approvedQty ?? "-"}
                       </td>
                     )}
                     {reached("pickedQty") && (
                       <td
                         className={`td text-right tabular-nums ${r.pickedQty < r.approvedQty ? "text-amber-700" : ""}`}
                       >
-                        {r.pickedQty ?? "—"}
+                        {r.pickedQty ?? "-"}
                       </td>
                     )}
                     {reached("receivedQty") && (
-                      <td className="td text-right tabular-nums">{r.receivedQty ?? "—"}</td>
+                      <td className="td text-right tabular-nums">{r.receivedQty ?? "-"}</td>
                     )}
                     {reached("receivedQty") && (
                       <td
                         className={`td text-right tabular-nums ${loss ? "font-medium text-red-700" : "text-slate-400"}`}
                       >
-                        {loss ? `${r.damagedQty ?? 0} / ${r.shortQty ?? 0}` : "—"}
+                        {loss ? `${r.damagedQty ?? 0} / ${r.shortQty ?? 0}` : "-"}
                       </td>
                     )}
                     {(mode === "approve" || mode === "pack") && (

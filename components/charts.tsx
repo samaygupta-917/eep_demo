@@ -32,7 +32,7 @@ export interface SeriesDef {
 }
 
 /**
- * Axis label on one line: long names are cut to their first part ("Extra Virgin Olive Oil, Cold Pressed – 1 L"
+ * Axis label on one line: long names are cut to their first part ("Extra Virgin Olive Oil, Cold Pressed - 1 L"
  * → "Extra Virgin Olive Oil") and shortened with "…"; the full name shows on hover.
  */
 function ShortTick(props: {
@@ -46,7 +46,7 @@ function ShortTick(props: {
   const { x = 0, y = 0, payload, anchor = "end", dy = 4, max = 20 } = props;
   const full = String(payload?.value ?? "");
   let short = full;
-  if (short.length > max) short = short.split(/, | – /)[0];
+  if (short.length > max) short = short.split(/, | - /)[0];
   if (short.length > max) short = short.slice(0, max - 1).trimEnd() + "…";
   return (
     <g transform={`translate(${x},${y})`}>

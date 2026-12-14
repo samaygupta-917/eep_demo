@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice, can } from "@/lib/perms";
+
 import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -19,17 +21,15 @@ import { NoAccess, PageHeader, StatCard } from "@/components/ui";
 import LinkGroups from "@/components/LinkGroups";
 import { fmtMoney, isoDate } from "@/lib/utils";
 
-/** a workspace: its key numbers, the 2–3 things people do most, and every screen in it */
+/** a workspace: its key numbers, the 2-3 things people do most, and every screen in it */
 export default function WorkspacePage() {
   const { key, portal } = useParams<{ key: string; portal: string }>();
   const { data, user } = useStore();
   const w = WORKSPACES.find((x) => x.key === key);
   const tiles = useMemo(() => (w ? kpis(w.key) : []), [w, data]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!w || user!.role !== "admin") return <NoAccess />;
+  if (!w || !isHeadOffice(user)) return <NoAccess />;
 
-  function kpis(
-    k: string,
-  ): {
+  function kpis(k: string): {
     label: string;
     value: string | number;
     hint?: string;
@@ -74,10 +74,12 @@ export default function WorkspacePage() {
     if (k === "stock") {
       const v = stockValues(data);
       const t = transfers(data).filter(isOpen);
+      // without the cost permission, stock is shown in units only
+      const money = (n: number) => (can(user, "costs") ? fmtMoney(n) : "Hidden");
       return [
-        { label: "Stock value", value: fmtMoney(v.total), hint: "Warehouse, at cost" },
-        { label: "Grocery", value: fmtMoney(v.grocery) },
-        { label: "Bright Idea", value: fmtMoney(v.bright) },
+        { label: "Stock value", value: money(v.total), hint: "Warehouse, at cost" },
+        { label: "Grocery", value: money(v.grocery) },
+        { label: "Bright Idea", value: money(v.bright) },
         {
           label: "Going to stores",
           value: t.length,

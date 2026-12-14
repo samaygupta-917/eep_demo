@@ -1,5 +1,5 @@
 import type { ErpData } from "../types";
-import type { Account, AccountType, ErpCore, Rec, RootType } from "./types";
+import type { Account, AccountType, ErpCore, RootType } from "./types";
 import { addDays, isoDate, today, usdR } from "../utils";
 import { taxSplit } from "./tax";
 import { CC, WH, allGL, normParty, recordSLE, round2 } from "./ledger";
@@ -320,11 +320,11 @@ export function buildCore(d: ErpData, rnd: () => number): ErpCore {
   const custs: [string, string, string][] = [
     ["Walk-in Customer", "Individual", "Local"],
     ["Counter Sales", "Individual", "Local"],
-    ["Annapurna Foods Inc.", "Commercial", "North"],
+    ["Maplewood Fine Foods Inc.", "Commercial", "North"],
     ["Global Agri Exports Ltd.", "Commercial", "West"],
     ["CityMart Retail Group Inc.", "Retail", "Local"],
     ["Harbourview Hospitality Supply Co.", "Commercial", "South"],
-    ["Al Noor International Trading Ltd.", "Commercial", "Export"],
+    ["Northgate International Trading Ltd.", "Commercial", "Export"],
     ["Ridgeway Electrical Contractors Ltd.", "Dealer", "North"],
     ["Prestige Lighting Design Inc.", "Dealer", "East"],
     ["HomeStore Canada Inc.", "Retail", "West"],

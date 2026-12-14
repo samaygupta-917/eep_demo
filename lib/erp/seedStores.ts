@@ -247,7 +247,7 @@ export function seedStores(d: ErpData, rnd: () => number) {
 
   // store POS: a week of shifts
   for (let n = 7; n >= 0; n--)
-    storeList.forEach((st, s) => {
+    storeList.forEach((_, s) => {
       if (n === 0 && s >= 4) return; // half the stores haven't opened their till yet today
       posShift(
         d,

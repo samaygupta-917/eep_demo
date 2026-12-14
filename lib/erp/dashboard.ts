@@ -34,17 +34,21 @@ export function dashRange(f: DashFilter, now = new Date()) {
   let from: Date;
   if (f.period === "mtd") from = new Date(t.getFullYear(), t.getMonth(), 1);
   else if (f.period === "qtd") {
-    // Indian financial quarters: Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar
+    // Indian financial quarters: Apr-Jun, Jul-Sep, Oct-Dec, Jan-Mar
     const q = Math.floor(((t.getMonth() + 9) % 12) / 3);
     const startMonth = (q * 3 + 3) % 12;
     from = new Date(startMonth > t.getMonth() ? t.getFullYear() - 1 : t.getFullYear(), startMonth, 1);
-  } else if (f.period === "ytd") from = new Date(t.getMonth() >= 3 ? t.getFullYear() : t.getFullYear() - 1, 3, 1);
+  } else if (f.period === "ytd")
+    from = new Date(t.getMonth() >= 3 ? t.getFullYear() : t.getFullYear() - 1, 3, 1);
   else if (f.period === "6m") from = new Date(t.getFullYear(), t.getMonth() - 5, 1);
   else from = new Date((f.from || ymd(t)) + "T00:00:00");
   const to = f.period === "custom" ? f.to || ymd(t) : ymd(t);
   const cur = { from: ymd(from), to };
   const n = days(cur.from, cur.to);
-  const prev = { from: ymd(shift(new Date(cur.from + "T00:00:00"), -n)), to: ymd(shift(new Date(cur.from + "T00:00:00"), -1)) };
+  const prev = {
+    from: ymd(shift(new Date(cur.from + "T00:00:00"), -n)),
+    to: ymd(shift(new Date(cur.from + "T00:00:00"), -1)),
+  };
   return { cur, prev, n };
 }
 
@@ -53,7 +57,9 @@ export function dashData(d: ErpData, f: DashFilter, now = new Date()) {
   const inR = (date: string, r: { from: string; to: string }) => date >= r.from && date <= r.to;
   const secOk = (s?: string) => f.section === "all" || s === f.section;
   const txns = d.transactions.filter((t) => !t.archived && secOk(t.section));
-  const allLines = saleLines(d).filter((l) => secOk(l.section) && (f.store === "all" || l.storeId === f.store));
+  const allLines = saleLines(d).filter(
+    (l) => secOk(l.section) && (f.store === "all" || l.storeId === f.store),
+  );
   const byStore = f.store !== "all";
 
   // sales: from the books (every sale), or from that store's bills when a store is picked
@@ -89,7 +95,11 @@ export function dashData(d: ErpData, f: DashFilter, now = new Date()) {
     }
   } else {
     const s = new Date(cur.from + "T00:00:00");
-    for (let m = new Date(s.getFullYear(), s.getMonth(), 1); ymd(m) <= cur.to; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    for (
+      let m = new Date(s.getFullYear(), s.getMonth(), 1);
+      ymd(m) <= cur.to;
+      m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
+    ) {
       const end = new Date(m.getFullYear(), m.getMonth() + 1, 0);
       buckets.push({
         label: m.toLocaleDateString("en-CA", { month: "short", year: "2-digit" }),
@@ -137,7 +147,10 @@ export function dashData(d: ErpData, f: DashFilter, now = new Date()) {
     daily,
     sectionSales,
     storeSales,
-    top: items.filter((m) => m.cur > 0).sort((a, b) => b.cur - a.cur).slice(0, 5),
+    top: items
+      .filter((m) => m.cur > 0)
+      .sort((a, b) => b.cur - a.cur)
+      .slice(0, 5),
     falling: items
       .filter((m) => m.cur < m.prev)
       .sort((a, b) => a.cur - a.prev - (b.cur - b.prev))

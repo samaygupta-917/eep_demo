@@ -3,7 +3,6 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ClipboardCheck } from "lucide-react";
-import type { Rec } from "@/lib/erp/types";
 import { useStore } from "@/lib/store";
 import { recs } from "@/lib/erp/ledger";
 import { storeById, storeStock } from "@/lib/erp/stores";
@@ -138,7 +137,7 @@ export default function StoreCount() {
                                   : "text-amber-700"
                           }`}
                         >
-                          {diff === null ? "—" : diff === 0 ? "OK" : (diff > 0 ? "+" : "") + diff}
+                          {diff === null ? "-" : diff === 0 ? "OK" : (diff > 0 ? "+" : "") + diff}
                         </td>
                       )}
                     </tr>

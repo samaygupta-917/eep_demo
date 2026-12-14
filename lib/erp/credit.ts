@@ -126,7 +126,7 @@ export function billText(firm: string, bill: Rec, pointsName = "Maple Points") {
     `*Total: ${fmt(total)}*`,
     paid ? `Paid: ${paid}` : bill.outstandingAmount ? `Due: ${fmt(bill.outstandingAmount)}` : "",
     bill.loyaltyMember && !bill.isReturn
-      ? `${pointsName}: +${bill.pointsEarned ?? 0} earned${bill.pointsRedeemed ? `, ${bill.pointsRedeemed} used` : ""} · balance ${bill.pointsBalance ?? "—"}`
+      ? `${pointsName}: +${bill.pointsEarned ?? 0} earned${bill.pointsRedeemed ? `, ${bill.pointsRedeemed} used` : ""} · balance ${bill.pointsBalance ?? "-"}`
       : "",
     "",
     "Thank you for shopping with us!",

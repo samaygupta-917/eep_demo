@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { QrCode, RotateCcw, SearchX } from "lucide-react";
@@ -50,8 +52,8 @@ export default function ScanPage() {
               <SearchX size={18} className="mt-0.5 shrink-0" />
               <span>
                 No item found for <b className="font-mono">{missing}</b>
-                {user!.role === "admin"
-                  ? " — add it in the warehouse with this barcode."
+                {isHeadOffice(user)
+                  ? " - add it in the warehouse with this barcode."
                   : " in your sections. Ask an admin to add it."}
               </span>
             </div>

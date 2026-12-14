@@ -37,7 +37,7 @@ export default function ExecOperations({ base }: { base: string }) {
   // demo stores only have recent counter sales: with nothing to compare, show bills instead of "New"
   const hasPrev = v.stores.rows.some((r) => r.change !== null);
   const s = (r: { summary?: { label: string; value: string }[] }, label: string) =>
-    r.summary?.find((x) => x.label === label)?.value ?? "—";
+    r.summary?.find((x) => x.label === label)?.value ?? "-";
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -133,7 +133,7 @@ export default function ExecOperations({ base }: { base: string }) {
                 </td>
                 <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
                 <td className="td text-right tabular-nums">{r.margin.toFixed(1)}%</td>
-                <td className="td text-right tabular-nums">{r.cover ?? "—"}</td>
+                <td className="td text-right tabular-nums">{r.cover ?? "-"}</td>
               </tr>
             ))}
           </tbody>

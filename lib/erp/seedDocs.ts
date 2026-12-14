@@ -50,7 +50,7 @@ export function seedDocs(d: ErpData, rnd: () => number) {
     customer: "Green Valley Restaurant Group Inc.",
     postingDate: day(12),
     validTill: day(-3),
-    rows: [row("Basmati Rice", 40), row("Canola Oil", 60), row("Chicken Breast", 50)],
+    rows: [row("Basmati Rice", 40), row("Canola Oil", 60), row("Chicken Wings", 50)],
   });
   make("quotation", {
     customer: "CityMart Retail Group Inc.",
@@ -96,7 +96,7 @@ export function seedDocs(d: ErpData, rnd: () => number) {
   );
   invoices.push(
     make("sales-invoice", {
-      customer: "Annapurna Foods Inc.",
+      customer: "Maplewood Fine Foods Inc.",
       postingDate: day(38),
       dueDate: day(8),
       updateStock: true,
@@ -151,7 +151,7 @@ export function seedDocs(d: ErpData, rnd: () => number) {
     invoices.push(make("sales-invoice", { ...map, postingDate: day(17), dueDate: day(-13) }));
   }
   make("delivery-note", {
-    customer: "Al Noor International Trading Ltd.",
+    customer: "Northgate International Trading Ltd.",
     postingDate: day(4),
     taxTemplate: "Zero Rated",
     vehicleNo: "ON CXLM 901",
@@ -164,7 +164,7 @@ export function seedDocs(d: ErpData, rnd: () => number) {
       customer: "Green Valley Restaurant Group Inc.",
       postingDate: day(0),
       fromQuotation: q1?.name,
-      rows: [row("Basmati Rice", 40), row("Canola Oil", 60), row("Chicken Breast", 50)],
+      rows: [row("Basmati Rice", 40), row("Canola Oil", 60), row("Chicken Wings", 50)],
     },
     { submit: false },
   );
@@ -270,7 +270,7 @@ export function seedDocs(d: ErpData, rnd: () => number) {
       postingDate: day(int(3, 8)),
       validTill: day(-12),
       terms: "Delivery in 4 days. 30 days credit.",
-      rows: [row("Basmati Rice", 100), row("All-Purpose Flour", 80), row("Chicken Breast", 120)].map((r) => ({
+      rows: [row("Basmati Rice", 100), row("All-Purpose Flour", 80), row("Chicken Wings", 120)].map((r) => ({
         ...r,
         rate: round2((item(d, r.itemCode)!.valuationRate || 2) * f * (0.97 + rnd() * 0.06)),
       })),

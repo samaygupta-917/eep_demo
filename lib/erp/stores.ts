@@ -1,3 +1,4 @@
+import { isHeadOffice } from "@/lib/perms";
 import { isoDate } from "@/lib/utils";
 // warehouse → store pipeline: request, approve, pack, dispatch, receive
 import type { ErpData, Section, User } from "../types";
@@ -31,7 +32,7 @@ const sectionsOf = (t: Rec): string[] => [...new Set((t.rows ?? []).map((r: Row)
 /* ---------- who can do what ---------- */
 
 export function can(u: User, action: "request" | "approve" | "pack" | "dispatch" | "receive", t?: Rec) {
-  if (u.role === "admin") return true;
+  if (isHeadOffice(u)) return true;
   if (u.role === "executive") return false;
   if (action === "request" || action === "receive")
     return u.role === "store" && (!t || t.storeId === u.storeId);
@@ -408,9 +409,5 @@ export function storeSummary(d: ErpData, st: Rec, today = isoDate()) {
     ),
   };
 }
-
-/** hours between two stamps, for lead times */
-export const hoursBetween = (a?: string, b?: string) =>
-  a && b ? Math.max(0, (new Date(b).getTime() - new Date(a).getTime()) / 36e5) : null;
 
 export const sourceOf = sourceWarehouse;

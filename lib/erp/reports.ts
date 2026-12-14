@@ -1,4 +1,5 @@
 import type { ErpData, Role } from "../types";
+import { registerReportModules } from "../perms";
 import type { Account, GLEntry } from "./types";
 import { storePL, storeVouchers } from "./storeOps";
 import { EXEC_REPORTS } from "./reportsExec";
@@ -8,7 +9,6 @@ import {
   WH,
   accountName,
   allGL,
-  batchBalances,
   descendants,
   getRec,
   isDebitNormal,
@@ -106,7 +106,7 @@ export function periods(from: string, to: string, kind: string) {
   const s = new Date(from + "T00:00:00");
   let y = s.getFullYear();
   let m = s.getMonth();
-  if (step === 3) m -= (m - 3 + 12) % 3; // quarters follow the Apr–Mar year
+  if (step === 3) m -= (m - 3 + 12) % 3; // quarters follow the Apr-Mar year
   if (m < 0) {
     m += 12;
     y -= 1;
@@ -120,7 +120,7 @@ export function periods(from: string, to: string, kind: string) {
     if (a > to) break;
     const label =
       step === 3
-        ? `${MON[m]}–${MON[(m + 2) % 12]} ${String(end.getFullYear()).slice(2)}`
+        ? `${MON[m]}-${MON[(m + 2) % 12]} ${String(end.getFullYear()).slice(2)}`
         : `${MON[m]} ${String(y).slice(2)}`;
     out.push({ key: `p${i++}`, label, start: a, end: b });
     m += step;
@@ -185,13 +185,6 @@ function voucherParties(d: ErpData) {
   for (const dn of recs(d, "delivery-note")) if (dn.docstatus === 1) m.set(dn.name, dn.customer);
   for (const b of recs(d, "pos-invoice")) if (b.docstatus === 1) m.set(b.name, b.customer);
   return m;
-}
-
-function profit(d: ErpData, f: Record<string, string>, from: string, to: string) {
-  const net = sumBy(glIn(d, f, { from, to }));
-  const inc = -rollup(d, net, "income");
-  const exp = rollup(d, net, "expenses");
-  return { inc, exp, profit: inc - exp, net };
 }
 
 /* ---------- accounting ---------- */
@@ -494,7 +487,7 @@ const profitAndLoss: ReportDef = {
         { label: "Income", value: fm(inc) },
         { label: "Gross profit", value: fm(inc - cogs), tone: inc - cogs >= 0 ? "good" : "danger" },
         { label: "Net profit", value: fm(np.total), tone: np.total >= 0 ? "good" : "danger" },
-        { label: "Net margin", value: inc ? `${((np.total / inc) * 100).toFixed(1)}%` : "—" },
+        { label: "Net margin", value: inc ? `${((np.total / inc) * 100).toFixed(1)}%` : "-" },
       ],
     };
   },
@@ -715,7 +708,7 @@ const consolidated: ReportDef = {
           { key: "income", label: "Income", color: C.blue },
           { key: "profit", label: "Net profit", color: C.aqua },
         ],
-        data: SECTIONS.map(([cc, l], i) => ({
+        data: SECTIONS.map(([, l], i) => ({
           section: l,
           income: -rollup(d, per[i], "income"),
           profit: -rollup(d, per[i], "income") - rollup(d, per[i], "expenses"),
@@ -866,7 +859,7 @@ const profitability: ReportDef = {
         { label: "Gross profit", value: fm(t.revenue - t.cogs) },
         {
           label: "Gross margin",
-          value: t.revenue ? `${(((t.revenue - t.cogs) / t.revenue) * 100).toFixed(1)}%` : "—",
+          value: t.revenue ? `${(((t.revenue - t.cogs) / t.revenue) * 100).toFixed(1)}%` : "-",
         },
       ],
     };
@@ -925,9 +918,9 @@ function ageing(d: ErpData, pt: "Customer" | "Supplier", f: Record<string, strin
           { key: "party", label: pt, width: 240 },
           { key: "invoices", label: "Invoices", type: "number" },
           { key: "outstanding", label: "Outstanding", type: "money" },
-          { key: "b0", label: "0–30 days", type: "money" },
-          { key: "b1", label: "31–60", type: "money" },
-          { key: "b2", label: "61–90", type: "money" },
+          { key: "b0", label: "0-30 days", type: "money" },
+          { key: "b1", label: "31-60", type: "money" },
+          { key: "b2", label: "61-90", type: "money" },
           { key: "b3", label: "90+", type: "money" },
         ]
       : [
@@ -938,9 +931,9 @@ function ageing(d: ErpData, pt: "Customer" | "Supplier", f: Record<string, strin
           { key: "paid", label: "Paid", type: "money" },
           { key: "outstanding", label: "Outstanding", type: "money" },
           { key: "age", label: "Age (days)", type: "number" },
-          { key: "b0", label: "0–30", type: "money" },
-          { key: "b1", label: "31–60", type: "money" },
-          { key: "b2", label: "61–90", type: "money" },
+          { key: "b0", label: "0-30", type: "money" },
+          { key: "b1", label: "31-60", type: "money" },
+          { key: "b2", label: "61-90", type: "money" },
           { key: "b3", label: "90+", type: "money" },
         ],
     rows,
@@ -950,9 +943,9 @@ function ageing(d: ErpData, pt: "Customer" | "Supplier", f: Record<string, strin
       money: true,
       series: [{ key: "amount", label: "Outstanding", color: pt === "Customer" ? C.blue : C.orange }],
       data: [
-        ["0–30 days", totals.b0],
-        ["31–60 days", totals.b1],
-        ["61–90 days", totals.b2],
+        ["0-30 days", totals.b0],
+        ["31-60 days", totals.b1],
+        ["61-90 days", totals.b2],
         ["90+ days", totals.b3],
       ].map(([bucket, amount]) => ({ bucket, amount })),
     },
@@ -1420,9 +1413,9 @@ const stockAgeing: ReportDef = {
         { key: "value", label: "Value", type: "money" },
         { key: "avgAge", label: "Average age (days)", type: "number" },
         { key: "oldest", label: "Oldest (days)", type: "number" },
-        { key: "b0", label: "0–30", type: "number" },
-        { key: "b1", label: "31–60", type: "number" },
-        { key: "b2", label: "61–90", type: "number" },
+        { key: "b0", label: "0-30", type: "number" },
+        { key: "b1", label: "31-60", type: "number" },
+        { key: "b2", label: "61-90", type: "number" },
         { key: "b3", label: "90+", type: "number" },
       ],
       rows,
@@ -1432,9 +1425,9 @@ const stockAgeing: ReportDef = {
         money: true,
         series: [{ key: "value", label: "Stock value", color: C.violet }],
         data: [
-          ["0–30 days", val("b0")],
-          ["31–60 days", val("b1")],
-          ["61–90 days", val("b2")],
+          ["0-30 days", val("b0")],
+          ["31-60 days", val("b1")],
+          ["61-90 days", val("b2")],
           ["90+ days", val("b3")],
         ].map(([bucket, value]) => ({ bucket, value })),
       },
@@ -1576,7 +1569,7 @@ function partyAnalytics(d: ErpData, f: Record<string, string>, kind: "sales" | "
       { label: f.groupBy || (kind === "sales" ? "Customers" : "Suppliers"), value: String(rows.length) },
       {
         label: "Largest",
-        value: rows[0] ? `${rows[0].name} (${total ? Math.round((rows[0].total / total) * 100) : 0}%)` : "—",
+        value: rows[0] ? `${rows[0].name} (${total ? Math.round((rows[0].total / total) * 100) : 0}%)` : "-",
       },
     ],
     note:
@@ -2058,10 +2051,10 @@ const storeTransfers: ReportDef = {
     const summary = [
       { label: "Transfers", value: String(list.length) },
       { label: "Delivered", value: String(done.length) },
-      { label: "Fill rate", value: asked ? `${Math.round((got / asked) * 100)}%` : "—" },
+      { label: "Fill rate", value: asked ? `${Math.round((got / asked) * 100)}%` : "-" },
       {
         label: "Avg delivery time",
-        value: leads.length ? `${Math.round(leads.reduce((a, b) => a + b, 0) / leads.length)} h` : "—",
+        value: leads.length ? `${Math.round(leads.reduce((a, b) => a + b, 0) / leads.length)} h` : "-",
       },
       { label: "Short / damaged", value: fm(loss), tone: loss ? ("warn" as const) : ("default" as const) },
     ];
@@ -2234,10 +2227,6 @@ export const REPORTS: Record<string, ReportDef> = Object.fromEntries(
   ].map((r) => [r.key, r]),
 );
 
-/** batch-wise balance, used on the Batch page */
-export function batchStock(d: ErpData) {
-  const bal = batchBalances(d);
-  return recs(d, "batch").map((b) => ({ ...b, qty: bal.get(b.name) ?? 0 }));
-}
-
 export { WH };
+
+registerReportModules((key) => REPORTS[key]?.module);

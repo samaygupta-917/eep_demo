@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useState } from "react";
 import { AlertTriangle, CheckCheck, Send, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -33,7 +35,7 @@ export default function Handover() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Shift handover"
-        subtitle="Leave notes for the next shift — problems, pending work, things to watch."
+        subtitle="Leave notes for the next shift - problems, pending work, things to watch."
       />
 
       <form
@@ -59,7 +61,7 @@ export default function Handover() {
       >
         <textarea
           className="input min-h-24 text-base"
-          placeholder="e.g. Fridge 2 not cooling — moved dairy to fridge 1, technician coming at 4 pm"
+          placeholder="e.g. Fridge 2 not cooling - moved dairy to fridge 1, technician coming at 4 pm"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -151,7 +153,7 @@ export default function Handover() {
                       Got it
                     </button>
                   )}
-                  {(mine || user!.role === "admin") && (
+                  {(mine || isHeadOffice(user)) && (
                     <button
                       className="rounded p-1 text-slate-400 hover:text-red-600"
                       title="Delete"

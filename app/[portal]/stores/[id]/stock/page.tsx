@@ -1,10 +1,11 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ClipboardCheck, PackageMinus, PackagePlus, Undo2 } from "lucide-react";
-import type { Rec } from "@/lib/erp/types";
 import { useStore } from "@/lib/store";
 import { item, recs } from "@/lib/erp/ledger";
 import { storeById, storeStock } from "@/lib/erp/stores";
@@ -131,7 +132,7 @@ export default function StoreStockPage() {
                     <td className="td text-right tabular-nums">{fmtMoney(r.totalValue)}</td>
                     <td className="td">
                       {r.stage === "On the way back" ? (
-                        user!.role === "admin" || user!.role === "rep" ? (
+                        isHeadOffice(user) || user!.role === "rep" ? (
                           <button
                             className="btn-primary px-2.5 py-1 text-xs"
                             onClick={() => {

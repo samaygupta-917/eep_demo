@@ -1,5 +1,7 @@
 "use client";
 
+import { canModule, isHeadOffice, roleFor } from "@/lib/perms";
+
 // Ctrl+K: one box to go anywhere, find any record and start any document.
 // Fewer clicks: type "sinv 6", "basmati", "new po", "saket" and press Enter.
 
@@ -119,7 +121,7 @@ export default function CommandPalette({
     if (!open || !user) return [];
     const out: Jump[] = [];
     for (const dt of Object.values(DOCTYPES)) {
-      if (!dt.view.includes(user.role)) continue;
+      if (!dt.view.includes(roleFor(user)) || !canModule(user, dt.module)) continue;
       for (const r of recs(data, dt.key)) {
         const title = dt.title(r);
         out.push({
@@ -135,7 +137,7 @@ export default function CommandPalette({
 
   // "receive PO-3024", "approve all", "remind sharma": do the job from here
   const commands = useMemo<Jump[]>(() => {
-    if (!open || !user || user.role !== "admin") return [];
+    if (!open || !user || !isHeadOffice(user)) return [];
     const m = q
       .trim()
       .toLowerCase()
@@ -227,7 +229,7 @@ export default function CommandPalette({
       return [
         ...rec.map((r) => ({ ...r, hint: r.hint ?? r.group, group: "Recent" })),
         ...actions.slice(0, 6).map((a) => ({ ...a, hint: a.hint ?? a.group, group: "Quick actions" })),
-        ...(user?.role === "admin"
+        ...(isHeadOffice(user)
           ? COMMAND_EXAMPLES.map((c) => ({
               label: `Type “${c.trim()}…”`,
               href: `try:${c}`,

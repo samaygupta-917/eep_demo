@@ -1,5 +1,7 @@
 "use client";
 
+import { roleFor } from "@/lib/perms";
+
 // Demo AI assistant: a floating "Ask AI" chat with a fixed set of questions.
 // Answers are worked out from the live ERP data (no model is called), and every
 // answer carries links that open the PO / report in a new tab.
@@ -410,7 +412,7 @@ export default function AiAssistant({ base }: { base: string }) {
   const questions = useMemo(
     () =>
       QUESTIONS.filter(
-        (q) => user && q.roles.includes(user.role) && (!q.section || user.sections.includes(q.section)),
+        (q) => user && q.roles.includes(roleFor(user)) && (!q.section || user.sections.includes(q.section)),
       ),
     [user],
   );

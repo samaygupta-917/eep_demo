@@ -48,7 +48,7 @@ export default function RawMaterialPage() {
     <div>
       <PageHeader
         title="Raw Material"
-        subtitle="Unprocessed food — grain, pulse, vegetables and meat"
+        subtitle="Unprocessed food - grain, pulse, vegetables and meat"
         accent={COLOR}
       />
       <TabLinks

@@ -40,7 +40,7 @@ export function Progress({
         <div className={`h-2.5 rounded-full ${tone} transition-all`} style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1 text-right text-xs text-slate-500">
-        {target ? `${pct}%${pct >= 100 ? " — target hit 🎉" : ""}` : ""}
+        {target ? `${pct}%${pct >= 100 ? " - target hit 🎉" : ""}` : ""}
       </p>
     </div>
   );
@@ -66,7 +66,7 @@ export default function PerformanceView({ name }: { name: string }) {
           <StatCard label="Stock movements this week" value={st.activityWeek} />
           <StatCard
             label="Count accuracy"
-            value={st.accuracy === null ? "—" : `${st.accuracy}%`}
+            value={st.accuracy === null ? "-" : `${st.accuracy}%`}
             hint={`${st.counts} stock counts`}
             tone={st.accuracy !== null && st.accuracy < 80 ? "warn" : "default"}
           />

@@ -80,7 +80,7 @@ export default function ProgramCard({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={t.logo || "/logo.png"}
+              src={t.logo || "/apple-red.svg"}
               alt=""
               className={t.logo ? "h-full w-full object-cover" : "h-12 w-12 rounded-xl"}
             />
@@ -142,7 +142,7 @@ export default function ProgramCard({
                       <b className="text-slate-900">{s.value}% cashback</b> on every purchase
                     </p>
                     <p className="mt-2 border-t border-dashed border-slate-200 pt-2 text-xs font-medium text-slate-700">
-                      {s.to ? `${money(s.from)} – ${money(s.to)} total spent` : `${money(s.from)} and upward`}
+                      {s.to ? `${money(s.from)} - ${money(s.to)} total spent` : `${money(s.from)} and upward`}
                     </p>
                   </div>
                 ))}
@@ -160,7 +160,7 @@ export default function ProgramCard({
                   >
                     <div className="flex items-center justify-between">
                       <p className="text-base font-semibold">
-                        {s.to ? `${money(s.from)} – ${money(s.to)}` : `${money(s.from)}+`}
+                        {s.to ? `${money(s.from)} - ${money(s.to)}` : `${money(s.from)}+`}
                       </p>
                       <span className="flex items-center gap-1 text-xs text-slate-500">
                         Bill value <ShoppingCart size={13} />

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -57,7 +59,7 @@ export default function Banking() {
     return { lines, from, uncleared, cleared, unmatched, books, unDep, unWd, expected: books - unDep + unWd };
   }, [data, acct, gl]);
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const match = (lineId: string, voucherNo: string, date: string) =>
     run((d) => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 // Customer being served: type the customer's phone number, see straight away whether they are
 // already a member, fill in (or check) their details with the bill amount and invoice number,
 // and submit. Their Maple Points are added and a congratulations message confirms it.
@@ -59,7 +61,7 @@ export default function ServingPage() {
   const amount = Number(f.amount) || 0;
   const preview = pointsForBill(data, existing?.id, amount).points;
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const set = (k: keyof typeof BLANK, v: string) => setF((x) => ({ ...x, [k]: v }));
 
@@ -226,10 +228,10 @@ export default function ServingPage() {
                     <>
                       <Info label="Name" value={existing.name} />
                       <Info label="Phone" value={pretty(existing.phone)} />
-                      <Info label="Email" value={existing.email || "—"} />
+                      <Info label="Email" value={existing.email || "-"} />
                       <Info
                         label="Birthday · anniversary"
-                        value={`${existing.birthday ? fmtDate(existing.birthday) : "—"} · ${existing.anniversary ? fmtDate(existing.anniversary) : "—"}`}
+                        value={`${existing.birthday ? fmtDate(existing.birthday) : "-"} · ${existing.anniversary ? fmtDate(existing.anniversary) : "-"}`}
                       />
                     </>
                   ) : (

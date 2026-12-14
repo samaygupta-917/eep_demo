@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Phone, Plus } from "lucide-react";
@@ -30,7 +32,7 @@ export default function Suppliers() {
         .sort((a, b) => b.st.owed - a.st.owed),
     [data, q, sec],
   );
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const totalOwed = rows.reduce((a, r) => a + r.st.owed, 0);
   const owedChart = rows
@@ -74,7 +76,7 @@ export default function Suppliers() {
           value={
             rated.length
               ? `${Math.round(rated.reduce((a, r) => a + (r.st.onTimePct ?? 0), 0) / rated.length)}%`
-              : "—"
+              : "-"
           }
         />
         <StatCard label="Open POs" value={rows.reduce((a, r) => a + r.st.open, 0)} />
@@ -167,7 +169,7 @@ export default function Suppliers() {
             </td>
             <td className="td text-right tabular-nums">
               {st.onTimePct === null ? (
-                "—"
+                "-"
               ) : (
                 <Badge tone={st.onTimePct >= 80 ? "good" : st.onTimePct >= 60 ? "warn" : "danger"}>
                   {st.onTimePct}%
@@ -175,7 +177,7 @@ export default function Suppliers() {
               )}
             </td>
             <td className="td text-right tabular-nums">{st.open}</td>
-            <td className="td text-right font-medium tabular-nums">{st.owed ? fmtMoney(st.owed) : "—"}</td>
+            <td className="td text-right font-medium tabular-nums">{st.owed ? fmtMoney(st.owed) : "-"}</td>
           </tr>
         ))}
       </Table>

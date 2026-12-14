@@ -87,7 +87,7 @@ export function AdminInfographics({ dd, periodLabel }: { dd: Dash; periodLabel: 
         tone="mint"
         icon={<PieChart />}
         eyebrow="Sales by section"
-        value={lead && mixTotal ? `${pct(lead.value, mixTotal)}%` : "—"}
+        value={lead && mixTotal ? `${pct(lead.value, mixTotal)}%` : "-"}
         href={`${base}/report/profitability?groupBy=Section&from=${dd.cur.from}&to=${dd.cur.to}`}
         insight={
           lead && mixTotal ? (

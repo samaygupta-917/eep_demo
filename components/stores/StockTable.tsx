@@ -78,7 +78,7 @@ export default function StockTable({ st, initial = "all" }: { st: Rec; initial?:
                 <td className="td text-right font-medium tabular-nums">
                   {x.qty.toLocaleString("en-CA")} {x.uom}
                 </td>
-                <td className="td text-right tabular-nums text-slate-500">{x.incoming || "—"}</td>
+                <td className="td text-right tabular-nums text-slate-500">{x.incoming || "-"}</td>
                 <td className="td text-right tabular-nums">{fmtMoney(x.value)}</td>
                 <td className="td">
                   {x.qty <= 0 ? (

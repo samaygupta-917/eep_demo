@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice, can } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import { readFullViewState } from "@/components/FullView";
 import Link from "next/link";
@@ -56,7 +58,7 @@ export default function GroceryPage() {
   const { tab, portal } = useParams<{ tab: string; portal: string }>();
   const { data, user } = useStore();
   if (!user!.sections.includes("grocery")) return <NoAccess />;
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const base = `/${portal}/warehouse/grocery`;
 
   const expiredCount = data.grocery.filter(
@@ -176,7 +178,8 @@ function ViewPicker({ filters, active, base }: { filters: ViewFilter[]; active: 
 }
 
 function Overview() {
-  const { data } = useStore();
+  const { data, user } = useStore();
+  const seeCost = can(user, "costs");
   const cats = useMemo(() => groceryByCategory(data), [data]);
   const value = data.grocery.reduce((s, g) => s + totalQty(g) * g.costPrice, 0);
   const retail = data.grocery.reduce((s, g) => s + totalQty(g) * g.sellPrice, 0);
@@ -192,9 +195,9 @@ function Overview() {
     .slice(0, 8);
   const buckets = [
     { label: "Expired", test: (d: number) => d < 0 },
-    { label: "0–7 days", test: (d: number) => d >= 0 && d <= 7 },
-    { label: "8–30 days", test: (d: number) => d > 7 && d <= 30 },
-    { label: "31–90 days", test: (d: number) => d > 30 && d <= 90 },
+    { label: "0-7 days", test: (d: number) => d >= 0 && d <= 7 },
+    { label: "8-30 days", test: (d: number) => d > 7 && d <= 30 },
+    { label: "31-90 days", test: (d: number) => d > 30 && d <= 90 },
     { label: "90+ days", test: (d: number) => d > 90 },
   ].map((b) => ({
     bucket: b.label,
@@ -206,7 +209,7 @@ function Overview() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Stock value (cost)"
-          value={fmtMoney(value)}
+          value={seeCost ? fmtMoney(value) : "Hidden"}
           hint={`Retail value ${fmtMoney(retail)}`}
         />
         <StatCard
@@ -241,21 +244,23 @@ function Overview() {
           />
         </Card>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Stock value by category" subtitle="At cost price">
-          <DonutChart money centerLabel="Grocery stock" data={valueByCat} side />
-        </Card>
-        <Card title="Top items by stock value" subtitle="At cost price">
-          <BarChartBox
-            data={topValue}
-            xKey="name"
-            horizontal
-            money
-            height={280}
-            series={[{ key: "value", label: "Value", color: COLOR }]}
-          />
-        </Card>
-      </div>
+      {seeCost && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card title="Stock value by category" subtitle="At cost price">
+            <DonutChart money centerLabel="Grocery stock" data={valueByCat} side />
+          </Card>
+          <Card title="Top items by stock value" subtitle="At cost price">
+            <BarChartBox
+              data={topValue}
+              xKey="name"
+              horizontal
+              money
+              height={280}
+              series={[{ key: "value", label: "Value", color: COLOR }]}
+            />
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -430,7 +435,7 @@ function Inventory() {
   const { data, update, user, logActivity, submit } = useStore();
   const [result, setResult] = useState<{ status: string; message: string } | null>(null);
   const clearResult = useCallback(() => setResult(null), []);
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   // the full report (new tab) opens with the same search and category
   const carried = useMemo(() => readFullViewState<{ q: string; cat: string }>(), []);
   const [q, setQ] = useState(carried.q ?? "");
@@ -603,8 +608,8 @@ function Inventory() {
         <QtyDialog
           title={
             dialog.kind === "receive"
-              ? `Receive stock – ${dialog.item.name}`
-              : `Adjust store-room count – ${dialog.item.name}`
+              ? `Receive stock - ${dialog.item.name}`
+              : `Adjust store-room count - ${dialog.item.name}`
           }
           label={dialog.kind === "receive" ? "Quantity received" : "Change (+ / −)"}
           withReason={dialog.kind === "adjust"}
@@ -693,8 +698,8 @@ function Shelf() {
         <QtyDialog
           title={
             dialog.kind === "move"
-              ? `Move to shelf – ${dialog.item.name}`
-              : `Record sale – ${dialog.item.name}`
+              ? `Move to shelf - ${dialog.item.name}`
+              : `Record sale - ${dialog.item.name}`
           }
           label="Quantity"
           max={dialog.kind === "move" ? dialog.item.storeQty : dialog.item.shelfQty}
@@ -736,7 +741,7 @@ function Expiry() {
       }),
     },
     {
-      title: `Expiring in ${warn + 1}–60 days`,
+      title: `Expiring in ${warn + 1}-60 days`,
       tone: "info" as const,
       items: sorted.filter((g) => {
         const d = daysUntil(g.expiryDate);
@@ -816,7 +821,7 @@ function Expiry() {
 
 function ToOrder() {
   const { data, update, user } = useStore();
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const low = data.grocery.filter(isLow);
   const newItems = data.grocery.filter((g) => daysUntil(g.addedOn) >= -30);
   const openPOs = data.purchaseOrders.filter(
@@ -975,7 +980,7 @@ function Backlog() {
     qty: 10,
     dueOn: isoDate(addDays(today(), 3)),
   });
-  const itemName = (id: string) => data.grocery.find((g) => g.id === id)?.name ?? "—";
+  const itemName = (id: string) => data.grocery.find((g) => g.id === id)?.name ?? "-";
   const rows = data.backlog.filter((b) => show === "all" || b.status !== "done");
 
   return (
@@ -1131,7 +1136,7 @@ function Suspicious() {
           <Card title="What gets flagged">
             <ul className="list-disc space-y-1 pl-4 text-sm text-slate-600">
               <li>Negative adjustments of 25+ units</li>
-              <li>Stock changes outside working hours (11 pm – 6 am)</li>
+              <li>Stock changes outside working hours (11 pm - 6 am)</li>
               <li>Unusually large write-offs or quantity changes</li>
             </ul>
           </Card>

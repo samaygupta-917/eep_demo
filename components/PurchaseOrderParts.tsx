@@ -93,7 +93,7 @@ export function ReceivePOModal({
   return (
     <Modal open onClose={onClose} title={`Receive ${po.poNo}`}>
       <p className="mb-3 text-sm text-slate-500">
-        From <b className="text-slate-700">{sup?.name}</b>. Enter what actually arrived — stock is added
+        From <b className="text-slate-700">{sup?.name}</b>. Enter what actually arrived - stock is added
         straight away and the supplier bill is raised.
       </p>
       <div className="space-y-2">

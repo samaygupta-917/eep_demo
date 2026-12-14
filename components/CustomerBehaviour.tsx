@@ -52,7 +52,7 @@ export default function CustomerBehaviour({
     },
     {
       label: "Days between visits",
-      value: c.daysBetween === null ? "—" : String(c.daysBetween),
+      value: c.daysBetween === null ? "-" : String(c.daysBetween),
       ch: null,
       hint: `${c.billsPerCustomer} bills per customer`,
     },

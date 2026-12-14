@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  MODULE_KEY_PERM,
+  PERMS,
+  can,
+  canAny,
+  canModule,
+  isHeadOffice,
+  roleFor,
+  routeAllowed,
+} from "@/lib/perms";
+import { pendingPermRequests, permRequests } from "@/lib/permRequests";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -16,11 +28,11 @@ import {
   ChevronRight,
   ClipboardCheck,
   Layers,
-  ClipboardList,
   FileText,
   Gauge,
   Target,
   UserCog,
+  History,
   LayoutDashboard,
   Lightbulb,
   LogOut,
@@ -30,7 +42,6 @@ import {
   PenLine,
   Receipt,
   ScanLine,
-  Settings,
   ShieldCheck,
   ShoppingBasket,
   ShoppingCart,
@@ -38,7 +49,6 @@ import {
   Store,
   UserCheck,
   Truck,
-  Users,
   Wallet,
   Warehouse,
   Wheat,
@@ -57,8 +67,7 @@ import {
 } from "lucide-react";
 import { salesDrop } from "@/lib/erp/trends";
 import { poOverdue } from "@/lib/perf";
-import { WORKSPACES, workspaceGroups } from "@/lib/erp/workspaces";
-import { todoItems } from "@/lib/erp/todo";
+import { todoFor } from "@/lib/erp/todo";
 import { EXECUTIVE_LINKS, MODULES, MORE_LINKS, visibleGroups, type ModGroup } from "@/lib/erp/modules";
 import { useStore } from "@/lib/store";
 import { modalOpen } from "@/components/ui";
@@ -100,7 +109,36 @@ const SECTION_LINKS: Record<Section, { label: string; href: string }[]> = {
   ],
 };
 
+/** alerts plus permission requests: the Owner sees who's asking; staff see the answer to their own request */
 export function useAlerts() {
+  const { data, user } = useStore();
+  const base = useBaseAlerts();
+  return useMemo(() => {
+    if (!user) return base;
+    const out: { text: string; href: string; tone: "danger" | "warn" }[] = [];
+    if (can(user, "users"))
+      for (const r of pendingPermRequests(data))
+        out.push({
+          text: `${r.userName} is asking for "${PERMS[r.perm].label}". Approve, edit or decline`,
+          href: `users?request=${r.id}`,
+          tone: "danger",
+        });
+    const week = Date.now() - 7 * 864e5;
+    for (const r of permRequests(data))
+      if (r.userId === user.id && r.status !== "pending" && r.decidedOn && Date.parse(r.decidedOn) > week)
+        out.push({
+          text:
+            r.status === "approved"
+              ? `${r.decidedBy} gave you "${PERMS[r.perm].label}". Open it`
+              : `${r.decidedBy} declined "${PERMS[r.perm].label}"${r.reason ? `: ${r.reason}` : ""}`,
+          href: r.status === "approved" ? r.page.replace(/^\//, "") : "",
+          tone: "warn",
+        });
+    return [...out, ...base];
+  }, [data, user, base]);
+}
+
+function useBaseAlerts() {
   const { data, user } = useStore();
   return useMemo(() => {
     if (user?.role === "store") {
@@ -135,7 +173,7 @@ export function useAlerts() {
           href: "warehouse/grocery/expiry",
           tone: "danger",
         });
-      if (susp && user?.role === "admin")
+      if (susp && isHeadOffice(user))
         list.push({
           text: `${susp} suspicious activities to review`,
           href: "warehouse/grocery/suspicious",
@@ -164,7 +202,7 @@ export function useAlerts() {
         href: "handover",
         tone: "danger",
       });
-    if (user?.role === "admin" || user?.role === "executive") {
+    if (isHeadOffice(user) || user?.role === "executive") {
       const drop = salesDrop(data);
       if (drop)
         list.unshift({
@@ -173,7 +211,7 @@ export function useAlerts() {
           tone: "danger",
         });
     }
-    if (user?.role === "admin") {
+    if (isHeadOffice(user)) {
       const over = creditRows(data).filter((r) => r.status === "Over limit");
       if (over.length)
         list.push({
@@ -446,7 +484,16 @@ const WAREHOUSE_TABS: Record<Section, [string, string][]> = {
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-const ROLE_LABEL = { admin: "Admin", rep: "Rep", executive: "Executive", store: "Store" } as const;
+const ROLE_LABEL: Record<Role, string> = {
+  admin: "Owner",
+  purchasing: "Purchasing",
+  warehouse: "Warehouse",
+  accounts: "Accounts",
+  marketing: "Marketing",
+  rep: "Rep",
+  executive: "Executive",
+  store: "Store",
+};
 
 export default function Shell({ portal, children }: { portal: Role; children: React.ReactNode }) {
   const { data, user, logout } = useStore();
@@ -561,9 +608,10 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   }, []);
 
   if (!user) return null;
-  const role = user.role;
+  // head-office staff use the head-office screens; their permissions then narrow them down
+  const role = roleFor(user);
   const sections = user.sections;
-  const isAdmin = role === "admin";
+  const isAdmin = isHeadOffice({ role });
   const isRep = role === "rep";
   const base = `/${portal}`;
 
@@ -585,8 +633,20 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
     label: m.label,
     href: `${base}/m/${m.key}`,
     icon: MOD_ICON[m.key],
-    menu: visibleGroups(m, role),
-  })).filter((x) => (x.menu as ModGroup[]).length);
+    menu: visibleGroups(m, role)
+      .map((g) => ({
+        ...g,
+        links: g.links.filter((l) => !isHeadOffice(user) || routeAllowed(user, `/${l.href}`)),
+      }))
+      .filter((g) => g.links.length),
+  }))
+    .filter(
+      (x) =>
+        !isHeadOffice(user) ||
+        user.role === "admin" ||
+        canAny(user, MODULE_KEY_PERM[x.href.split("/").pop()!] ?? []),
+    )
+    .filter((x) => (x.menu as ModGroup[]).length);
 
   const myStore = role === "store" ? storeOfUser(data, user) : undefined;
   const incoming = myStore ? storeSummary(data, myStore).inTransit.length : 0;
@@ -595,18 +655,11 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   const mustBuy = isAdmin
     ? reorderRows(data).filter((r) => r.status === "Out" || r.status === "Short for stores").length
     : 0;
-  const todoCount = isAdmin ? todoItems(data).length : 0;
+  const todoCount = isAdmin ? todoFor(data, user).length : 0;
   const poPending = isAdmin ? data.purchaseOrders.filter((p) => p.status === "pending").length : 0;
   // birthdays and anniversaries today that haven't been wished yet
   const wishesToday = role === "executive" ? 0 : celebrations(data, 0).filter((c) => !c.wished).length;
-  const WS_ICON: Record<string, React.ElementType> = {
-    sell: Receipt,
-    buy: ShoppingCart,
-    stock: Boxes,
-    money: Wallet,
-    team: Users,
-  };
-  const groups: { title?: string; items: NavItem[] }[] =
+  const allGroups: { title?: string; items: NavItem[] }[] =
     role === "store"
       ? [
           { items: [{ label: "Dashboard", href: base, icon: LayoutDashboard }] },
@@ -737,6 +790,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                 title: "Users & reps",
                 items: [
                   { label: "Users & logins", href: `${base}/users`, icon: UserCog },
+                  { label: "Activity log", href: `${base}/activity`, icon: History },
                   { label: "Rep targets", href: `${base}/performance`, icon: Target },
                 ],
               },
@@ -792,6 +846,28 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   // every page in the menu, flattened, for Ctrl+K and the breadcrumbs
   const jumps: Jump[] = [];
   const hubs: { label: string; tabs: { label: string; href: string }[] }[] = [];
+  // head-office staff only see what their permissions open
+  const groups =
+    isAdmin && user.role !== "admin"
+      ? allGroups
+          .map((g) => ({
+            ...g,
+            items: g.items
+              .filter((n) => routeAllowed(user, n.href.slice(base.length) || "/"))
+              .map((n) =>
+                Array.isArray(n.menu)
+                  ? {
+                      ...n,
+                      menu: n.menu.map((mg) => ({
+                        ...mg,
+                        links: mg.links.filter((l) => routeAllowed(user, `/${l.href}`)),
+                      })),
+                    }
+                  : n,
+              ),
+          }))
+          .filter((g) => g.items.length)
+      : allGroups;
   for (const g of groups)
     for (const n of g.items) {
       if (n.menu === "warehouse") {
@@ -936,7 +1012,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
       keywords: "bill billing counter",
     });
     for (const dt of Object.values(DOCTYPES))
-      if (dt.edit.includes(role) && role !== "store")
+      if (dt.edit.includes(role) && role !== "store" && canModule(user, dt.module))
         quick.push({
           label: `New ${dt.label}`,
           href: `${base}/app/${dt.key}/new`,
@@ -1016,11 +1092,11 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
       <div
         className={`flex items-center gap-2.5 py-4 ${mini ? "justify-center px-2" : "pl-5 pr-10 lg:pr-5"}`}
       >
-        <BrandLogo size={36} className="rounded-xl shadow-[0_8px_18px_-8px_rgba(149,133,242,0.7)]" />
+        <BrandLogo size={36} />
         {!mini && (
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{data.settings.firmName}</p>
-            <p className="text-xs text-slate-400">{ROLE_LABEL[role]} portal</p>
+            <p className="text-xs text-slate-400">{ROLE_LABEL[user.role]}</p>
           </div>
         )}
       </div>
@@ -1215,7 +1291,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         <TabTitle full firm={data.settings.firmName} />
         <div className="full-view min-h-screen">
           <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-8">
-            <BrandLogo size={32} className="rounded-lg shadow" />
+            <BrandLogo size={32} />
             <p className="truncate text-sm font-semibold text-slate-900">{data.settings.firmName}</p>
             <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-violet-200">
               Full report

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import { useMemo, useState } from "react";
 import { Target } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -14,7 +16,7 @@ import { fmtMoney } from "@/lib/utils";
 
 export default function PerformancePage() {
   const { data, user, update } = useStore();
-  const isAdmin = user!.role === "admin";
+  const isAdmin = isHeadOffice(user);
   const reps = data.users.filter((u) => u.role === "rep");
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<{
@@ -128,7 +130,7 @@ export default function PerformancePage() {
                 </td>
                 <td className="td text-right tabular-nums">{st.activityWeek}</td>
                 <td className="td text-right tabular-nums">
-                  {st.accuracy === null ? "—" : `${st.accuracy}%`}
+                  {st.accuracy === null ? "-" : `${st.accuracy}%`}
                 </td>
                 <td className="td text-right">{st.flags ? <Badge tone="danger">{st.flags}</Badge> : "0"}</td>
                 <td className="td text-right tabular-nums">{st.rejectedRequests}</td>

@@ -7,9 +7,9 @@ import { stores } from "./stores";
 import { saleLines } from "./trends";
 
 export const AGE_BUCKETS = [
-  { key: "a30", label: "0–30 days", max: 30, color: "#10b981" },
-  { key: "a60", label: "31–60 days", max: 60, color: "#f59e0b" },
-  { key: "a90", label: "61–90 days", max: 90, color: "#f97316" },
+  { key: "a30", label: "0-30 days", max: 30, color: "#10b981" },
+  { key: "a60", label: "31-60 days", max: 60, color: "#f59e0b" },
+  { key: "a90", label: "61-90 days", max: 90, color: "#f97316" },
   { key: "a90p", label: "90+ days", max: Infinity, color: "#ef4444" },
 ] as const;
 

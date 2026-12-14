@@ -26,6 +26,7 @@ import { seedPOS } from "./erp/seedPos";
 import { seedStores } from "./erp/seedStores";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
+import { ensureDemoStaff } from "./demoStaff";
 
 // seeded random so the demo data is the same every time
 function mulberry32(a: number) {
@@ -49,34 +50,34 @@ export function buildSeed(): ErpData {
   // grocery
   // an international mix, priced in dollars (cost, selling price)
   const groceryDefs: [string, string, string, number, number][] = [
-    ["Basmati Rice, Premium Long Grain – 5 kg", "Staples", "bag", 9.2, 12.99],
-    ["All-Purpose Flour, Unbleached – 10 kg", "Staples", "bag", 11.5, 15.49],
-    ["Chicken Breast, Boneless Skinless – 1 kg", "Meat", "pack", 9.5, 13.99],
-    ["Canola Oil, Pure – 3 L", "Oils", "bottle", 7.4, 9.99],
-    ["Extra Virgin Olive Oil, Cold Pressed – 1 L", "Oils", "bottle", 9.8, 13.49],
-    ["Salted Butter, Creamery – 454 g", "Dairy", "pack", 4.6, 6.29],
-    ["2% Milk, Partly Skimmed – 2 L", "Dairy", "carton", 3.3, 4.49],
-    ["Atlantic Salmon Fillet, Fresh – 500 g", "Seafood", "pack", 9.2, 13.49],
-    ["Greek Yogurt, Plain 2% – 750 g", "Dairy", "tub", 3.9, 5.49],
-    ["Sourdough Loaf, Artisan – 680 g", "Bakery", "loaf", 3.2, 4.99],
-    ["Bagels, Plain – 6 pack", "Bakery", "pack", 2.6, 3.79],
-    ["Marie Biscuits, Tea Time – 250 g", "Snacks", "pack", 1.1, 1.59],
-    ["Potato Chips, Sea Salt – 200 g", "Snacks", "pack", 2.2, 3.29],
-    ["Instant Ramen, Chicken – 5 × 85 g", "Snacks", "pack", 2.1, 2.99],
-    ["Orange Pekoe Tea – 72 Bags", "Beverages", "box", 3.8, 5.49],
-    ["Ground Coffee, Medium Roast – 340 g", "Beverages", "bag", 7.9, 10.99],
-    ["Orange Juice, No Added Sugar – 1.54 L", "Beverages", "carton", 3.4, 4.79],
-    ["Sugar, Granulated – 2 kg", "Staples", "bag", 2.5, 3.49],
-    ["Soy Sauce, Naturally Brewed – 1 L", "Sauces", "bottle", 3.4, 4.99],
-    ["Smoked Bacon, Thick Cut – 375 g", "Meat", "pack", 4.1, 5.99],
-    ["Maple Syrup, Pure Grade A – 500 ml", "Sauces", "bottle", 7.5, 10.99],
-    ["Italian Seasoning, Herb Blend – 60 g", "Spices", "jar", 2.1, 3.19],
-    ["Flour Tortillas, Large – 10 pack", "Bakery", "pack", 2.9, 4.29],
-    ["Detergent, HE Liquid Laundry – 2.95 L", "Household", "bottle", 8.9, 12.99],
-    ["Feta Cheese, Greek – 200 g", "Dairy", "pack", 3.3, 4.79],
-    ["Shrimp, Raw Peeled – 340 g", "Seafood", "bag", 7.6, 10.99],
-    ["Eggs, Large Grade A – Dozen", "Dairy", "carton", 3.6, 4.99],
-    ["Tomato Ketchup, Classic – 1 kg", "Sauces", "bottle", 3.3, 4.79],
+    ["Basmati Rice, Premium Long Grain - 5 kg", "Staples", "bag", 9.2, 12.99],
+    ["All-Purpose Flour, Unbleached - 10 kg", "Staples", "bag", 11.5, 15.49],
+    ["Chicken Wings, Fresh - 1 kg", "Meat", "pack", 9.5, 13.99],
+    ["Canola Oil, Pure - 3 L", "Oils", "bottle", 7.4, 9.99],
+    ["Extra Virgin Olive Oil, Cold Pressed - 1 L", "Oils", "bottle", 9.8, 13.49],
+    ["Salted Butter, Creamery - 454 g", "Dairy", "pack", 4.6, 6.29],
+    ["2% Milk, Partly Skimmed - 2 L", "Dairy", "carton", 3.3, 4.49],
+    ["Atlantic Salmon Fillet, Fresh - 500 g", "Seafood", "pack", 9.2, 13.49],
+    ["Greek Yogurt, Plain 2% - 750 g", "Dairy", "tub", 3.9, 5.49],
+    ["Sourdough Loaf, Artisan - 680 g", "Bakery", "loaf", 3.2, 4.99],
+    ["Bagels, Plain - 6 pack", "Bakery", "pack", 2.6, 3.79],
+    ["Marie Biscuits, Tea Time - 250 g", "Snacks", "pack", 1.1, 1.59],
+    ["Potato Chips, Sea Salt - 200 g", "Snacks", "pack", 2.2, 3.29],
+    ["Instant Ramen, Chicken - 5 × 85 g", "Snacks", "pack", 2.1, 2.99],
+    ["Orange Pekoe Tea - 72 Bags", "Beverages", "box", 3.8, 5.49],
+    ["Ground Coffee, Medium Roast - 340 g", "Beverages", "bag", 7.9, 10.99],
+    ["Orange Juice, No Added Sugar - 1.54 L", "Beverages", "carton", 3.4, 4.79],
+    ["Sugar, Granulated - 2 kg", "Staples", "bag", 2.5, 3.49],
+    ["Soy Sauce, Naturally Brewed - 1 L", "Sauces", "bottle", 3.4, 4.99],
+    ["Smoked Bacon, Thick Cut - 375 g", "Meat", "pack", 4.1, 5.99],
+    ["Maple Syrup, Pure Grade A - 500 ml", "Sauces", "bottle", 7.5, 10.99],
+    ["Italian Seasoning, Herb Blend - 60 g", "Spices", "jar", 2.1, 3.19],
+    ["Flour Tortillas, Large - 10 pack", "Bakery", "pack", 2.9, 4.29],
+    ["Detergent, HE Liquid Laundry - 2.95 L", "Household", "bottle", 8.9, 12.99],
+    ["Feta Cheese, Greek - 200 g", "Dairy", "pack", 3.3, 4.79],
+    ["Shrimp, Raw Peeled - 340 g", "Seafood", "bag", 7.6, 10.99],
+    ["Eggs, Large Grade A - Dozen", "Dairy", "carton", 3.6, 4.99],
+    ["Tomato Ketchup, Classic - 1 kg", "Sauces", "bottle", 3.3, 4.79],
   ];
 
   const suppliers = [
@@ -176,7 +177,7 @@ export function buildSeed(): ErpData {
     "Night Lamp, Plug-in LED 0.5 W",
     "Torch, Rechargeable LED 1 W",
     "Wall Switch Set, Decora 15 A (10 pcs)",
-    "Copper Wire, NMD90 14/2 – 75 m",
+    "Copper Wire, NMD90 14/2 - 75 m",
     "Inverter Bulb 12 W, 4 h Backup",
   ];
   const brightSuppliers = [
@@ -222,7 +223,7 @@ export function buildSeed(): ErpData {
     "Ontario",
     "British Columbia",
     "Quebec",
-    "Imported – Australia",
+    "Imported - Australia",
   ];
   const rawSuppliers = [
     "Prairie Agricultural Co-operative Ltd.",
@@ -270,11 +271,11 @@ export function buildSeed(): ErpData {
       quantity: category === "Meat" ? int(40, 200) : int(300, 2000),
       destination: pick(dests),
       buyer: pick([
-        "Annapurna Foods Inc.",
+        "Maplewood Fine Foods Inc.",
         "Global Agri Exports Ltd.",
         "CityMart Retail Group Inc.",
         "Harbourview Hospitality Supply Co.",
-        "Al Noor International Trading Ltd.",
+        "Northgate International Trading Ltd.",
       ]),
       carrier: pick(["Purolator Freight", "Day & Ross", "Manitoulin Transport", "Maersk"]),
       vehicleNo: `ON ${String.fromCharCode(65 + (int(10, 50) % 26))}${String.fromCharCode(65 + int(0, 25))}${String.fromCharCode(65 + int(0, 25))}K ${String(int(1000, 9999)).slice(0, 3)}`,
@@ -345,7 +346,12 @@ export function buildSeed(): ErpData {
         type: "selling",
         section: "bright-idea",
         description: "Bright Idea dealer sales",
-        party: pick(["Ridgeway Electrical Contractors Ltd.", "Prestige Lighting Design Inc.", "HomeStore Canada Inc.", "City Electric Supply Ltd."]),
+        party: pick([
+          "Ridgeway Electrical Contractors Ltd.",
+          "Prestige Lighting Design Inc.",
+          "HomeStore Canada Inc.",
+          "City Electric Supply Ltd.",
+        ]),
         amount: usd(int(30000, 120000)),
         paid: r() > 0.2,
         archived: false,
@@ -507,7 +513,7 @@ export function buildSeed(): ErpData {
     ["Unload Metropolitan Wholesale Distributors Inc. delivery", "receive"],
     ["Prepare onion shipment paperwork", "ship"],
     ["Rotate bread stock (oldest to front)", "restock"],
-    ["Count Bright Idea – North region", "count"],
+    ["Count Bright Idea - North region", "count"],
   ];
   const tasks: Task[] = [];
   taskTitles.forEach(([title, kind], i) => {
@@ -569,7 +575,7 @@ export function buildSeed(): ErpData {
       "Evening",
       "normal",
       "raw-material",
-      "Onion lot from Ontario unloaded, 2 bags torn — kept separately near gate 3.",
+      "Onion lot from Ontario unloaded, 2 bags torn - kept separately near gate 3.",
       ["Admin"],
     ),
     hn(
@@ -638,7 +644,7 @@ export function buildSeed(): ErpData {
       requestedBy: "Ravi Kumar",
       section: "grocery",
       kind: "Adjustment",
-      summary: `${milk.name}: -30 (store room) — Count correction after stock count`,
+      summary: `${milk.name}: -30 (store room) - Count correction after stock count`,
       value: 30 * milk.costPrice,
       action: {
         type: "grocery-adjust",
@@ -656,7 +662,7 @@ export function buildSeed(): ErpData {
       requestedBy: "Anita Singh",
       section: "grocery",
       kind: "Write-off",
-      summary: `${curd.name}: write off 12 — Fridge 2 failure, spoiled`,
+      summary: `${curd.name}: write off 12 - Fridge 2 failure, spoiled`,
       value: 12 * curd.costPrice,
       action: { type: "grocery-writeoff", itemId: curd.id, qty: 12, reason: "Fridge 2 failure, spoiled" },
       status: "pending",
@@ -670,7 +676,7 @@ export function buildSeed(): ErpData {
         category: "Vegetable" as const,
         quantity: 800,
         destination: "Seattle, USA",
-        buyer: "Al Noor International Trading Ltd.",
+        buyer: "Northgate International Trading Ltd.",
         carrier: "Day & Ross",
         vehicleNo: "ON BRKT 447",
         exportDate: isoDate(addDays(t0, 1)),
@@ -683,7 +689,7 @@ export function buildSeed(): ErpData {
         requestedBy: "Ravi Kumar",
         section: "raw-material" as const,
         kind: "Export" as const,
-        summary: `SHP-24190: Onion 800 kg → Al Noor International Trading Ltd., Seattle, USA`,
+        summary: `SHP-24190: Onion 800 kg → Northgate International Trading Ltd., Seattle, USA`,
         value: 800 * 0.45,
         action: { type: "raw-export" as const, shipment },
         status: "pending" as const,
@@ -696,7 +702,7 @@ export function buildSeed(): ErpData {
       requestedBy: "Ravi Kumar",
       section: "bright-idea",
       kind: "Write-off",
-      summary: `${fan.productName}: -3 — Damaged in transit`,
+      summary: `${fan.productName}: -3 - Damaged in transit`,
       value: 3 * fan.unitPrice,
       action: { type: "bright-adjust", productId: fan.id, delta: -3, reason: "Damaged in transit" },
       status: "approved",
@@ -711,7 +717,7 @@ export function buildSeed(): ErpData {
       requestedBy: "Anita Singh",
       section: "grocery",
       kind: "Adjustment",
-      summary: `${grocery[0].name}: -45 (store room) — Recount`,
+      summary: `${grocery[0].name}: -45 (store room) - Recount`,
       value: 45 * grocery[0].costPrice,
       action: {
         type: "grocery-adjust",
@@ -820,5 +826,6 @@ export function buildSeed(): ErpData {
   ensureLoyalty(data);
   ensureDemoStoreOrders(data);
   ensureBuyHistory(data);
+  ensureDemoStaff(data);
   return data;
 }

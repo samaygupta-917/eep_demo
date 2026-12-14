@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 // Central purchasing: store managers' purchase orders wait here until approved. Approving sends the
 // order to the supplier; rejecting sends it back to the store with a reason.
 
@@ -24,9 +26,9 @@ export default function PoApprovalsPage() {
   const [flash, setFlash] = useState<string | null>(null);
   const [mineOnly, setMineOnly] = useState(false);
   const itemByRef = useMemo(() => new Map(recs(data, "item").map((it) => [it.refId, it])), [data]);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
-  const supName = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "—";
+  const supName = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "-";
   const buyersOf = (lines: { refId: string }[]) => [
     ...new Set(
       lines.map((l) => categoryRule(data, categoryOf(itemByRef.get(l.refId))).buyer).filter(Boolean),
@@ -201,7 +203,7 @@ export default function PoApprovalsPage() {
           {decided.map((p) => (
             <tr key={p.id}>
               <td className="td font-medium">{p.poNo}</td>
-              <td className="td">{storeById(data, p.storeId)?.storeName ?? "—"}</td>
+              <td className="td">{storeById(data, p.storeId)?.storeName ?? "-"}</td>
               <td className="td text-right tabular-nums">{fmtMoney(poValue(p))}</td>
               <td className="td">
                 {p.status === "rejected" ? <Badge tone="danger">Rejected</Badge> : <POStatusBadge po={p} />}

@@ -1,7 +1,7 @@
 "use client";
 
 // Names the browser tab after the page on screen, e.g. "Grocery" for a full report
-// opened in a new tab, or "Cash Flow – Sharma Warehousing Pvt Ltd" for a normal page.
+// opened in a new tab, or "Cash Flow - Sharma Warehousing Pvt Ltd" for a normal page.
 // The name comes from the page's main heading, so every page is covered without extra code.
 
 import { useEffect } from "react";
@@ -21,7 +21,7 @@ export default function TabTitle({ full, firm }: { full: boolean; firm: string }
         if (!page || GREETING.test(page))
           page = pathname.endsWith("/executive") ? "Executive overview" : "Dashboard";
         // a full report in its own tab is named after the page alone ("Cash flow forecast")
-        const next = full ? page : `${page} – ${firm}`;
+        const next = full ? page : `${page} - ${firm}`;
         if (document.title !== next) document.title = next;
       });
     };

@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -102,7 +104,7 @@ function Reorder() {
   const [err, setErr] = useState<string | null>(null);
   const [expected, setExpected] = useState("");
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const pick = (code: string) => picks[code] ?? { on: false, qty: "", supplierId: "", price: "" };
   const set = (code: string, patch: Partial<Pick>) =>
@@ -491,7 +493,7 @@ function Deliveries() {
   const arrived = data.purchaseOrders
     .filter((p) => p.status === "received" && (p.receivedOn ?? "") >= since)
     .sort((a, b) => (b.receivedOn ?? "").localeCompare(a.receivedOn ?? ""));
-  const sup = (id: string) => data.suppliers.find((x) => x.id === id)?.name ?? "—";
+  const sup = (id: string) => data.suppliers.find((x) => x.id === id)?.name ?? "-";
   const items = (p: PurchaseOrder) =>
     p.lines.map((l) => `${l.name} ×${p.status === "received" ? l.receivedQty : l.qty}`).join(", ");
   if (!waiting.length && !arrived.length && !msg) return null;

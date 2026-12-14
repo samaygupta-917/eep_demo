@@ -91,7 +91,7 @@ export function cashForecast(d: ErpData, now = new Date()) {
         due,
         kind,
         dir,
-        party: o.party || "—",
+        party: o.party || "-",
         voucherNo: o.voucherNo,
         amount: o.outstanding,
         overdue,

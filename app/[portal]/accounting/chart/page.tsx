@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -62,7 +64,7 @@ export default function ChartOfAccounts() {
     return m;
   }, [data]);
 
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
   const children = (id: string | null) =>
     data.erp.accounts.filter((a) => a.parent === id).sort((a, b) => a.number.localeCompare(b.number));

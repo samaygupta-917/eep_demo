@@ -1,5 +1,7 @@
 "use client";
 
+import { can, canModule, roleFor } from "@/lib/perms";
+
 import ExportMenu from "@/components/ExportMenu";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -19,7 +21,7 @@ import { fmtDate } from "@/lib/utils";
 const MONEY = (n: number) => {
   if (n === undefined || n === null || Number.isNaN(n)) return "";
   const v = Math.round(n * 100) / 100;
-  if (Math.abs(v) < 0.005) return "–";
+  if (Math.abs(v) < 0.005) return "-";
   const s = Math.abs(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return v < 0 ? `(${s})` : s;
 };
@@ -60,7 +62,8 @@ export default function ReportPage() {
   const res = useMemo(() => (def ? def.run(data, f) : null), [def, data, f]);
 
   if (!def) return <p className="text-sm text-slate-500">Unknown report.</p>;
-  if (!def.roles.includes(user!.role)) return <NoAccess />;
+  if (!def.roles.includes(roleFor(user!)) || !(canModule(user!, def.module) || can(user!, "reports")))
+    return <NoAccess />;
   const r = res!;
   const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
 

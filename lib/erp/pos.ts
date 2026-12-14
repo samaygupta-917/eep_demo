@@ -1,8 +1,9 @@
+import { isHeadOffice } from "@/lib/perms";
 // point of sale: everything the counter screen does, on top of the POS doctypes
 import type { ErpData, Section, User } from "../types";
 import type { Rec, Row } from "./types";
 import { DOCTYPES, gstOf, newRec, priceOf, saveRec, shiftSummary, submitRec } from "./doctypes";
-import { getRec, item, legacyQty, nextName, recs, round2 } from "./ledger";
+import { getRec, legacyQty, nextName, recs, round2 } from "./ledger";
 import { pushActivity } from "../actions";
 
 export interface CartLine {
@@ -50,7 +51,7 @@ export const profilesFor = (d: ErpData, u: User) =>
       : u.role === "store"
         ? p.storeId === u.storeId
         : p.section === "all"
-          ? u.role === "admin"
+          ? isHeadOffice(u)
           : u.sections.includes(p.section as Section),
   );
 
@@ -273,5 +274,3 @@ export function closeShift(
 }
 
 export { shiftSummary };
-
-export const itemOf = item;

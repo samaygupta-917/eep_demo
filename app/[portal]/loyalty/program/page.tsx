@@ -1,5 +1,16 @@
 "use client";
 
+import { can, canAny } from "@/lib/perms";
+import ProgramGovernance from "@/components/loyalty/ProgramGovernance";
+import {
+  goLive as goLiveCtl,
+  pauseLive,
+  programRequest,
+  programToEdit,
+  requestApproval,
+  saveDraft as saveDraftCtl,
+} from "@/lib/erp/loyaltyControl";
+
 // Loyalty programme builder: choose the type, design it next to a live preview of the customer's card,
 // check what's left to customise, then go live with SMS, WhatsApp and email messages.
 
@@ -32,12 +43,9 @@ import {
   BANNERS,
   MODE_META,
   TYPE_META,
-  activateProgram,
   defaultStages,
   newProgram,
-  pauseProgram,
   pointValueOf,
-  saveProgram,
   sectionsFor,
   stageErrors,
   type CashbackMode,
@@ -89,13 +97,17 @@ function readImage(file: File, max: number): Promise<string> {
 }
 
 export default function LoyaltyProgramPage() {
-  const { data, user, update } = useStore();
+  const { data, user, run } = useStore();
   const saved = loyaltyOf(data).settings.program;
   const firm = data.settings.firmName;
-  const [step, setStep] = useState<Step>(saved ? "build" : "choose");
-  const [p, setP] = useState<LoyaltyProgram>(() =>
-    saved ? structuredClone(saved) : newProgram("points", firm),
-  );
+  const [step, setStep] = useState<Step>(programToEdit(data) ? "build" : "choose");
+  const [p, setP] = useState<LoyaltyProgram>(() => {
+    const start = programToEdit(data);
+    return start ? structuredClone(start) : newProgram("points", firm);
+  });
+  // design = draft and send for approval; live = put live, pause, approve
+  const canLive = can(user, "loyalty.live");
+  const request = programRequest(data);
   const [panel, setPanel] = useState<Panel>("theme");
   const [stage, setStage] = useState<string | null>(null);
   const [checklist, setChecklist] = useState(false);
@@ -103,7 +115,7 @@ export default function LoyaltyProgramPage() {
   const [flash, setFlash] = useState<string | null>(null);
   const errors = useMemo(() => stageErrors(p), [p]);
   const members = loyaltyOf(data).members.length;
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!canAny(user, ["loyalty.design", "loyalty.live"])) return <NoAccess />;
 
   // any change counts the open section as customised
   const set = (patch: Partial<LoyaltyProgram>) =>
@@ -182,19 +194,26 @@ export default function LoyaltyProgramPage() {
     }
   };
 
+  const showFlash = (m: string) => {
+    setFlash(m);
+    setTimeout(() => setFlash((f) => (f === m ? null : f)), 4000);
+  };
   const goLive = () => {
-    update((d) => activateProgram(d, p, user!.name));
+    if (!canLive) {
+      // marketing: the Owner approves before customers see it
+      run((d) => requestApproval(d, user!, p));
+      setStep("build");
+      return showFlash(
+        "Sent to the Owner for approval. Bills keep earning by the current rules until it's approved.",
+      );
+    }
+    if (run((d) => goLiveCtl(d, user!, p))) return;
     setP((x) => ({ ...x, active: true }));
     setStep("live");
   };
   const saveDraft = () => {
-    update((d) => saveProgram(d, p, user!.name));
-    setFlash(
-      p.active
-        ? "Changes are live"
-        : "Draft saved. Bills keep earning by the current rules until you go live.",
-    );
-    setTimeout(() => setFlash(null), 3500);
+    run((d) => saveDraftCtl(d, user!, p));
+    showFlash("Draft saved. Bills keep earning by the current rules until it goes live.");
   };
 
   /* ---------- top bar ---------- */
@@ -237,7 +256,7 @@ export default function LoyaltyProgramPage() {
         <div className="ml-auto flex items-center gap-2">
           {step === "build" && (
             <button type="button" className="btn-ghost px-3 py-1.5" onClick={saveDraft}>
-              {p.active ? "Save changes" : "Save draft"}
+              Save draft
             </button>
           )}
           {(step === "cashback" || step === "build") && (
@@ -423,7 +442,11 @@ export default function LoyaltyProgramPage() {
                   className="btn-primary mt-6 w-full bg-teal-600 py-3 hover:bg-teal-700"
                   onClick={goLive}
                 >
-                  {saved?.active ? "Update live programme" : "Go live"}
+                  {!canLive
+                    ? "Send to Owner for approval"
+                    : saved?.active
+                      ? "Update live programme"
+                      : "Go live"}
                 </button>
                 <p className="mt-2 text-center text-xs text-slate-500">
                   Existing balances are converted so members keep the same dollar value.
@@ -438,7 +461,7 @@ export default function LoyaltyProgramPage() {
                 <div className="flex items-center gap-2 bg-[#075e54] px-4 pb-2.5 pt-6 text-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={p.theme.logo || "/logo.png"}
+                    src={p.theme.logo || "/apple-red.svg"}
                     alt=""
                     className="h-8 w-8 rounded-full bg-white object-cover"
                   />
@@ -504,6 +527,18 @@ export default function LoyaltyProgramPage() {
           <CheckCircle2 size={16} /> {flash}
         </p>
       )}
+      <ProgramGovernance
+        request={request}
+        onReview={(x) => {
+          setP(structuredClone(x));
+          showFlash("Showing the changes sent for approval");
+        }}
+        onLive={() => setStep("live")}
+        onRestore={(x) => {
+          setP({ ...structuredClone(x), active: false });
+          showFlash("Old version restored as a draft. Check it, then save or send it on.");
+        }}
+      />
       <p className="mb-4 text-sm text-teal-700">
         ✨ We&apos;ve set up{" "}
         {p.type === "points" ? "an amount spent" : p.type === "visits" ? "a visits" : "a cashback"} programme
@@ -511,14 +546,14 @@ export default function LoyaltyProgramPage() {
         <button type="button" className="font-medium underline" onClick={() => setStep("choose")}>
           Change type
         </button>
-        {saved?.active && (
+        {saved?.active && canLive && (
           <>
             {" · "}
             <button
               type="button"
               className="font-medium text-red-700 underline"
               onClick={() => {
-                update((d) => pauseProgram(d));
+                run((d) => pauseLive(d, user!));
                 setP((x) => ({ ...x, active: false }));
                 setFlash("Programme paused. Bills earn by the original Maple Points rules again.");
               }}
@@ -698,7 +733,7 @@ export default function LoyaltyProgramPage() {
                             >
                               Stage {i + 1}
                               {isCash
-                                ? ` · ${s.to ? `$${s.from}–$${s.to}` : `$${s.from}+`} · ${s.value}%`
+                                ? ` · ${s.to ? `$${s.from}-$${s.to}` : `$${s.from}+`} · ${s.value}%`
                                 : ` · ${s.from} ${unitWord} · $${s.value} off`}
                             </button>
                             <button
@@ -725,7 +760,7 @@ export default function LoyaltyProgramPage() {
                                   >
                                     <div className="flex items-center gap-2">
                                       <Money value={s.from} onChange={(v) => patchStage(s.id, { from: v })} />
-                                      <span className="text-slate-400">–</span>
+                                      <span className="text-slate-400">-</span>
                                       <Money
                                         value={s.to ?? ""}
                                         placeholder="and up"
@@ -1082,7 +1117,7 @@ function ThemePanel({ p, set }: { p: LoyaltyProgram; set: (x: Partial<LoyaltyPro
         <div className="mt-3 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={t.logo || "/logo.png"}
+            src={t.logo || "/apple-red.svg"}
             alt=""
             className="h-12 w-12 rounded-full bg-white object-cover ring-1 ring-slate-200"
           />

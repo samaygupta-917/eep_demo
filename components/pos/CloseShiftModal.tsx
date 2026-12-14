@@ -101,7 +101,7 @@ export default function CloseShiftModal({
                   }`}
                 >
                   {counted[m.mode] === undefined || counted[m.mode] === ""
-                    ? "—"
+                    ? "-"
                     : Math.abs(m.diff) < 0.01
                       ? "Matches"
                       : (m.diff > 0 ? "+" : "") + rs(m.diff)}

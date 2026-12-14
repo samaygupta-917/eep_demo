@@ -36,10 +36,6 @@ export function openFullView(state?: Record<string, unknown>, href?: string) {
   window.open(href ?? fullViewHref(), "_blank", "noopener");
 }
 
-/** true inside the small hover preview of a full report */
-export const isPreviewUrl = () =>
-  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
-
 const withPreview = (href: string) => href + (href.includes("?") ? "&" : "?") + "preview=1";
 
 // the preview renders the real page at this size, then shrinks it into the popup

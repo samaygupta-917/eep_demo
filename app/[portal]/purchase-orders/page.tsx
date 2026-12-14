@@ -1,5 +1,7 @@
 "use client";
 
+import { isHeadOffice } from "@/lib/perms";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { readFullViewState, useFullView } from "@/components/FullView";
@@ -39,9 +41,9 @@ export default function PurchaseOrders() {
   const [viewId, setViewId] = useState<string | null>(params.get("po"));
   const [flash, setFlash] = useState("");
   const [receiving, setReceiving] = useState<PurchaseOrder | null>(null);
-  if (user!.role !== "admin") return <NoAccess />;
+  if (!isHeadOffice(user)) return <NoAccess />;
 
-  const supName = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "—";
+  const supName = (id: string) => data.suppliers.find((s) => s.id === id)?.name ?? "-";
   const open = data.purchaseOrders.filter((p) => p.status === "sent" || p.status === "partial");
   const ym = isoDate(today()).slice(0, 7);
   const rows = data.purchaseOrders.filter((p) =>
@@ -418,7 +420,7 @@ function CreatePO({ onClose }: { onClose: () => void }) {
               .filter((c) => !lines.some((l) => l.refId === c.refId))
               .map((c) => (
                 <option key={c.refId} value={c.refId}>
-                  {c.name} — stock {c.stock}
+                  {c.name} - stock {c.stock}
                   {c.low ? " (LOW)" : ""}
                 </option>
               ))}
