@@ -10,8 +10,8 @@
     "theme:dark": "node scripts/gen-dark.js"
   },
   "dependencies": {
-    "@zxing/browser": "^0.2.1",
-    "@zxing/library": "^0.23.0",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
     "fflate": "^0.8.4",
     "lucide-react": "^1.75.0",
     "next": "^16.4.6",
@@ -30,5 +30,8 @@
     "prettier": "^3.10.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
