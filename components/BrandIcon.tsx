@@ -1,6 +1,6 @@
 // The app's logo: a red apple in the sidebar and the browser tab (app/icon.png), a white apple on the login page.
 
-/** the logo: a red apple (public/apple-red.svg) inside the app and in the browser tab; a white apple on the login page */
+/** the logo: an orange apple (public/icon_orange.svg) inside the app and in the browser tab; a white apple (public/icon_white.svg) on the login page */
 export function BrandLogo({
   size = 36,
   className = "",
@@ -13,7 +13,7 @@ export function BrandLogo({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={variant === "white" ? "/apple-white.svg" : "/apple-red.svg"}
+      src={variant === "white" ? "/icon_white.svg" : "/icon_orange.svg"}
       alt=""
       width={size}
       height={size}

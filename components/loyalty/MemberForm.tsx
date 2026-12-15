@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { LoyaltyMember } from "@/lib/erp/loyalty";
+import TagPicker from "./TagPicker";
 
 export type MemberInput = Pick<
   LoyaltyMember,
-  "name" | "phone" | "email" | "birthday" | "anniversary" | "notes" | "optIn"
+  "name" | "phone" | "email" | "birthday" | "anniversary" | "notes" | "optIn" | "tags" | "gender"
 > & { id?: string };
 
 export const blankMember = (phone = ""): MemberInput => ({
@@ -16,6 +17,8 @@ export const blankMember = (phone = ""): MemberInput => ({
   anniversary: "",
   notes: "",
   optIn: true,
+  tags: [],
+  gender: undefined,
 });
 
 /** client name, contact number, email, birthday and anniversary */
@@ -87,6 +90,23 @@ export default function MemberForm({
           onChange={(e) => set("anniversary", e.target.value)}
         />
       </label>
+      <label>
+        <span className="label">Gender</span>
+        <select
+          className="input"
+          value={f.gender ?? ""}
+          onChange={(e) => set("gender", (e.target.value || undefined) as MemberInput["gender"])}
+        >
+          <option value="">Not given</option>
+          <option>Female</option>
+          <option>Male</option>
+          <option>Not specified</option>
+        </select>
+      </label>
+      <div className="sm:col-span-2">
+        <span className="label">Tags</span>
+        <TagPicker value={f.tags ?? []} onChange={(t) => set("tags", t)} memberId={f.id} />
+      </div>
       <label className="sm:col-span-2">
         <span className="label">Notes</span>
         <input

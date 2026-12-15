@@ -223,6 +223,8 @@ const ROUTES: [RegExp, Perm[]][] = [
   [/^\/(pos|order)(\/|$)/, ["sell"]],
   [/^\/serving(\/|$)/, ["loyalty.use", "sell"]],
   [/^\/loyalty\/program(\/|$)/, ["loyalty.design", "loyalty.live"]],
+  // campaigns, insights, auto campaigns, feedback, referrals: marketing and the Owner (accounts can look)
+  [/^\/loyalty\/(campaigns|insights|auto|feedback|referrals)(\/|$)/, ["loyalty.design", "loyalty.live", "money"]],
   [/^\/loyalty(\/|$)/, ["loyalty.use", "loyalty.design", "money"]],
   [/^\/(credit|banking|accounts|accounting)(\/|$)/, ["accounts"]],
   [/^\/(executive|trends|cash-forecast)(\/|$)/, ["money"]],

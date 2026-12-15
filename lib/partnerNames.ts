@@ -74,3 +74,7 @@ const PATTERN_V3 = new RegExp(
 export const renameV3 = (text: string) =>
   text.replace(PATTERN_V3, (m) => RENAMES_V3[m] ?? m).replace(/[\u2013\u2014]/g, "-");
 export const NAMES_V3_KEY = "erp-names-v3";
+
+// third round: the company is no longer "Sharma Warehousing"
+export const renameV4 = (text: string) => text.replace(/Sharma Warehousing/g, "Warehousing");
+export const NAMES_V4_KEY = "erp-names-v4";

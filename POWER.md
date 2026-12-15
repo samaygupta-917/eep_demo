@@ -120,6 +120,18 @@ The four new head-office logins are under **Head-office staff logins** on the lo
 | Use points at the till | Cashier / store staff (`sell` + `loyalty.use`) | Earn and redeem by the live programme's rules. They can't change rules. |
 | See the cost | Owner, Accounts (`money` or `accounts`) | The **Loyalty cost** card: rewards given this month, used at the till, given by hand, and the dollar value customers still hold. |
 
+### Campaigns, insights, feedback and referrals
+
+| Page | Who can change it | Who can look |
+|---|---|---|
+| Customer insights (segments, customer list) | - | Owner, Marketing, Accounts |
+| Campaigns (send to WhatsApp / SMS / email) | Owner, Marketing | Accounts |
+| Auto campaigns (rules that run every day) | Owner, Marketing | Accounts |
+| Feedback (follow up on unhappy customers, settings) | Owner, Marketing | Accounts |
+| Referrals (record a referral, settings) | Owner, Marketing | Accounts |
+
+Store managers and reps keep using members and points at the till, but don't see these pages. Sending a campaign, switching an auto campaign on or off, following up on feedback and recording a referral are all written to the Activity log.
+
 ---
 
 ## 7. Activity log

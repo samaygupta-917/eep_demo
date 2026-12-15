@@ -27,6 +27,7 @@ import { seedStores } from "./erp/seedStores";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
 import { ensureDemoStaff } from "./demoStaff";
+import { ensureEngage } from "./erp/engage";
 
 // seeded random so the demo data is the same every time
 function mulberry32(a: number) {
@@ -738,7 +739,7 @@ export function buildSeed(): ErpData {
     version: 6,
     erp: { accounts: [], gl: [], sle: [], records: {}, clearance: {}, counters: {} },
     settings: {
-      firmName: "Sharma Warehousing Pvt Ltd",
+      firmName: "Warehousing Pvt Ltd",
       ownerName: "Vikram Mehta",
       currency: "$",
       expiryWarningDays: 15,
@@ -827,5 +828,6 @@ export function buildSeed(): ErpData {
   ensureDemoStoreOrders(data);
   ensureBuyHistory(data);
   ensureDemoStaff(data);
+  ensureEngage(data);
   return data;
 }

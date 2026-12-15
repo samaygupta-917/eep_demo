@@ -25,18 +25,19 @@ export function ruleLine(p: LoyaltyProgram) {
 
 function EditPill({ label, on, active }: { label: string; on?: () => void; active?: boolean }) {
   if (!on) return null;
+  // a small pencil in the corner of each part of the card, so the card can sit in a narrow column
   return (
     <button
       type="button"
-      onClick={on}
-      className={`absolute -left-[8.5rem] top-1 hidden items-center gap-2 whitespace-nowrap text-sm font-medium lg:flex ${active ? "text-teal-700" : "text-slate-600 hover:text-slate-900"}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        on();
+      }}
+      aria-label={label}
+      title={label}
+      className={`absolute right-1.5 top-1.5 z-10 grid h-6 w-6 place-items-center rounded-full shadow ring-1 transition ${active ? "bg-teal-600 text-white ring-teal-600" : "bg-white/90 text-slate-600 ring-slate-200 hover:bg-white hover:text-slate-900"}`}
     >
-      {label}
-      <span
-        className={`grid h-7 w-7 place-items-center rounded-full ring-1 ${active ? "bg-teal-600 text-white ring-teal-600" : "bg-white ring-slate-200"}`}
-      >
-        <Pencil size={13} />
-      </span>
+      <Pencil size={13} />
     </button>
   );
 }
@@ -80,7 +81,7 @@ export default function ProgramCard({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={t.logo || "/apple-red.svg"}
+              src={t.logo || "/icon_orange.svg"}
               alt=""
               className={t.logo ? "h-full w-full object-cover" : "h-12 w-12 rounded-xl"}
             />

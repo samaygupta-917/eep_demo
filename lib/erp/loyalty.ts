@@ -21,9 +21,24 @@ export interface LoyaltyMember {
   storeId?: string; // where they joined
   notes: string;
   optIn: boolean; // agreed to wishes and offers
+  /** e.g. "Meat lover", "Vegetarian": for filters and campaigns */
+  tags?: string[];
+  gender?: "Male" | "Female" | "Not specified";
+  /** came in from an old customer list rather than joining at a store */
+  imported?: boolean;
 }
 
-export type PointsKind = "earn" | "redeem" | "welcome" | "birthday" | "anniversary" | "adjust" | "reverse";
+export type PointsKind =
+  | "earn"
+  | "redeem"
+  | "welcome"
+  | "birthday"
+  | "anniversary"
+  | "adjust"
+  | "reverse"
+  | "campaign"
+  | "feedback"
+  | "referral";
 
 export interface PointsTxn {
   id: string;
@@ -73,6 +88,8 @@ export interface LoyaltyData {
   txns: PointsTxn[];
   wishes: Wish[];
   seeded?: boolean; // the starter members were added
+  /** campaigns, auto campaigns, feedback, referrals and imported past visits (lib/erp/engage.ts) */
+  engage?: import("./engage").EngageData;
 }
 
 export const POINTS_MODE = "Points";
@@ -139,7 +156,15 @@ export function memberStats(d: ErpData, id: string, now = new Date()) {
     if (b.postingDate >= yearAgo) spend12 += v;
     if (!b.isReturn) visits++;
   }
-  const last = bills.find((b) => !b.isReturn)?.postingDate as string | undefined;
+  // visits from before this system (imported history) count too
+  let last = bills.find((b) => !b.isReturn)?.postingDate as string | undefined;
+  for (const h of loyaltyOf(d).engage?.history ?? []) {
+    if (h.memberId !== id) continue;
+    spend += h.amount;
+    if (h.date >= yearAgo) spend12 += h.amount;
+    visits++;
+    if (!last || h.date > last) last = h.date;
+  }
   const txns = loyaltyOf(d).txns.filter((t) => t.memberId === id);
   const earned = txns.filter((t) => t.points > 0).reduce((s, t) => s + t.points, 0);
   const redeemed = -txns.filter((t) => t.kind === "redeem").reduce((s, t) => s + t.points, 0);
@@ -219,6 +244,8 @@ export function saveMember(
     storeId: input.storeId,
     notes: input.notes ?? "",
     optIn: input.optIn ?? true,
+    tags: input.tags ?? [],
+    gender: input.gender,
   };
   L.members.push(m);
   const bonus = L.settings.welcomeBonus;

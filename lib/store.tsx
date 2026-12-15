@@ -7,11 +7,12 @@ import { ensureLoyalty } from "./erp/loyalty";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
 import { ensureDemoStaff } from "./demoStaff";
+import { ensureEngage } from "./erp/engage";
 import { STAFF_ROLES } from "./perms";
 import { seedSchemes } from "./erp/schemes";
 import { keepDemoFresh } from "./erp/demoTopUp";
 import { performAction, pushActivity, submitInDraft } from "./actions";
-import { NAMES_V3_KEY, PARTNER_NAMES_KEY, renamePartners, renameV3 } from "./partnerNames";
+import { NAMES_V3_KEY, NAMES_V4_KEY, PARTNER_NAMES_KEY, renamePartners, renameV3, renameV4 } from "./partnerNames";
 import { TAX_NAMES_KEY, renameTaxes } from "./taxNames";
 
 const DATA_KEY = "erp-data-v8"; // v8: sales tax, debit instead of UPI (v7: dollars, Canadian stores)
@@ -81,6 +82,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(DATA_KEY, raw);
       }
       localStorage.setItem(NAMES_V3_KEY, "1");
+      // company renamed (no "Sharma"): once in saved data
+      if (raw && !localStorage.getItem(NAMES_V4_KEY)) {
+        raw = renameV4(raw);
+        localStorage.setItem(DATA_KEY, raw);
+      }
+      localStorage.setItem(NAMES_V4_KEY, "1");
       if (raw) {
         const d: ErpData = JSON.parse(raw);
         // the executive was renamed; fix data saved before that
@@ -94,6 +101,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ensureDemoStoreOrders(d);
         ensureBuyHistory(d);
         ensureDemoStaff(d);
+        ensureEngage(d);
         // the separate cashier portal was dropped: remove its demo logins from saved data
         d.users = d.users.filter((u) => (u.role as string) !== "cashier");
         setData(d);

@@ -21,6 +21,11 @@ import {
   AppWindow,
   PackagePlus,
   BarChart3,
+  Megaphone,
+  Repeat2,
+  MessageSquareHeart,
+  UserPlus,
+  Wand2,
   Bell,
   BookOpen,
   Boxes,
@@ -495,6 +500,16 @@ const ROLE_LABEL: Record<Role, string> = {
   store: "Store",
 };
 
+/** breadcrumb names for pages below a menu item */
+const DEEP_LABEL: Record<string, string> = {
+  "loyalty/program": "Programme builder",
+  "loyalty/insights": "Customer insights",
+  "loyalty/campaigns": "Campaigns",
+  "loyalty/auto": "Auto campaigns",
+  "loyalty/feedback": "Feedback",
+  "loyalty/referrals": "Referrals",
+};
+
 export default function Shell({ portal, children }: { portal: Role; children: React.ReactNode }) {
   const { data, user, logout } = useStore();
   const pathname = usePathname();
@@ -774,8 +789,6 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   },
                   { label: "Categories", href: `${base}/categories`, icon: Layers },
                   { label: "Point of Sale", href: `${base}/pos`, icon: Store },
-                  { label: "Customer being served", href: `${base}/serving`, icon: UserCheck },
-                  { label: "Loyalty", href: `${base}/loyalty`, icon: Gift, badge: wishesToday },
                   {
                     label: "Approvals",
                     href: `${base}/approvals`,
@@ -784,6 +797,19 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   },
                   { label: "Stock counts", href: `${base}/count`, icon: ClipboardCheck },
                   { label: "Scan & labels", href: `${base}/labels`, icon: ScanLine },
+                ],
+              },
+              {
+                title: "Customer loyalty",
+                items: [
+                  { label: "Members", href: `${base}/loyalty`, icon: Gift, badge: wishesToday },
+                  { label: "Customer being served", href: `${base}/serving`, icon: UserCheck },
+                  { label: "Customer insights", href: `${base}/loyalty/insights`, icon: BarChart3 },
+                  { label: "Campaigns", href: `${base}/loyalty/campaigns`, icon: Megaphone },
+                  { label: "Auto campaigns", href: `${base}/loyalty/auto`, icon: Repeat2 },
+                  { label: "Feedback", href: `${base}/loyalty/feedback`, icon: MessageSquareHeart },
+                  { label: "Referrals", href: `${base}/loyalty/referrals`, icon: UserPlus },
+                  { label: "Programme builder", href: `${base}/loyalty/program`, icon: Wand2 },
                 ],
               },
               {
@@ -1077,10 +1103,11 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   // one highlighted item: a report in both the Executive menu and an ERP module lights up the module
   const isExecItem = (n: NavItem) => Array.isArray(n.menu) && n.menu.some((g) => EXECUTIVE_LINKS.includes(g));
   const allItems = groups.flatMap((g) => g.items);
+  // the most specific link wins (Campaigns at /loyalty/campaigns, not Members at /loyalty)
+  const pick = (f: (n: NavItem) => boolean) =>
+    allItems.filter(f).sort((a, b) => b.href.length - a.href.length)[0];
   const activeItem =
-    role === "executive"
-      ? allItems.find(matches)
-      : (allItems.find((n) => !isExecItem(n) && matches(n)) ?? allItems.find(matches));
+    role === "executive" ? pick(matches) : (pick((n) => !isExecItem(n) && matches(n)) ?? pick(matches));
   const isActive = (n: NavItem) => n === activeItem;
 
   // the name that pops out beside an icon when the sidebar is folded
@@ -1399,7 +1426,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               <>
                 <ChevronRight size={14} className="shrink-0 text-slate-300" />
                 <span className="px-1.5 py-1 font-medium text-slate-900">
-                  {pathname.endsWith("/loyalty/program") ? "Programme builder" : "Details"}
+                  {DEEP_LABEL[pathname.split("/").slice(2).join("/")] ?? "Details"}
                 </span>
               </>
             )}

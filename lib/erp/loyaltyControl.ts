@@ -166,7 +166,6 @@ export function pauseLive(d: ErpData, u: User): string | void {
   logAudit(d, u, "Loyalty", "Paused loyalty programme", p.title);
 }
 
-
 /** what the programme costs: rewards given and the dollar value customers still hold */
 export function pointsCost(d: ErpData, today = new Date()) {
   const L = loyaltyOf(d);

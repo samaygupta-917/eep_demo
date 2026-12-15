@@ -22,6 +22,8 @@ import {
 import { getRec, recs } from "@/lib/erp/ledger";
 import { Card, Modal, NoAccess, StatCard, Table } from "@/components/ui";
 import MemberForm from "@/components/loyalty/MemberForm";
+import TagPicker from "@/components/loyalty/TagPicker";
+import { setMemberTags } from "@/lib/erp/engage";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 
 const KIND_LABEL: Record<string, string> = {
@@ -32,6 +34,9 @@ const KIND_LABEL: Record<string, string> = {
   anniversary: "Anniversary bonus",
   adjust: "Adjustment",
   reverse: "Return",
+  campaign: "Campaign bonus",
+  feedback: "Feedback bonus",
+  referral: "Referral bonus",
 };
 
 const yearsSince = (iso: string) => {
@@ -57,6 +62,7 @@ export default function MemberPage() {
   const s = loyaltySettings(data);
   const P = pointsLabel(data);
   const canEdit = user!.role !== "executive";
+  const canEditTags = canEdit;
   const txns = loyaltyOf(data)
     .txns.filter((t) => t.memberId === m.id)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -198,6 +204,7 @@ export default function MemberPage() {
                   "-"
                 ),
               ],
+              ["Gender", m.gender ?? "-"],
               ["Messages", m.optIn ? "Agreed to wishes and offers" : "Has not agreed"],
               ["Notes", m.notes || "-"],
             ].map(([k, v]) => (
@@ -207,6 +214,18 @@ export default function MemberPage() {
               </div>
             ))}
           </dl>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <p className="label">Tags</p>
+            {canEditTags ? (
+              <TagPicker
+                value={m.tags ?? []}
+                memberId={m.id}
+                onChange={(t) => run((d) => void setMemberTags(d, m.id, t))}
+              />
+            ) : (
+              <p className="text-sm text-slate-700">{(m.tags ?? []).join(", ") || "-"}</p>
+            )}
+          </div>
         </Card>
         <div className="lg:col-span-2">
           <Card title="Tier" subtitle="By spend in the last 12 months">
@@ -335,6 +354,8 @@ export default function MemberPage() {
             anniversary: m.anniversary,
             notes: m.notes,
             optIn: m.optIn,
+            tags: m.tags ?? [],
+            gender: m.gender,
           }}
           error={err}
           onCancel={() => setEditing(false)}

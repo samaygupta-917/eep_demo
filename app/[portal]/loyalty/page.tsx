@@ -6,7 +6,8 @@ import ExportMenu from "@/components/ExportMenu";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Cake, CheckCircle2, Gift, Heart, Plus, Sparkles, Users, Wand2 } from "lucide-react";
+import { Cake, CheckCircle2, Gift, Heart, Plus, Sparkles, Users } from "lucide-react";
+import LoyaltyNav from "@/components/loyalty/LoyaltyNav";
 import ProgramBanner from "@/components/loyalty/ProgramBanner";
 import { useStore } from "@/lib/store";
 import {
@@ -39,6 +40,9 @@ const KIND_LABEL: Record<string, string> = {
   anniversary: "Anniversary bonus",
   adjust: "Adjustment",
   reverse: "Return",
+  campaign: "Campaign bonus",
+  feedback: "Feedback bonus",
+  referral: "Referral bonus",
 };
 
 const initials = (name: string) =>
@@ -174,11 +178,6 @@ export default function LoyaltyPage() {
               }
             />
             <FullViewButton />
-            {isHeadOffice(user) && (
-              <Link href="/admin/loyalty/program" className="btn-ghost">
-                <Wand2 size={16} /> Programme builder
-              </Link>
-            )}
             {canEdit && (
               <button
                 className="btn-primary"
@@ -194,6 +193,7 @@ export default function LoyaltyPage() {
         }
       />
 
+      <LoyaltyNav />
       {isHeadOffice(user) && <ProgramBanner />}
 
       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">

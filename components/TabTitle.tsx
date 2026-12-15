@@ -1,7 +1,7 @@
 "use client";
 
 // Names the browser tab after the page on screen, e.g. "Grocery" for a full report
-// opened in a new tab, or "Cash Flow - Sharma Warehousing Pvt Ltd" for a normal page.
+// opened in a new tab, or "Cash Flow - Warehousing Pvt Ltd" for a normal page.
 // The name comes from the page's main heading, so every page is covered without extra code.
 
 import { useEffect } from "react";
