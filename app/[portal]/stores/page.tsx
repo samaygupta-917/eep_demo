@@ -54,18 +54,12 @@ export default function StoresBoard() {
     .filter((t) => t.requestedAt && t.receivedAt)
     .map((t) => (new Date(t.receivedAt).getTime() - new Date(t.requestedAt).getTime()) / 36e5);
   const avgLead = lead.length ? lead.reduce((a, b) => a + b, 0) / lead.length : 0;
-  const myWork =
-    user!.role === "rep" ? open.filter((t) => t.stage === "Approved" || t.stage === "Packed").length : 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={user!.role === "rep" ? "Store dispatch" : "Stores & dispatch"}
-        subtitle={
-          user!.role === "rep"
-            ? `Pick, pack and send stock to the stores. ${myWork} transfer${myWork === 1 ? "" : "s"} waiting on the warehouse.`
-            : "Every movement of stock from the warehouse to the 8 stores, step by step."
-        }
+        title="Stores & dispatch"
+        subtitle="Every movement of stock from the warehouse to the 8 stores, step by step."
         actions={
           isHeadOffice(user) && (
             <Link href={`${base}/stores/new`} className="btn-primary">
@@ -181,7 +175,7 @@ export default function StoresBoard() {
                   </p>
                 </div>
                 <span className="tabular-nums">{fmtMoney(r.totalValue)}</span>
-                {(isHeadOffice(user) || user!.role === "rep") && (
+                {isHeadOffice(user) && (
                   <button
                     className="btn-primary px-3 py-1.5 text-xs"
                     onClick={() => run((d) => receiveBack(d, user!, r.id))}

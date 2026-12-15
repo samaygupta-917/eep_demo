@@ -292,7 +292,7 @@ export function sendBack(
 export function receiveBack(d: ErpData, u: User, id: string, when?: Date): string | null {
   const r = recs(d, "store-return").find((x) => x.id === id || x.name === id);
   if (!r || r.stage !== "On the way back") return "Nothing to receive";
-  if (!isHeadOffice(u) && u.role !== "rep") return "The warehouse receives returns";
+  if (!isHeadOffice(u)) return "The warehouse receives returns";
   const date = dateOf(when);
   for (const row of r.rows!) {
     const base = {

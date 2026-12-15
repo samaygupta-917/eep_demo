@@ -67,7 +67,7 @@ export const PERMS = {
     hint: "Approve changes, put the programme live, pause it",
     group: "Loyalty",
   },
-  team: { label: "Team", hint: "Assign tasks, rep targets and commission", group: "Admin" },
+  team: { label: "Team", hint: "Assign tasks, sales targets and commission", group: "Admin" },
   users: {
     label: "Users & permissions",
     hint: "Create logins, change roles, permissions and limits",
@@ -134,10 +134,11 @@ export const ROLE_META: Record<
     limits: { poApprove: 0, points: 500, discountPct: 0 },
     headOffice: true,
   },
-  rep: {
-    label: "Sales rep",
-    short: "Sales rep",
-    blurb: "Client orders, their customers, targets and commission. Can't change prices or credit limits.",
+  sales: {
+    label: "Sales person",
+    short: "Sales person",
+    blurb:
+      "Serves and bills customers at the counter, adds new customers, takes client orders, follows up their customers and dues, sees prices and stock (not costs), own target and commission. Can't change prices or credit limits.",
     perms: ["sell", "loyalty.use"],
     limits: { poApprove: 0, points: 0, discountPct: 5 },
     headOffice: false,
@@ -166,7 +167,7 @@ export const STAFF_ROLES: Role[] = [
   "warehouse",
   "accounts",
   "marketing",
-  "rep",
+  "sales",
   "store",
   "executive",
 ];
@@ -224,7 +225,10 @@ const ROUTES: [RegExp, Perm[]][] = [
   [/^\/serving(\/|$)/, ["loyalty.use", "sell"]],
   [/^\/loyalty\/program(\/|$)/, ["loyalty.design", "loyalty.live"]],
   // campaigns, insights, auto campaigns, feedback, referrals: marketing and the Owner (accounts can look)
-  [/^\/loyalty\/(campaigns|insights|auto|feedback|referrals)(\/|$)/, ["loyalty.design", "loyalty.live", "money"]],
+  [
+    /^\/loyalty\/(campaigns|insights|auto|feedback|referrals)(\/|$)/,
+    ["loyalty.design", "loyalty.live", "money"],
+  ],
   [/^\/loyalty(\/|$)/, ["loyalty.use", "loyalty.design", "money"]],
   [/^\/(credit|banking|accounts|accounting)(\/|$)/, ["accounts"]],
   [/^\/(executive|trends|cash-forecast)(\/|$)/, ["money"]],

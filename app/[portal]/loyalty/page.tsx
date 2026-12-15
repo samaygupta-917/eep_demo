@@ -138,7 +138,7 @@ export default function LoyaltyPage() {
   const todays = useMemo(() => celebrations(data, 0), [data]);
   const upcoming30 = useMemo(() => celebrations(data, 30).length, [data]);
   const today = useMemo(() => celebrations(data, 0).length, [data]);
-  if (!isHeadOffice(user) && !["rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
+  if (!isHeadOffice(user) && !["sales", "store", "executive"].includes(user!.role)) return <NoAccess />;
   const canEdit = user!.role !== "executive";
   const isAdmin = isHeadOffice(user);
 

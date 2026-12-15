@@ -184,20 +184,20 @@ export default function FeedbackPage() {
             empty={!list.length}
             head={
               <tr>
-                <th>Rating</th>
-                <th>Customer</th>
-                <th>Comment</th>
-                <th>When</th>
+                <th className="th">Rating</th>
+                <th className="th">Customer</th>
+                <th className="th">Comment</th>
+                <th className="th">When</th>
               </tr>
             }
           >
             {list.map((f) => (
               <tr key={f.id}>
-                <td className="text-xl" title={RATING_LABEL[f.rating - 1]}>
+                <td className="td text-xl" title={RATING_LABEL[f.rating - 1]}>
                   {RATING_FACE[f.rating - 1]}
                 </td>
-                <td className="font-medium text-slate-800">{f.name}</td>
-                <td className="max-w-[340px] text-slate-600">
+                <td className="td font-medium text-slate-800">{f.name}</td>
+                <td className="td max-w-[340px] text-slate-600 whitespace-normal">
                   {f.comment || <span className="text-slate-400">-</span>}
                   {f.resolved && (
                     <span className="block text-xs text-emerald-700">
@@ -205,7 +205,7 @@ export default function FeedbackPage() {
                     </span>
                   )}
                 </td>
-                <td className="whitespace-nowrap text-slate-500">{fmtDateTime(f.at)}</td>
+                <td className="td whitespace-nowrap text-slate-500">{fmtDateTime(f.at)}</td>
               </tr>
             ))}
           </Table>

@@ -193,17 +193,17 @@ export default function AutoCampaignsPage() {
           empty={!recent.length}
           head={
             <tr>
-              <th>Date</th>
-              <th>Member</th>
-              <th>Rule</th>
-              <th>Sent by</th>
+              <th className="th">Date</th>
+              <th className="th">Member</th>
+              <th className="th">Rule</th>
+              <th className="th">Sent by</th>
             </tr>
           }
         >
           {recent.map((s, i) => (
             <tr key={`${s.key}-${s.memberId}-${s.at}-${i}`}>
-              <td className="whitespace-nowrap">{fmtDate(s.at)}</td>
-              <td>
+              <td className="td whitespace-nowrap">{fmtDate(s.at)}</td>
+              <td className="td">
                 <Link
                   href={`/admin/loyalty/${s.memberId}`}
                   className="font-medium text-slate-800 hover:text-teal-700"
@@ -211,11 +211,11 @@ export default function AutoCampaignsPage() {
                   {byId.get(s.memberId)?.name ?? s.memberId}
                 </Link>
               </td>
-              <td>
+              <td className="td">
                 {AUTO_META[s.key].tag}
                 {s.tag ? ` · ${s.tag}` : ""}
               </td>
-              <td className="text-slate-500">{E.auto[s.key].channels.join(", ")}</td>
+              <td className="td text-slate-500">{E.auto[s.key].channels.join(", ")}</td>
             </tr>
           ))}
         </Table>

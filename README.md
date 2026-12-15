@@ -1,6 +1,6 @@
 # Warehouse ERP
 
-ERP for our warehouse, built with Next.js. The warehouse has three parts: **Grocery**, **Bright Idea** and **Raw Material**. On top of that there's full accounting (double entry), stock, buying and selling. There are three logins: admin, rep (staff on the floor) and executive (owner / management, view only).
+ERP for our warehouse, built with Next.js. The warehouse has three parts: **Grocery**, **Bright Idea** and **Raw Material**. On top of that there's full accounting (double entry), stock, buying and selling. Logins include the Owner (admin), head-office staff, the sales person, store managers and the executive (view only). See POWER.md for every role.
 
 ## Getting started
 
@@ -14,7 +14,7 @@ Then open http://localhost:3000.
 Demo logins (the login page also has one-click buttons for these):
 
 - Admin: `admin@erp.com` / `admin123`
-- Rep: `rep@erp.com` / `rep123`
+- Sales person: `sales@erp.com` / `sales123`
 - Store managers: `store1@erp.com` … `store8@erp.com` / `store123` (one per store)
 - Executive: `exec@erp.com` / `exec123`
 
@@ -107,10 +107,10 @@ Documents follow Draft → Submitted → Cancelled. Submitting posts to the gene
 - Approvals: big stock adjustments, write-offs and exports made by reps wait here until an admin approves them. The limits are set in Settings.
 - Rep performance, daily tasks, shift handover, users and settings.
 
-**Rep side** (mostly used on phones, so there's a bottom tab bar)
+**Sales person side** (also works on phones, with a bottom tab bar)
 
-- Point of Sale, Scan, My tasks, Quick entry, Stock count, Shift handover, My performance.
-- Stock entries, delivery notes, pick lists, packing slips, material requests and purchase receipts. Reps can't see accounting.
+- Dashboard, New order (makes the invoice and the warehouse picking list), Customer being served and Point of Sale (counter billing), My orders, My customers (credit, dues, payment reminders), Products & prices, Loyalty members, My target & commission, My tasks.
+- Selling documents only: invoices, customers, quotations, delivery notes, price lists and offers. No costs, stock work, buying or accounting.
 
 **Executive side** (view only)
 

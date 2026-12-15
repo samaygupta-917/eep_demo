@@ -515,7 +515,7 @@ const SALES_INVOICE: DocType = {
       },
     },
   ],
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -618,8 +618,8 @@ const DELIVERY_NOTE: DocType = {
       }),
     },
   ],
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 function binLocation(d: ErpData, code: string) {
@@ -703,8 +703,8 @@ const QUOTATION: DocType = {
       }),
     },
   ],
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const PAYMENT_ENTRY: DocType = {
@@ -1189,8 +1189,8 @@ const STOCK_ENTRY: DocType = {
     return null;
   },
   status: (d, r) => basicStatus(r),
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const STOCK_RECO: DocType = {
@@ -1332,7 +1332,7 @@ const STOCK_RECO: DocType = {
     return null;
   },
   status: (d, r) => basicStatus(r),
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -1410,8 +1410,8 @@ const PICK_LIST: DocType = {
       }),
     },
   ],
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const PACKING_SLIP: DocType = {
@@ -1468,8 +1468,8 @@ const PACKING_SLIP: DocType = {
   },
   validate: (d, r) => (!r.deliveryNote ? "Pick the delivery note" : needRows(r)),
   status: (d, r) => basicStatus(r, "Packed"),
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const MATERIAL_REQUEST: DocType = {
@@ -1573,8 +1573,8 @@ const MATERIAL_REQUEST: DocType = {
       }),
     },
   ],
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const SUPPLIER_QUOTATION: DocType = {
@@ -1794,8 +1794,8 @@ const PURCHASE_RECEIPT: DocType = {
       },
     },
   ],
-  view: ["admin", "rep"],
-  edit: ["admin", "rep"],
+  view: ["admin", "sales"],
+  edit: ["admin", "sales"],
 };
 
 const LANDED_COST: DocType = {
@@ -2053,7 +2053,7 @@ const ITEM: DocType = {
     }
     return null;
   },
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2076,7 +2076,7 @@ const ITEM_GROUP: DocType = {
     { key: "taxRate", label: "Tax Rate %" },
   ],
   defaults: () => ({ parent: "All Item Groups", isGroup: false }),
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2118,7 +2118,7 @@ const PRICE_LIST: DocType = {
     }
     r.count = r.rows?.length ?? 0;
   },
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2149,7 +2149,7 @@ const CUSTOMER: DocType = {
     { key: "creditLimit", label: "Credit Limit", money: true },
   ],
   defaults: () => ({ customerGroup: "Retail", territory: "Local", creditLimit: 0, paymentTermsDays: 30 }),
-  view: ["admin", "rep", "executive"],
+  view: ["admin", "sales", "executive"],
   edit: ["admin"],
 };
 
@@ -2174,7 +2174,7 @@ const WAREHOUSE: DocType = {
     { key: "section", label: "Business Unit" },
     { key: "address", label: "Address" },
   ],
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2323,7 +2323,7 @@ const SERIAL_NO: DocType = {
     { key: "warehouse", label: "Warehouse" },
     { key: "warrantyExpiry", label: "Warranty Expiry", date: true },
   ],
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2347,7 +2347,7 @@ const BATCH: DocType = {
     { key: "mfgDate", label: "Arrival Date", date: true },
     { key: "expiryDate", label: "Expiry Date", date: true },
   ],
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2677,7 +2677,7 @@ const POS_INVOICE: DocType = {
     }
     return { label: "Paid", tone: "good" };
   },
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2695,7 +2695,7 @@ const POS_PROFILE: DocType = {
     f("warehouse", "Sell from warehouse", "link", { link: "warehouse", required: true }),
     f("priceList", "Price list", "link", { link: "price-list-selling" }),
     f("customer", "Default customer", "link", { link: "customer" }),
-    f("maxDiscount", "Max discount a rep can give (%)", "number"),
+    f("maxDiscount", "Most discount staff can give at this till (%)", "number"),
     f("allowCredit", "Allow credit sales (named customers)", "check"),
     f("disabled", "Disabled", "check"),
   ],
@@ -2741,7 +2741,7 @@ const POS_PROFILE: DocType = {
     if (r.payments.some((p: Row) => !p.mode || !p.account)) return "Every payment mode needs an account";
     return null;
   },
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -2878,7 +2878,7 @@ const POS_OPENING: DocType = {
       map: (d, r) => ({ openingEntry: r.name }),
     },
   ],
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -3013,7 +3013,7 @@ const POS_CLOSING: DocType = {
     return null;
   },
   status: (d, r) => basicStatus(r, "Closed"),
-  view: ["admin", "rep"],
+  view: ["admin", "sales"],
   edit: ["admin"],
 };
 
@@ -3099,7 +3099,7 @@ const STORE: DocType = {
       });
     return null;
   },
-  view: ["admin", "rep", "executive"],
+  view: ["admin", "sales", "executive"],
   edit: ["admin"],
 };
 
@@ -3234,7 +3234,7 @@ const STORE_TRANSFER: DocType = {
     };
     return { label: r.stage, tone: tone[r.stage] ?? "muted" };
   },
-  view: ["admin", "rep", "executive"],
+  view: ["admin", "sales", "executive"],
   edit: ["admin"],
 };
 
@@ -3454,7 +3454,7 @@ const SCHEME: DocType = {
       : r.validTo && r.validTo < isoDate()
         ? { label: "Ended", tone: "muted" }
         : { label: "Live", tone: "good" },
-  view: ["admin", "rep", "executive"],
+  view: ["admin", "sales", "executive"],
   edit: ["admin"],
 };
 

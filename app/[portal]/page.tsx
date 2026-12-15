@@ -65,7 +65,7 @@ import {
 export default function DashboardPage() {
   const { user } = useStore();
   if (user!.role === "store") return <StoreHome />;
-  if (user!.role === "rep") return <RepDashboard />;
+  if (user!.role === "sales") return <RepDashboard />;
   // Purchasing, Warehouse, Accounts, Marketing: their own home; the Owner keeps the full dashboard
   if (isHeadOffice(user) && !isOwner(user)) return <StaffHome />;
   return user!.role === "executive" ? <ExecutiveDashboard /> : <Dashboard />;

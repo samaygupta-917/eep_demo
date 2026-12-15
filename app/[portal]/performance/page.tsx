@@ -17,7 +17,7 @@ import { fmtMoney } from "@/lib/utils";
 export default function PerformancePage() {
   const { data, user, update } = useStore();
   const isAdmin = isHeadOffice(user);
-  const reps = data.users.filter((u) => u.role === "rep");
+  const reps = data.users.filter((u) => u.role === "sales");
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<{
     id: string;
@@ -45,8 +45,8 @@ export default function PerformancePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Rep targets"
-        subtitle="Each rep's sales, tasks, activity and flags against their targets. Use Targets on a rep's row to change them."
+        title="Sales targets"
+        subtitle="Each sales person's sales, tasks, activity and flags against their targets. Use Targets on their row to change them."
       />
 
       <Card title="Sales this month vs target">
@@ -63,7 +63,7 @@ export default function PerformancePage() {
       </Card>
 
       <InfoReport
-        note={`${stats.length} reps · sales against target, tasks and stock work`}
+        note={`${stats.length} sales people · sales against target, tasks and stock work`}
         visual={
           <RepScorecards
             selected={selected}
@@ -161,7 +161,9 @@ export default function PerformancePage() {
           <PerformanceView name={selected} />
         </div>
       )}
-      {!selected && <p className="text-center text-sm text-slate-500">Click a rep to see their detail.</p>}
+      {!selected && (
+        <p className="text-center text-sm text-slate-500">Click a sales person to see their detail.</p>
+      )}
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title="Set targets">
         {editing && (

@@ -47,7 +47,8 @@ export function seedStores(d: ErpData, rnd: () => number) {
   const day = (n: number) => isoDate(addDays(today(), -n));
 
   const admin = d.users.find((u) => u.role === "admin")!;
-  const rep = d.users.find((u) => u.name === "Ravi Kumar") ?? admin;
+  // the warehouse floor (packing, dispatch, returns) is head-office work
+  const rep = admin;
 
   /* masters: transit + one stock location, cost centre, counter and manager per store */
   recs(d, "warehouse").push({

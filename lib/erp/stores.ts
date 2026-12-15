@@ -27,8 +27,6 @@ export const stageIndex = (stage: string) =>
 export const isOpen = (t: Rec) =>
   t.docstatus === 1 && ["Requested", "Approved", "Packed", "In transit"].includes(t.stage);
 
-const sectionsOf = (t: Rec): string[] => [...new Set((t.rows ?? []).map((r: Row) => r.section as string))];
-
 /* ---------- who can do what ---------- */
 
 export function can(u: User, action: "request" | "approve" | "pack" | "dispatch" | "receive", t?: Rec) {
@@ -36,8 +34,7 @@ export function can(u: User, action: "request" | "approve" | "pack" | "dispatch"
   if (u.role === "executive") return false;
   if (action === "request" || action === "receive")
     return u.role === "store" && (!t || t.storeId === u.storeId);
-  if (action === "pack" || action === "dispatch")
-    return u.role === "rep" && (!t || sectionsOf(t).some((s) => u.sections.includes(s as never)));
+  // packing and dispatch are done by head-office warehouse staff (allowed above)
   return false;
 }
 

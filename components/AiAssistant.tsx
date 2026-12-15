@@ -194,7 +194,7 @@ const QUESTIONS: Question[] = [
       "quantities",
       "warehouse",
     ],
-    roles: ["admin", "rep", "executive"],
+    roles: ["admin", "sales", "executive"],
     answer: (d, base) => reportAnswer(d, base, "stock-balance", "Current stock across the warehouse:"),
   },
 ];
@@ -204,7 +204,7 @@ QUESTIONS.push(
     id: "expiry",
     q: "Which items expire this week?",
     keywords: ["expir*", "spoil*", "best before", "use by", "going off", "shelf life"],
-    roles: ["admin", "rep"],
+    roles: ["admin"],
     section: "grocery",
     answer: (d, base) => {
       const expired = d.grocery.filter((g) => daysUntil(g.expiryDate) < 0);

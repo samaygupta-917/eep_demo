@@ -252,7 +252,7 @@ const salesTeam: ReportDef = {
   run: (d, f): ReportResult => {
     const months = Math.max(1, days(f.from, f.to) / 30.4);
     const rows = d.users
-      .filter((u) => u.role === "rep")
+      .filter((u) => u.role === "sales")
       .map((u) => {
         const t = d.transactions.filter(
           (x) => x.type === "selling" && x.by === u.name && x.date >= f.from && x.date <= f.to,

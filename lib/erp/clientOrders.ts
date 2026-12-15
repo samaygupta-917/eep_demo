@@ -12,6 +12,9 @@ import { monthStart } from "../perf";
 /** commission paid on a rep's sales when none is set on their login */
 export const DEFAULT_COMMISSION = 0.03;
 
+/** the till's own customers (counter sales, walk-ins): not real clients a sales person looks after */
+export const isCounterCustomer = (name: string) => /^(counter sales|walk-in customer)$/i.test(name.trim());
+
 export const commissionRate = (u: User) => u.commissionRate ?? DEFAULT_COMMISSION;
 
 /** what each item has free to sell in the warehouse, and its selling price */

@@ -27,7 +27,7 @@ const ROLE_ORDER: Record<User["role"], number> = {
   warehouse: 2,
   accounts: 3,
   marketing: 4,
-  rep: 5,
+  sales: 5,
   store: 6,
   executive: 7,
 };
@@ -37,7 +37,7 @@ const ROLE_TONE: Record<User["role"], "info" | "warn" | "good" | "muted" | "dang
   warehouse: "info",
   accounts: "info",
   marketing: "info",
-  rep: "muted",
+  sales: "muted",
   store: "good",
   executive: "warn",
 };
@@ -134,7 +134,7 @@ export default function Users() {
                 name: "",
                 email: "",
                 password: "",
-                role: "rep",
+                role: "sales",
                 active: true,
                 sections: ["grocery"],
                 monthlySalesTarget: 200000,
@@ -195,7 +195,7 @@ export default function Users() {
                 )}
               </td>
               <td className="td">
-                {u.role === "rep" ? (
+                {u.role === "sales" ? (
                   <div className="text-sm leading-tight">
                     <p className="tabular-nums text-slate-900">
                       {fmtMoney(u.monthlySalesTarget)}
@@ -253,7 +253,7 @@ export default function Users() {
           setEditing(null);
           setAsked(null);
         }}
-        title={editing && data.users.some((u) => u.id === editing.id) ? "Edit user" : "Add rep"}
+        title={editing && data.users.some((u) => u.id === editing.id) ? "Edit user" : "Add user"}
       >
         {editing && asked && (
           <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
@@ -419,7 +419,7 @@ function UserForm({
             onChange={(e) => setF({ ...f, weeklyTaskTarget: Number(e.target.value) })}
           />
         </Field>
-        {f.role === "rep" && (
+        {f.role === "sales" && (
           <Field label="Commission (% of sales)">
             <input
               className="input"

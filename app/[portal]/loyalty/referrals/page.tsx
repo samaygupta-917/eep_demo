@@ -249,18 +249,18 @@ export default function ReferralsPage() {
           empty={!st.rows.length}
           head={
             <tr>
-              <th>Date</th>
-              <th>Member who referred</th>
-              <th>Friend</th>
-              <th>Status</th>
-              <th className="text-right">Friend&apos;s spend</th>
+              <th className="th">Date</th>
+              <th className="th">Member who referred</th>
+              <th className="th">Friend</th>
+              <th className="th">Status</th>
+              <th className="th text-right">Friend&apos;s spend</th>
             </tr>
           }
         >
           {st.rows.map((r) => (
             <tr key={r.id}>
-              <td className="whitespace-nowrap">{fmtDate(r.on)}</td>
-              <td>
+              <td className="td whitespace-nowrap">{fmtDate(r.on)}</td>
+              <td className="td">
                 <Link
                   href={`/admin/loyalty/${r.referrerId}`}
                   className="font-medium text-slate-800 hover:text-teal-700"
@@ -268,12 +268,12 @@ export default function ReferralsPage() {
                   {r.referrer?.name ?? "-"}
                 </Link>
               </td>
-              <td>
+              <td className="td">
                 <Link href={`/admin/loyalty/${r.friendId}`} className="text-slate-700 hover:text-teal-700">
                   {r.friend?.name ?? "-"}
                 </Link>
               </td>
-              <td>
+              <td className="td">
                 {r.rewarded ? (
                   <Badge tone="good">
                     Bought {r.firstBillOn ? fmtDate(r.firstBillOn) : ""} · +{S.referrerPoints}
@@ -282,7 +282,7 @@ export default function ReferralsPage() {
                   <Badge tone="warn">Joined, no bill yet</Badge>
                 )}
               </td>
-              <td className="text-right">{fmtMoney(r.friendSpend)}</td>
+              <td className="td text-right">{fmtMoney(r.friendSpend)}</td>
             </tr>
           ))}
         </Table>

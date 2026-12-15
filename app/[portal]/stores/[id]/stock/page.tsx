@@ -132,7 +132,7 @@ export default function StoreStockPage() {
                     <td className="td text-right tabular-nums">{fmtMoney(r.totalValue)}</td>
                     <td className="td">
                       {r.stage === "On the way back" ? (
-                        isHeadOffice(user) || user!.role === "rep" ? (
+                        isHeadOffice(user) ? (
                           <button
                             className="btn-primary px-2.5 py-1 text-xs"
                             onClick={() => {

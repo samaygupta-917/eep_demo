@@ -965,7 +965,7 @@ const accountsReceivable: ReportDef = {
   key: "accounts-receivable",
   label: "Accounts Receivable",
   module: "Accounting",
-  roles: ["admin", "executive"],
+  roles: ["admin", "sales", "executive"],
   description: "Outstanding customer invoices, with ageing by days overdue.",
   filters: ["asOf", "party", "groupBy"],
   groupByOptions: ["Invoice", "Party"],
@@ -1140,7 +1140,7 @@ const stockBalance: ReportDef = {
   key: "stock-balance",
   label: "Stock Balance",
   module: "Stock",
-  roles: ["admin", "rep", "executive"],
+  roles: ["admin", "sales", "executive"],
   description: "Opening, in, out and closing quantity and value for every item and warehouse.",
   filters: ["from", "to", "warehouse", "itemGroup"],
   run: (d, f) => {
@@ -1212,7 +1212,7 @@ const stockLedger: ReportDef = {
   key: "stock-ledger",
   label: "Stock Ledger",
   module: "Stock",
-  roles: ["admin", "rep"],
+  roles: ["admin", "sales"],
   description: "Every stock movement in date order, with the running balance.",
   filters: ["from", "to", "item", "warehouse", "voucherNo"],
   run: (d, f) => {
@@ -1274,7 +1274,7 @@ const projectedQty: ReportDef = {
   key: "stock-projected-qty",
   label: "Stock Projected Qty",
   module: "Stock",
-  roles: ["admin", "rep"],
+  roles: ["admin", "sales"],
   description:
     "What you'll have once open orders arrive and pending deliveries leave, against re-order levels.",
   filters: ["warehouse", "itemGroup"],
@@ -1349,7 +1349,7 @@ const stockAgeing: ReportDef = {
   key: "stock-ageing",
   label: "Stock Ageing",
   module: "Stock",
-  roles: ["admin", "rep", "executive"],
+  roles: ["admin", "sales", "executive"],
   description: "How long stock has been sitting, oldest first in, oldest first out.",
   filters: ["asOf", "warehouse", "itemGroup"],
   run: (d, f) => {
@@ -1688,7 +1688,7 @@ const salesRegister: ReportDef = {
   key: "sales-register",
   label: "Sales Register",
   module: "Selling",
-  roles: ["admin", "executive"],
+  roles: ["admin", "sales", "executive"],
   description: "Every sales invoice with net amount, tax, total and outstanding balance.",
   filters: ["from", "to", "party"],
   run: (d, f) => register(d, f, "sales"),

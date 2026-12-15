@@ -19,7 +19,7 @@ Every login has a **role**. The role gives a starting set of **permissions** (wh
 | **Warehouse staff** (`warehouse`) | `/admin` | Receive goods, pick, pack, dispatch, stock counts, store requests, transfers | See cost prices or stock value, raise or approve orders, accounts | - |
 | **Accounts** (`accounts`) | `/admin` | Payments, banking, journals, tax, credit control, financial statements, money dashboards; views loyalty cost (read-only) | Raise orders, receive stock, change loyalty | - |
 | **Marketing & loyalty** (`marketing`) | `/admin` | Design the loyalty programme (drafts), send it for approval, members, wishes, points by hand | Put a programme live or pause it, money dashboards, buying | Points by hand: **500** at a time |
-| **Sales rep** (`rep`) | `/rep` | Client orders (invoice + pick list), own customers, targets, commission, look up loyalty members | Change prices or credit limits, see other reps' numbers | Discount **5%** |
+| **Sales person** (`sales`) | `/sales` | Serves and bills customers at the counter (Customer being served, Point of Sale), adds new customers, takes client orders (invoice + picking list), sees own orders, customers' credit and dues, products and selling prices, loyalty members, own target and commission, own tasks; selling documents (invoices, customers, quotations, delivery notes, price lists, offers) | See cost prices or margins, change prices or credit limits, see other sales people's numbers, stock, buying or accounts | Till discount **5%** |
 | **Store manager** (`store`) | `/store` | Their own store: Point of Sale, customer being served, stock requests, store POs (go to central approval), members, points by hand | Approve their own POs, see other stores | Till discount **10%** (and never more than the till's own cap) · Points by hand: **100** at a time |
 | **Executive** (`executive`) | `/executive` | Every dashboard and report, read-only | Change anything | - |
 
@@ -34,13 +34,31 @@ Head-office roles (Owner, Purchasing, Warehouse, Accounts, Marketing) share the 
 | Warehouse staff | warehouse@erp.com | stock123 |
 | Accounts | accounts@erp.com | accounts123 |
 | Marketing & loyalty | marketing@erp.com | market123 |
-| Sales rep | rep@erp.com | rep123 |
+| Sales person | sales@erp.com | sales123 |
 | Store manager | store1@erp.com | store123 |
 | Executive | exec@erp.com | exec123 |
 
 The four new head-office logins are under **Head-office staff logins** on the login page.
 
 ---
+
+### The Sales person portal (`/sales`)
+
+| Menu | What it's for |
+|---|---|
+| Dashboard | Sales this month against target, commission, customers near their credit limit, orders being picked, product prices and customer credit at a glance |
+| New order | Pick the customer and products; places the invoice and the warehouse picking list, checks credit and stock |
+| Customer being served | At the counter: key in the phone number, add a new customer if they're not a member, enter the bill and add their points |
+| Point of Sale (billing) | Open a shift, ring up counter bills, take payment, close the shift. Discount up to 5% (or the till's own limit) |
+| My orders | Every order they took: invoice, what's unpaid, and whether the warehouse has picked it |
+| My customers | Credit left, money due and overdue, last order, own sales this month; one tap to order or send a WhatsApp payment reminder |
+| Products & prices | What's free to sell and the selling price (never the cost) |
+| Loyalty members | Look up a member and their points |
+| ERP → Selling | Invoices, customers, quotations, delivery notes, price lists and offers |
+| My target & commission | Own sales against target and commission |
+| My tasks | Tasks the Owner gave them |
+
+Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock counts, returns) is now done by head-office Warehouse staff. The counter (serving and billing) stays with the sales person.
 
 ## 3. The permissions
 
@@ -58,14 +76,14 @@ The four new head-office logins are under **Head-office staff logins** on the lo
 | | Loyalty: points by hand (`loyalty.points`) | Add or remove points, up to the person's points limit |
 | | Loyalty: design programme (`loyalty.design`) | Edit the programme in the builder and send it for approval |
 | | Loyalty: approve & go live (`loyalty.live`) | Approve changes, put the programme live, pause it |
-| Admin | Team (`team`) | Tasks, rep targets and commission |
+| Admin | Team (`team`) | Tasks, sales targets and commission |
 | | Users & permissions (`users`) | Create logins; change roles, permissions and limits |
 | | Business settings (`settings`) | Company details, tax, approval rules |
 | | Activity log (`audit`) | Read and export the activity log |
 
 **Default permissions per role**
 
-| Permission | Owner | Purchasing | Warehouse | Accounts | Marketing | Rep | Store | Executive |
+| Permission | Owner | Purchasing | Warehouse | Accounts | Marketing | Sales person | Store | Executive |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | money | ✓ | | | ✓ | | | | ✓ |
 | costs | ✓ | ✓ | | ✓ | | | | ✓ |

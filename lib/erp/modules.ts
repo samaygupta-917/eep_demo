@@ -60,12 +60,12 @@ export const MODULES: ModuleDef[] = [
       {
         title: "Sell",
         links: [
-          page("Point of Sale", "pos", ["admin", "rep"]),
+          page("Point of Sale", "pos", ["admin", "sales"]),
           doc("sales-invoice"),
           doc("customer"),
           doc("quotation"),
           doc("delivery-note"),
-          page("Loyalty & rewards", "loyalty", ["admin", "rep", "store", "executive"]),
+          page("Loyalty & rewards", "loyalty", ["admin", "sales", "store", "executive"]),
         ],
       },
       {
@@ -129,7 +129,7 @@ export const MODULES: ModuleDef[] = [
       {
         title: "Move stock",
         links: [
-          page("Stores & dispatch", "stores", ["admin", "rep"]),
+          page("Stores & dispatch", "stores", ["admin"]),
           doc("stock-entry", "Stock moves"),
           doc("pick-list", "Picking lists"),
           doc("delivery-note"),
@@ -308,6 +308,48 @@ export function executiveAllowed(path: string) {
 }
 
 /** store managers: their dashboard, the POS, and their own store's pages */
+/** documents a sales person may open (selling only; no counter, stock, buying or accounts) */
+export const SALES_DOCS = [
+  "sales-invoice",
+  "customer",
+  "quotation",
+  "delivery-note",
+  "price-list",
+  "scheme",
+  "pos-invoice",
+];
+/** reports a sales person may open */
+export const SALES_REPORTS = ["sales-register", "accounts-receivable"];
+
+/** the pages a sales person may open (path is everything after /sales) */
+export function salesAllowed(path: string) {
+  if (
+    [
+      "",
+      "/",
+      "/order",
+      "/serving",
+      "/pos",
+      "/my-orders",
+      "/customers",
+      "/products",
+      "/loyalty",
+      "/performance",
+      "/tasks",
+      "/m/selling",
+    ].includes(path)
+  )
+    return true;
+  // a member's page (not the head-office loyalty pages)
+  if (/^\/loyalty\/[\w-]+$/.test(path))
+    return !/^\/loyalty\/(insights|campaigns|auto|feedback|referrals|program)$/.test(path);
+  const doc = path.match(/^\/app\/([\w-]+)/);
+  if (doc) return SALES_DOCS.includes(doc[1]);
+  const rep = path.match(/^\/report\/([\w-]+)/);
+  if (rep) return SALES_REPORTS.includes(rep[1]);
+  return false;
+}
+
 export function storeAllowed(path: string, storeId?: string) {
   if (
     path === "" ||

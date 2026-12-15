@@ -57,7 +57,7 @@ export default function MemberPage() {
   const [adj, setAdj] = useState({ points: "", note: "" });
   const m = member(data, id);
   const st = useMemo(() => (m ? memberStats(data, m.id) : null), [data, m]);
-  if (!isHeadOffice(user) && !["rep", "store", "executive"].includes(user!.role)) return <NoAccess />;
+  if (!isHeadOffice(user) && !["sales", "store", "executive"].includes(user!.role)) return <NoAccess />;
   if (!m || !st) return <p className="text-sm text-slate-500">Member not found.</p>;
   const s = loyaltySettings(data);
   const P = pointsLabel(data);

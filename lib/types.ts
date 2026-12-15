@@ -1,6 +1,6 @@
 /** admin = the Owner. purchasing, warehouse, accounts and marketing are head-office staff (see lib/perms.ts) */
 export type Role =
-  "admin" | "purchasing" | "warehouse" | "accounts" | "marketing" | "rep" | "executive" | "store";
+  "admin" | "purchasing" | "warehouse" | "accounts" | "marketing" | "sales" | "executive" | "store";
 export type Section = "grocery" | "bright-idea" | "raw-material";
 
 export interface User {

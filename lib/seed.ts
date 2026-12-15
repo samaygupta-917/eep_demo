@@ -26,7 +26,7 @@ import { seedPOS } from "./erp/seedPos";
 import { seedStores } from "./erp/seedStores";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
-import { ensureDemoStaff } from "./demoStaff";
+import { ensureDemoStaff, ensureSalesOrders } from "./demoStaff";
 import { ensureEngage } from "./erp/engage";
 
 // seeded random so the demo data is the same every time
@@ -762,9 +762,9 @@ export function buildSeed(): ErpData {
       {
         id: "u2",
         name: "Ravi Kumar",
-        email: "rep@erp.com",
-        password: "rep123",
-        role: "rep",
+        email: "sales@erp.com",
+        password: "sales123",
+        role: "sales",
         active: true,
         sections: ["grocery", "bright-idea", "raw-material"],
         monthlySalesTarget: 250000,
@@ -774,8 +774,8 @@ export function buildSeed(): ErpData {
         id: "u3",
         name: "Anita Singh",
         email: "anita@erp.com",
-        password: "rep123",
-        role: "rep",
+        password: "sales123",
+        role: "sales",
         active: true,
         sections: ["grocery"],
         monthlySalesTarget: 200000,
@@ -785,8 +785,8 @@ export function buildSeed(): ErpData {
         id: "u4",
         name: "Mohit Verma",
         email: "mohit@erp.com",
-        password: "rep123",
-        role: "rep",
+        password: "sales123",
+        role: "sales",
         active: false,
         sections: ["raw-material"],
         monthlySalesTarget: 150000,
@@ -828,6 +828,7 @@ export function buildSeed(): ErpData {
   ensureDemoStoreOrders(data);
   ensureBuyHistory(data);
   ensureDemoStaff(data);
+  ensureSalesOrders(data);
   ensureEngage(data);
   return data;
 }

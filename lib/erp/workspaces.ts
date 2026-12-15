@@ -39,7 +39,7 @@ export const WORKSPACES: Workspace[] = [
       {
         title: "Shop counters",
         links: [
-          page("POS terminal", "pos", ["admin", "rep"]),
+          page("POS terminal", "pos", ["admin", "sales"]),
           hub("POS bills & shifts", [
             doc("pos-invoice"),
             doc("pos-opening-entry", "Shift openings"),
@@ -222,7 +222,7 @@ export const WORKSPACES: Workspace[] = [
       },
       {
         title: "People",
-        links: [page("Rep performance", "performance", A), page("Users & logins", "users", A)],
+        links: [page("Sales performance", "performance", A), page("Users & logins", "users", A)],
       },
       {
         title: "Admin",

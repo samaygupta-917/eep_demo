@@ -66,7 +66,7 @@ export default function Approvals() {
     <div className="space-y-6">
       <PageHeader
         title="Approvals"
-        subtitle="Reps' big adjustments, write-offs and exports wait here. Nothing changes in stock until you approve."
+        subtitle="Staff's big adjustments, write-offs and exports wait here. Nothing changes in stock until you approve."
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Waiting for you" value={pending.length} tone={pending.length ? "warn" : "good"} />
@@ -128,7 +128,7 @@ export default function Approvals() {
                     <input
                       className="input"
                       autoFocus
-                      placeholder="Reason for rejecting (the rep will see this)"
+                      placeholder="Reason for rejecting (they will see this)"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                     />

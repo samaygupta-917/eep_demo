@@ -262,10 +262,11 @@ export default function InsightsPage() {
           </div>
         )}
         <Table
+          basic={false}
           empty={!shown.length}
           head={
             <tr>
-              <th className="w-8">
+              <th className="th w-8">
                 <input
                   type="checkbox"
                   aria-label="Pick all"
@@ -275,21 +276,21 @@ export default function InsightsPage() {
                   }
                 />
               </th>
-              <th>Member</th>
-              <th>Segment</th>
-              <th>Tags</th>
-              <th className="text-right">Visits</th>
-              <th className="text-right">Spend</th>
-              <th className="text-right">Avg bill</th>
-              <th>Last visit</th>
-              <th>Habits</th>
-              <th className="text-right">{P}</th>
+              <th className="th">Member</th>
+              <th className="th">Segment</th>
+              <th className="th">Tags</th>
+              <th className="th text-right">Visits</th>
+              <th className="th text-right">Spend</th>
+              <th className="th text-right">Avg bill</th>
+              <th className="th">Last visit</th>
+              <th className="th">Habits</th>
+              <th className="th text-right">{P}</th>
             </tr>
           }
         >
           {shown.map((r) => (
             <tr key={r.m.id}>
-              <td>
+              <td className="td">
                 <input
                   type="checkbox"
                   aria-label={`Pick ${r.m.name}`}
@@ -302,7 +303,7 @@ export default function InsightsPage() {
                   }}
                 />
               </td>
-              <td>
+              <td className="td">
                 <Link
                   href={`/admin/loyalty/${r.m.id}`}
                   className="font-medium text-slate-800 hover:text-teal-700"
@@ -314,14 +315,14 @@ export default function InsightsPage() {
                   {!r.m.optIn && " · no messages"}
                 </span>
               </td>
-              <td>
+              <td className="td">
                 <span
                   className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${SEGMENTS[r.segment].tone}`}
                 >
                   {SEGMENTS[r.segment].label}
                 </span>
               </td>
-              <td>
+              <td className="td">
                 <span className="flex max-w-[220px] flex-wrap gap-1">
                   {r.tags.length ? (
                     r.tags.map((t) => (
@@ -338,22 +339,22 @@ export default function InsightsPage() {
                 </span>
               </td>
 
-              <td className="text-right">{r.visits}</td>
-              <td className="text-right">{fmtMoney(r.spend)}</td>
-              <td className="text-right">
+              <td className="td text-right">{r.visits}</td>
+              <td className="td text-right">{fmtMoney(r.spend)}</td>
+              <td className="td text-right">
                 {fmtMoney(r.avgBill)}
                 <span className="block text-xs text-slate-500">{r.spendLevel}</span>
               </td>
-              <td className="whitespace-nowrap">
+              <td className="td whitespace-nowrap">
                 {r.lastVisit ? fmtDate(r.lastVisit) : "-"}
                 {r.daysSince !== null && (
                   <span className="block text-xs text-slate-500">{r.daysSince} days ago</span>
                 )}
               </td>
-              <td className="text-xs text-slate-600">
+              <td className="td text-xs text-slate-600">
                 {r.dayPref !== "-" ? `${r.dayPref}s · ${r.timePref}` : "-"}
               </td>
-              <td className="text-right">{r.points.toLocaleString("en-CA")}</td>
+              <td className="td text-right">{r.points.toLocaleString("en-CA")}</td>
             </tr>
           ))}
         </Table>

@@ -44,7 +44,7 @@ import {
   Menu,
   MessageSquareText,
   MoreHorizontal,
-  PenLine,
+  Users,
   Receipt,
   ScanLine,
   ShieldCheck,
@@ -73,7 +73,14 @@ import {
 import { salesDrop } from "@/lib/erp/trends";
 import { poOverdue } from "@/lib/perf";
 import { todoFor } from "@/lib/erp/todo";
-import { EXECUTIVE_LINKS, MODULES, MORE_LINKS, visibleGroups, type ModGroup } from "@/lib/erp/modules";
+import {
+  EXECUTIVE_LINKS,
+  MODULES,
+  MORE_LINKS,
+  salesAllowed,
+  visibleGroups,
+  type ModGroup,
+} from "@/lib/erp/modules";
 import { useStore } from "@/lib/store";
 import { modalOpen } from "@/components/ui";
 import { FullViewContext, isFullUrl } from "@/components/FullView";
@@ -495,7 +502,7 @@ const ROLE_LABEL: Record<Role, string> = {
   warehouse: "Warehouse",
   accounts: "Accounts",
   marketing: "Marketing",
-  rep: "Rep",
+  sales: "Sales person",
   executive: "Executive",
   store: "Store",
 };
@@ -627,13 +634,14 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   const role = roleFor(user);
   const sections = user.sections;
   const isAdmin = isHeadOffice({ role });
-  const isRep = role === "rep";
+  const isSales = role === "sales";
   const base = `/${portal}`;
 
   const pendingApprovals = data.approvals.filter((a) => a.status === "pending").length;
   const unreadNotes = data.handover.filter(
     (n) => n.author !== user.name && !n.acknowledgedBy.includes(user.name),
   ).length;
+  const myOverdue = isSales ? creditRows(data).filter((c) => c.overdue > 0).length : 0;
   const myOpenTasks = data.tasks.filter(
     (t) => !t.done && t.createdBy !== "System" && (t.assignedTo === user.name || t.assignedTo === null),
   ).length;
@@ -644,17 +652,20 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
     buying: ShoppingCart,
     selling: Receipt,
   };
-  const moduleItems: NavItem[] = MODULES.map((m) => ({
-    label: m.label,
-    href: `${base}/m/${m.key}`,
-    icon: MOD_ICON[m.key],
-    menu: visibleGroups(m, role)
-      .map((g) => ({
-        ...g,
-        links: g.links.filter((l) => !isHeadOffice(user) || routeAllowed(user, `/${l.href}`)),
-      }))
-      .filter((g) => g.links.length),
-  }))
+  const moduleItems: NavItem[] = (isSales ? MODULES.filter((m) => m.key === "selling") : MODULES)
+    .map((m) => ({
+      label: m.label,
+      href: `${base}/m/${m.key}`,
+      icon: MOD_ICON[m.key],
+      menu: visibleGroups(m, role)
+        .map((g) => ({
+          ...g,
+          links: g.links.filter((l) =>
+            isSales ? salesAllowed(`/${l.href}`) : !isHeadOffice(user) || routeAllowed(user, `/${l.href}`),
+          ),
+        }))
+        .filter((g) => g.links.length),
+    }))
     .filter(
       (x) =>
         !isHeadOffice(user) ||
@@ -813,11 +824,11 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                 ],
               },
               {
-                title: "Users & reps",
+                title: "Users & team",
                 items: [
                   { label: "Users & logins", href: `${base}/users`, icon: UserCog },
                   { label: "Activity log", href: `${base}/activity`, icon: History },
-                  { label: "Rep targets", href: `${base}/performance`, icon: Target },
+                  { label: "Sales targets", href: `${base}/performance`, icon: Target },
                 ],
               },
               {
@@ -837,34 +848,31 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               {
                 items: [
                   { label: "Dashboard", href: base, icon: LayoutDashboard },
-                  { label: "New client order", href: `${base}/order`, icon: ShoppingBag },
-                  { label: "My tasks", href: `${base}/tasks`, icon: CheckSquare, badge: myOpenTasks },
+                  { label: "New order", href: `${base}/order`, icon: ShoppingBag },
                 ],
               },
               {
-                title: "On the floor",
+                title: "At the counter",
                 items: [
-                  { label: "Store dispatch", href: `${base}/stores`, icon: Truck },
-                  { label: "Point of Sale", href: `${base}/pos`, icon: Store },
-                  { label: "Loyalty", href: `${base}/loyalty`, icon: Gift, badge: wishesToday },
-                  { label: "Scan", href: `${base}/scan`, icon: ScanLine },
-                  { label: "Quick entry", href: `${base}/quick`, icon: PenLine },
-                  { label: "Stock count", href: `${base}/count`, icon: ClipboardCheck },
-                  { label: "Warehouse", href: `${base}/warehouse`, icon: Warehouse, menu: "warehouse" },
+                  { label: "Customer being served", href: `${base}/serving`, icon: UserCheck },
+                  { label: "Point of Sale (billing)", href: `${base}/pos`, icon: Store },
+                ],
+              },
+              {
+                title: "My sales",
+                items: [
+                  { label: "My orders", href: `${base}/my-orders`, icon: ClipboardCheck },
+                  { label: "My customers", href: `${base}/customers`, icon: Users, badge: myOverdue },
+                  { label: "Products & prices", href: `${base}/products`, icon: Boxes },
+                  { label: "Loyalty members", href: `${base}/loyalty`, icon: Gift, badge: wishesToday },
                 ],
               },
               { title: "ERP", items: moduleItems },
               {
-                title: "Me & team",
+                title: "Me",
                 items: [
-                  {
-                    label: "Shift handover",
-                    href: `${base}/handover`,
-                    icon: MessageSquareText,
-                    badge: unreadNotes,
-                  },
-                  { label: "My performance", href: `${base}/performance`, icon: Gauge },
-                  { label: "Reports", href: `${base}/reports`, icon: FileText },
+                  { label: "My target & commission", href: `${base}/performance`, icon: Gauge },
+                  { label: "My tasks", href: `${base}/tasks`, icon: CheckSquare, badge: myOpenTasks },
                 ],
               },
             ];
@@ -1066,7 +1074,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   const hubHere = hubs.find((h) => h.tabs.some((t) => t.href === pathname));
 
   // bottom tabs on mobile (reps and store managers)
-  const hasBottom = isRep || role === "store";
+  const hasBottom = isSales || role === "store";
   const bottom: NavItem[] =
     role === "store"
       ? [
@@ -1077,11 +1085,11 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
           { label: "Stock", href: `${base}/stores/${myStore?.id ?? ""}/stock`, icon: Boxes },
         ]
       : [
-          { label: "Tasks", href: `${base}/tasks`, icon: CheckSquare, badge: myOpenTasks },
-          { label: "POS", href: `${base}/pos`, icon: Store },
-          { label: "Scan", href: `${base}/scan`, icon: ScanLine },
-          { label: "Entry", href: `${base}/quick`, icon: PenLine },
-          { label: "Count", href: `${base}/count`, icon: ClipboardCheck },
+          { label: "Home", href: base, icon: LayoutDashboard },
+          { label: "Serve", href: `${base}/serving`, icon: UserCheck },
+          { label: "Bill", href: `${base}/pos`, icon: Store },
+          { label: "Order", href: `${base}/order`, icon: ShoppingBag },
+          { label: "Customers", href: `${base}/customers`, icon: Users, badge: myOverdue },
         ];
 
   const open = (label: string) => {

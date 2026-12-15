@@ -89,7 +89,7 @@ export default function SettingsPage() {
           ))}
         </div>
       </Card>
-      <Card title="Approval rules for reps">
+      <Card title="Approval rules for staff">
         <div className="space-y-4">
           <label className="block max-w-xs">
             <span className="label">Adjustments of this many units or more need approval</span>

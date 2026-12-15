@@ -95,7 +95,7 @@ export default function CampaignsPage() {
         </p>
       </div>
       <p className="line-clamp-3 flex-1 px-4 py-3 text-xs text-slate-600">
-        {renderMessage(data, t.message, { offer: t.offer, code: "CODE" })}
+        {renderMessage(data, t.message, { offer: t.offer, code: "SAVE10" })}
       </p>
       {editable && (
         <button
@@ -215,15 +215,17 @@ export default function CampaignsPage() {
         subtitle={`"Came back" counts members who shopped within 14 days of the message`}
       >
         <Table
+          basic={false}
+          preview={false}
           empty={!campaigns.length}
           head={
             <tr>
-              <th>Campaign</th>
-              <th>Sent to</th>
-              <th>Status</th>
-              <th className="text-right">Came back</th>
-              <th className="text-right">Their spend</th>
-              <th />
+              <th className="th">Campaign</th>
+              <th className="th">Sent to</th>
+              <th className="th">Status</th>
+              <th className="th text-right">Came back</th>
+              <th className="th text-right">Their spend</th>
+              <th className="th" />
             </tr>
           }
         >
@@ -232,7 +234,7 @@ export default function CampaignsPage() {
             const occ = OCCASIONS.find((o) => o.key === c.occasion);
             return (
               <tr key={c.id}>
-                <td>
+                <td className="td">
                   <span className="font-medium text-slate-800">
                     {occ && <span aria-hidden>{occ.emoji} </span>}
                     {c.title}
@@ -242,7 +244,7 @@ export default function CampaignsPage() {
                     {c.code ? ` · code ${c.code}` : ""} · {c.channels.join(", ")}
                   </span>
                 </td>
-                <td className="text-sm">
+                <td className="td text-sm">
                   {c.recipients
                     ? `${c.recipients.length} members`
                     : c.audience.ids?.length
@@ -251,7 +253,7 @@ export default function CampaignsPage() {
                         ? "All members"
                         : SEGMENTS[c.audience.segment].label}
                 </td>
-                <td className="whitespace-nowrap">
+                <td className="td whitespace-nowrap">
                   {c.status === "sent" ? (
                     <Badge tone="good">Sent {fmtDate(c.sentAt!.slice(0, 10))}</Badge>
                   ) : c.status === "scheduled" ? (
@@ -260,7 +262,7 @@ export default function CampaignsPage() {
                     <Badge tone="muted">Draft</Badge>
                   )}
                 </td>
-                <td className="text-right">
+                <td className="td text-right">
                   {r ? (
                     <>
                       {r.back} <span className="text-slate-500">({r.rate}%)</span>
@@ -270,49 +272,51 @@ export default function CampaignsPage() {
                     "-"
                   )}
                 </td>
-                <td className="text-right">{r ? fmtMoney(r.revenue) : "-"}</td>
-                <td className="whitespace-nowrap text-right">
-                  {editable && c.status !== "sent" && (
-                    <>
+                <td className="td text-right">{r ? fmtMoney(r.revenue) : "-"}</td>
+                <td className="td">
+                  <div className="flex justify-end gap-1">
+                    {editable && c.status !== "sent" && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-ghost px-2 py-1"
+                          onClick={() => setEditing(c)}
+                          aria-label="Edit"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost px-2 py-1 text-rose-700"
+                          aria-label="Delete"
+                          onClick={() => setErr(run((d) => deleteCampaign(d, user!, c.id)))}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </>
+                    )}
+                    {editable && c.status === "sent" && (
                       <button
                         type="button"
-                        className="btn-ghost px-2 py-1"
-                        onClick={() => setEditing(c)}
-                        aria-label="Edit"
+                        className="btn-ghost px-2 py-1 text-xs"
+                        onClick={() =>
+                          setEditing(
+                            newCampaign(user!, {
+                              ...c,
+                              id: Math.random().toString(36).slice(2, 10),
+                              status: "draft",
+                              sentAt: undefined,
+                              recipients: undefined,
+                              code: undefined,
+                              title: `${c.title} (again)`,
+                            }),
+                          )
+                        }
                       >
-                        <Pencil size={14} />
+                        Send again
                       </button>
-                      <button
-                        type="button"
-                        className="btn-ghost px-2 py-1 text-rose-700"
-                        aria-label="Delete"
-                        onClick={() => setErr(run((d) => deleteCampaign(d, user!, c.id)))}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </>
-                  )}
-                  {editable && c.status === "sent" && (
-                    <button
-                      type="button"
-                      className="btn-ghost px-2 py-1 text-xs"
-                      onClick={() =>
-                        setEditing(
-                          newCampaign(user!, {
-                            ...c,
-                            id: Math.random().toString(36).slice(2, 10),
-                            status: "draft",
-                            sentAt: undefined,
-                            recipients: undefined,
-                            code: undefined,
-                            title: `${c.title} (again)`,
-                          }),
-                        )
-                      }
-                    >
-                      Send again
-                    </button>
-                  )}
+                    )}
+                  </div>
                 </td>
               </tr>
             );

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CheckSquare, ClipboardList, Coins, CreditCard, Search, ShoppingBag, Target } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { availability, creditLeft, repCommission } from "@/lib/erp/clientOrders";
+import { availability, creditLeft, isCounterCustomer, repCommission } from "@/lib/erp/clientOrders";
 import { recs } from "@/lib/erp/ledger";
 import { repStats } from "@/lib/perf";
 import { fmtMoney } from "@/lib/utils";
@@ -25,9 +25,9 @@ export default function RepDashboard() {
   const stock = useMemo(() => availability(data), [data]);
   const credit = useMemo(
     () =>
-      creditLeft(data).sort(
-        (a, b) => (a.left ?? Number.POSITIVE_INFINITY) - (b.left ?? Number.POSITIVE_INFINITY),
-      ),
+      creditLeft(data)
+        .filter((c) => !isCounterCustomer(c.name))
+        .sort((a, b) => (a.left ?? Number.POSITIVE_INFINITY) - (b.left ?? Number.POSITIVE_INFINITY)),
     [data],
   );
   const toPick = recs(data, "pick-list").filter(

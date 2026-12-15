@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { executiveAllowed, storeAllowed } from "@/lib/erp/modules";
+import { executiveAllowed, salesAllowed, storeAllowed } from "@/lib/erp/modules";
 import { NoAccess } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { isHeadOffice, portalOf, routeAllowed, routeNeeds } from "@/lib/perms";
@@ -65,6 +65,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const blocked =
     (user.role === "executive" && !executiveAllowed(rest)) ||
     (user.role === "store" && !storeAllowed(rest, user.storeId)) ||
+    (user.role === "sales" && !salesAllowed(rest)) ||
     // head-office staff only reach the pages their permissions open
     (isHeadOffice(user) && !routeAllowed(user, rest));
   // head-office staff can ask the Owner for the missing permission right here

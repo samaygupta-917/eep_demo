@@ -106,7 +106,8 @@ export default function ServingPage() {
       .map((t) => ({ name: byId.get(t.memberId) ?? "", points: t.points, bill: t.billNo }));
   }, [data, user]);
 
-  if (!isHeadOffice(user)) return <NoAccess />;
+  // head office and the sales person (who also works the counter)
+  if (!isHeadOffice(user) && user?.role !== "sales") return <NoAccess />;
 
   const E = engageOf(data);
   const set = <K extends keyof typeof BLANK>(k: K, v: (typeof BLANK)[K]) => setF((x) => ({ ...x, [k]: v }));

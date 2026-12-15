@@ -10,4 +10,4 @@ a 10-minute demo script, honest answers to common questions, and how to close.
   its sample data.
 
 Demo logins used in the script: `admin@erp.com` / `admin123`, `exec@erp.com` / `exec123`,
-`rep@erp.com` / `rep123`.
+`sales@erp.com` / `sales123` (the sales person, called "rep" in the guide's screenshots).

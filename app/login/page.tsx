@@ -26,12 +26,12 @@ export default function LoginPage() {
     else router.replace(`/${portalOf(u)}`);
   };
 
-  const quick = (role: "admin" | "rep" | "executive" | "store") => {
+  const quick = (role: "admin" | "sales" | "executive" | "store") => {
     const u =
       role === "admin"
         ? login("admin@erp.com", "admin123")
-        : role === "rep"
-          ? login("rep@erp.com", "rep123")
+        : role === "sales"
+          ? login("sales@erp.com", "sales123")
           : role === "store"
             ? login("store1@erp.com", "store123")
             : login("exec@erp.com", "exec123");
@@ -143,13 +143,13 @@ export default function LoginPage() {
                 </span>
               </button>
               <button
-                onClick={() => quick("rep")}
+                onClick={() => quick("sales")}
                 className="btn-ghost flex-col items-start justify-start gap-1 px-3 py-3"
               >
                 <UserRound size={16} />
                 <span className="text-left">
-                  <span className="block">Rep</span>
-                  <span className="block text-xs font-normal text-slate-500">rep@erp.com</span>
+                  <span className="block">Sales person</span>
+                  <span className="block text-xs font-normal text-slate-500">sales@erp.com</span>
                 </span>
               </button>
               <button

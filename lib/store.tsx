@@ -6,13 +6,20 @@ import { buildSeed } from "./seed";
 import { ensureLoyalty } from "./erp/loyalty";
 import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
-import { ensureDemoStaff } from "./demoStaff";
+import { ensureDemoStaff, ensureSalesOrders, migrateRepToSales } from "./demoStaff";
 import { ensureEngage } from "./erp/engage";
 import { STAFF_ROLES } from "./perms";
 import { seedSchemes } from "./erp/schemes";
 import { keepDemoFresh } from "./erp/demoTopUp";
 import { performAction, pushActivity, submitInDraft } from "./actions";
-import { NAMES_V3_KEY, NAMES_V4_KEY, PARTNER_NAMES_KEY, renamePartners, renameV3, renameV4 } from "./partnerNames";
+import {
+  NAMES_V3_KEY,
+  NAMES_V4_KEY,
+  PARTNER_NAMES_KEY,
+  renamePartners,
+  renameV3,
+  renameV4,
+} from "./partnerNames";
 import { TAX_NAMES_KEY, renameTaxes } from "./taxNames";
 
 const DATA_KEY = "erp-data-v8"; // v8: sales tax, debit instead of UPI (v7: dollars, Canadian stores)
@@ -100,7 +107,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ensureLoyalty(d);
         ensureDemoStoreOrders(d);
         ensureBuyHistory(d);
+        migrateRepToSales(d);
         ensureDemoStaff(d);
+        ensureSalesOrders(d);
         ensureEngage(d);
         // the separate cashier portal was dropped: remove its demo logins from saved data
         d.users = d.users.filter((u) => (u.role as string) !== "cashier");

@@ -39,7 +39,7 @@ export interface TodoItem {
 export const TODO_GROUPS: { kind: TodoKind; title: string; hint: string; bulk?: string; action: string }[] = [
   {
     kind: "approval",
-    title: "Approvals from reps",
+    title: "Approvals from staff",
     hint: "Adjustments, write-offs and exports",
     bulk: "Approve selected",
     action: "Approve",

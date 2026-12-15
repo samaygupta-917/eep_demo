@@ -117,7 +117,7 @@ export default function TasksPage() {
           <select className="input ml-auto w-auto" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="all">Everyone</option>
             {data.users
-              .filter((u) => u.role === "rep")
+              .filter((u) => u.role === "sales" || u.role === "warehouse")
               .map((u) => (
                 <option key={u.id}>{u.name}</option>
               ))}
@@ -127,7 +127,7 @@ export default function TasksPage() {
 
       <Card
         title="Assigned tasks"
-        subtitle={isAdmin ? "Tasks you've given to reps" : "From your admin, or added by you"}
+        subtitle={isAdmin ? "Tasks you've given to your team" : "From your admin, or added by you"}
       >
         {manual.length === 0 ? (
           <p className="text-sm text-slate-500">No open tasks.</p>
@@ -384,7 +384,7 @@ function AddTask({ onClose }: { onClose: () => void }) {
             >
               <option value="">Anyone</option>
               {data.users
-                .filter((u) => u.role === "rep" && u.active)
+                .filter((u) => (u.role === "sales" || u.role === "warehouse") && u.active)
                 .map((u) => (
                   <option key={u.id}>{u.name}</option>
                 ))}

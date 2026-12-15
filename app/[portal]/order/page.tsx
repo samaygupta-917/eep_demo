@@ -7,7 +7,7 @@ import { isHeadOffice } from "@/lib/perms";
 // and counts the sale towards the rep's target and commission.
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ClipboardList,
@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { availability, creditLeft, placeClientOrder } from "@/lib/erp/clientOrders";
+import { availability, creditLeft, isCounterCustomer, placeClientOrder } from "@/lib/erp/clientOrders";
 import { docHref } from "@/lib/erp/doctypes";
 import { recs } from "@/lib/erp/ledger";
 import { fmtMoney } from "@/lib/utils";
@@ -41,6 +41,11 @@ const TAX = 0.05;
 export default function ClientOrderPage() {
   const { data, user, run } = useStore();
   const [customer, setCustomer] = useState("");
+  // opened from My customers with ?customer=<name>
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("customer");
+    if (c) setCustomer(c);
+  }, []);
   const [q, setQ] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState("");
@@ -52,10 +57,11 @@ export default function ClientOrderPage() {
     () =>
       recs(data, "customer")
         .map((c) => c.name as string)
+        .filter((n) => !isCounterCustomer(n))
         .sort(),
     [data],
   );
-  if (user!.role !== "rep" && !isHeadOffice(user)) return <NoAccess />;
+  if (user!.role !== "sales" && !isHeadOffice(user)) return <NoAccess />;
 
   const byCode = new Map(stock.map((s) => [s.code, s]));
   const term = q.trim().toLowerCase();

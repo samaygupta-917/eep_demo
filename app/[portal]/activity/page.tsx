@@ -103,28 +103,28 @@ export default function ActivityPage() {
         basic={false}
         head={
           <tr>
-            <th>When</th>
-            <th>Who</th>
-            <th>Area</th>
-            <th>What</th>
-            <th>Detail</th>
+            <th className="th">When</th>
+            <th className="th">Who</th>
+            <th className="th">Area</th>
+            <th className="th">What</th>
+            <th className="th">Detail</th>
           </tr>
         }
       >
         {rows.slice(0, 500).map((a) => (
           <tr key={a.id}>
-            <td className="whitespace-nowrap text-slate-500">{fmtDateTime(a.at)}</td>
-            <td>
+            <td className="td whitespace-nowrap text-slate-500">{fmtDateTime(a.at)}</td>
+            <td className="td">
               <span className="font-medium text-slate-800">{a.user}</span>
               <span className="block text-xs text-slate-500">{a.role}</span>
             </td>
-            <td>
+            <td className="td">
               <Badge tone={TONE[a.area]}>{a.area}</Badge>
             </td>
-            <td>
+            <td className="td">
               {a.action} <span className="font-medium text-slate-800">{a.target}</span>
             </td>
-            <td className="max-w-[360px] text-slate-600">{a.detail}</td>
+            <td className="td max-w-[360px] text-slate-600 whitespace-normal">{a.detail}</td>
           </tr>
         ))}
       </Table>

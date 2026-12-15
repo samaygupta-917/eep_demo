@@ -643,9 +643,7 @@ export default function Terminal({
 
       {/* phone: cart bar + sheet */}
       <button
-        className={`no-print fixed inset-x-3 z-30 flex items-center justify-between rounded-xl px-4 py-3 text-white shadow-lg md:hidden ${
-          user!.role === "rep" ? "bottom-[76px]" : "bottom-3"
-        } ${cart.isReturn ? "bg-red-600" : "bg-ink-900"}`}
+        className={`no-print fixed inset-x-3 z-30 flex items-center justify-between rounded-xl px-4 py-3 text-white shadow-lg md:hidden ${user!.role === "sales" ? "bottom-[76px]" : "bottom-3"} ${cart.isReturn ? "bg-red-600" : "bg-ink-900"}`}
         onClick={() => setSheet(true)}
       >
         <span className="flex items-center gap-2 text-sm font-medium">
