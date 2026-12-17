@@ -1,9 +1,21 @@
 "use client";
 
-// One screen to write a campaign: message and offer on the left, who gets it and how, and a live preview.
+// One screen to make a campaign: the poster and offer on the left, who gets it and how, and a live preview.
 
-import { useMemo, useState } from "react";
-import { Clock, Mail, MessageCircle, MessageSquare, Send, Smartphone } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
+  Clock,
+  ImagePlus,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Send,
+  Shuffle,
+  Smartphone,
+} from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
   CHANNELS,
@@ -12,7 +24,6 @@ import {
   audienceIds,
   companyName,
   customerRows,
-  offerText,
   reach,
   renderMessage,
   saveCampaign,
@@ -22,7 +33,16 @@ import {
   type Channel,
   type OfferKind,
 } from "@/lib/erp/engage";
+import {
+  PICTURES,
+  inkFor,
+  newPoster,
+  posterText,
+  randomPicture,
+  type Poster as PosterData,
+} from "@/lib/erp/posters";
 import { Modal } from "@/components/ui";
+import Poster from "./Poster";
 
 const CH_ICON: Record<Channel, typeof Mail> = { WhatsApp: MessageCircle, SMS: MessageSquare, Email: Mail };
 /** an ISO time as the value a datetime-local box shows (local time) */
@@ -31,6 +51,28 @@ const toLocalInput = (iso: string) => {
   return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const PLACEHOLDERS = ["{name}", "{offer}", "{code}", "{company}", "{points}", "{balance}"];
+
+/** an uploaded picture, made smaller so it stays light */
+function readPicture(file: File): Promise<string> {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = () => rej(new Error("Could not read the file"));
+    r.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => rej(new Error("That file isn't a picture"));
+      img.onload = () => {
+        const k = Math.min(1, 1080 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = String(r.result);
+    };
+    r.readAsDataURL(file);
+  });
+}
 
 export default function CampaignBuilder({
   value,
@@ -42,7 +84,12 @@ export default function CampaignBuilder({
   onDone: (msg: string) => void;
 }) {
   const { data, user, run } = useStore();
-  const [c, setC] = useState<Campaign>(() => structuredClone(value));
+  const [c, setC] = useState<Campaign>(() => {
+    const x = structuredClone(value);
+    x.poster ??= newPoster(x);
+    return x;
+  });
+  const upload = useRef<HTMLInputElement>(null);
   const [when, setWhen] = useState<"now" | "later">(value.sendAt ? "later" : "now");
   const [view, setView] = useState<Channel>(value.channels[0] ?? "WhatsApp");
   const [err, setErr] = useState<string | null>(null);
@@ -51,11 +98,20 @@ export default function CampaignBuilder({
   const r = useMemo(() => reach(data, ids), [data, ids]);
   const sample = rows.find((x) => x.m.id === ids[0])?.m;
   const set = (p: Partial<Campaign>) => setC((x) => ({ ...x, ...p }));
-  const preview = renderMessage(data, c.message || "Your message will show here.", {
-    m: sample,
-    offer: c.offer,
-    code: c.code || (c.offer.kind !== "none" && c.offer.kind !== "points" ? "XMAS24" : undefined),
-  });
+  const poster = c.poster!;
+  const setPoster = (p: Partial<PosterData>) => setC((x) => ({ ...x, poster: { ...x.poster!, ...p } }));
+  const fill = (text: string) =>
+    renderMessage(data, text, {
+      m: sample,
+      offer: c.offer,
+      code: c.code || (c.offer.kind !== "none" && c.offer.kind !== "points" ? "XMAS24" : undefined),
+    });
+  const caption = c.message.trim() ? fill(c.message) : "";
+  const smsText = caption || fill(posterText(poster));
+  const shuffle = () => {
+    const pic = randomPicture(c.occasion, poster.bg);
+    setPoster({ bg: pic.src, ink: pic.pale ? "dark" : "light" });
+  };
   const smsLate = c.channels.includes("SMS") && when === "now" && !smsWindowOk(new Date());
   const counts = Object.fromEntries(
     SEGMENT_ORDER.map((s) => [s, rows.filter((x) => x.segment === s && x.m.optIn).length]),
@@ -79,7 +135,7 @@ export default function CampaignBuilder({
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-5">
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">1. The message</h3>
+            <h3 className="text-sm font-semibold text-slate-900">1. The poster</h3>
             <label className="block">
               <span className="label">Title (only you see this)</span>
               <input
@@ -89,28 +145,108 @@ export default function CampaignBuilder({
                 placeholder="e.g. Christmas treats are in"
               />
             </label>
-            <label className="block">
-              <span className="label">Message</span>
-              <textarea
-                className="input min-h-[96px]"
-                value={c.message}
-                onChange={(e) => set({ message: e.target.value })}
-                placeholder="Hi {name}, ..."
-              />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {PLACEHOLDERS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200"
-                  onClick={() =>
-                    set({ message: `${c.message}${c.message.endsWith(" ") || !c.message ? "" : " "}${p}` })
-                  }
-                >
-                  {p}
-                </button>
-              ))}
+            <div className="flex flex-wrap gap-4">
+              <div className="space-y-1.5">
+                <Poster p={poster} render={fill} onChange={setPoster} width={260} />
+                <p className="text-center text-xs text-slate-500">
+                  Click the words on the poster to change them
+                </p>
+              </div>
+              <div className="min-w-[200px] flex-1 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={shuffle}>
+                    <Shuffle size={15} /> Shuffle picture
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost px-3 py-1.5 text-sm"
+                    onClick={() => upload.current?.click()}
+                  >
+                    <ImagePlus size={15} /> Your own
+                  </button>
+                  <input
+                    ref={upload}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      try {
+                        setPoster({ bg: await readPicture(f) });
+                      } catch (x) {
+                        setErr((x as Error).message);
+                      }
+                    }}
+                  />
+                </div>
+                <div>
+                  <span className="label">Pictures</span>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {PICTURES.map((pic) => (
+                      <button
+                        key={pic.src}
+                        type="button"
+                        title={pic.label}
+                        aria-label={pic.label}
+                        onClick={() => setPoster({ bg: pic.src, ink: inkFor(pic.src) })}
+                        className={`aspect-[4/5] overflow-hidden rounded-md ring-2 ${poster.bg === pic.src ? "ring-teal-500" : "ring-transparent hover:ring-slate-300"}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={pic.src} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-4">
+                  <div>
+                    <span className="label">Words</span>
+                    <div className="flex rounded-lg bg-slate-100 p-0.5">
+                      {(
+                        [
+                          ["top", AlignVerticalJustifyStart, "Top"],
+                          ["middle", AlignVerticalJustifyCenter, "Middle"],
+                          ["bottom", AlignVerticalJustifyEnd, "Bottom"],
+                        ] as const
+                      ).map(([k, Icon, l]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          title={l}
+                          aria-label={`Words at the ${l.toLowerCase()}`}
+                          onClick={() => setPoster({ place: k })}
+                          className={`rounded-md px-2 py-1 ${poster.place === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+                        >
+                          <Icon size={16} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="label">Colour</span>
+                    <div className="flex gap-1.5 py-0.5">
+                      {(
+                        [
+                          ["light", "#ffffff", "White"],
+                          ["dark", "#1f2937", "Dark"],
+                          ["gold", "#ffd166", "Gold"],
+                        ] as const
+                      ).map(([k, col, l]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          title={l}
+                          aria-label={`${l} words`}
+                          onClick={() => setPoster({ ink: k })}
+                          className={`h-7 w-7 rounded-full ring-2 ring-offset-1 ${poster.ink === k ? "ring-teal-500" : "ring-slate-200"}`}
+                          style={{ background: col }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-[1fr_120px]">
               <label className="block">
@@ -153,6 +289,33 @@ export default function CampaignBuilder({
                 )
               )}
             </div>
+            <label className="block">
+              <span className="label">Message with the poster (optional)</span>
+              <textarea
+                className="input min-h-[72px]"
+                value={c.message}
+                onChange={(e) => set({ message: e.target.value })}
+                placeholder="Hi {name}, ..."
+              />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {PLACEHOLDERS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200"
+                  onClick={() =>
+                    set({ message: `${c.message}${c.message.endsWith(" ") || !c.message ? "" : " "}${p}` })
+                  }
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">
+              SMS can&apos;t show pictures, so SMS gets this message, or the poster&apos;s words if it&apos;s
+              empty.
+            </p>
           </section>
 
           <section className="space-y-3">
@@ -273,21 +436,18 @@ export default function CampaignBuilder({
                   <div className="rounded-lg bg-white p-3 text-xs shadow-sm">
                     <p className="font-semibold text-slate-900">{c.title || "Subject"}</p>
                     <p className="mb-2 text-[11px] text-slate-500">from {companyName(data)}</p>
-                    {c.offer.kind !== "none" && (
-                      <div className="mb-2 rounded-md bg-gradient-to-r from-teal-600 to-emerald-500 px-3 py-3 text-center text-white">
-                        <p className="text-lg font-bold">{offerText(c.offer, data)}</p>
-                        {c.offer.kind !== "points" && (
-                          <p className="text-[11px] opacity-90">Code {c.code || "XMAS24"}</p>
-                        )}
-                      </div>
-                    )}
-                    <p className="whitespace-pre-wrap text-slate-700">{preview}</p>
+                    <Poster p={poster} render={fill} width={206} className="mb-2 !rounded-md !shadow-none" />
+                    {caption && <p className="whitespace-pre-wrap text-slate-700">{caption}</p>}
+                  </div>
+                ) : view === "WhatsApp" ? (
+                  <div className="max-w-[92%] rounded-xl rounded-tl-none bg-white p-1 text-xs shadow-sm">
+                    <Poster p={poster} render={fill} width={196} className="!rounded-lg !shadow-none" />
+                    {caption && <p className="whitespace-pre-wrap px-1.5 pt-1.5">{caption}</p>}
+                    <span className="block px-1.5 pb-0.5 text-right text-[10px] text-slate-400">11:30</span>
                   </div>
                 ) : (
-                  <div
-                    className={`max-w-[92%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs shadow-sm ${view === "WhatsApp" ? "rounded-tl-none bg-white" : "rounded-bl-none bg-slate-200"}`}
-                  >
-                    {preview}
+                  <div className="max-w-[92%] whitespace-pre-wrap rounded-xl rounded-bl-none bg-slate-200 px-3 py-2 text-xs shadow-sm">
+                    {smsText}
                     <span className="mt-1 block text-right text-[10px] text-slate-400">11:30</span>
                   </div>
                 )}

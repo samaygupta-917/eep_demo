@@ -26,6 +26,8 @@ import {
 } from "@/lib/erp/engage";
 import LoyaltyNav from "@/components/loyalty/LoyaltyNav";
 import CampaignBuilder from "@/components/loyalty/CampaignBuilder";
+import Poster from "@/components/loyalty/Poster";
+import { PICTURES, newPoster } from "@/lib/erp/posters";
 import { Badge, Card, NoAccess, PageHeader, StatCard, Table } from "@/components/ui";
 import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/utils";
 
@@ -63,6 +65,12 @@ export default function CampaignsPage() {
   if (!isHeadOffice(user) || !canAny(user, ["loyalty.design", "loyalty.live", "money"])) return <NoAccess />;
   const editable = canCampaign(user);
 
+  /** the poster a ready-made idea starts with: the same picture every time for the same idea */
+  const templatePoster = (t: Template) => {
+    const pics = PICTURES.filter((p) => p.for.includes(t.occasion));
+    const pic = pics[TEMPLATES.filter((x) => x.occasion === t.occasion).indexOf(t) % pics.length];
+    return { ...newPoster(t), bg: pic.src, ink: pic.pale ? ("dark" as const) : ("light" as const) };
+  };
   const fromTemplate = (t: Template) =>
     setEditing(
       newCampaign(user!, {
@@ -72,6 +80,7 @@ export default function CampaignsPage() {
         occasion: t.occasion,
         audience: { segment: t.segment ?? "all" },
         channels: ["WhatsApp", "SMS"],
+        poster: templatePoster(t),
       }),
     );
 
@@ -83,19 +92,19 @@ export default function CampaignsPage() {
   const totRev = results.reduce((s, r) => s + r.revenue, 0);
   const anyTime = TEMPLATES.filter((t) => t.occasion === "any");
 
-  const TemplateCard = ({ t, hue }: { t: Template; hue: string }) => (
-    <div className="flex w-[260px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
-      <div className={`bg-gradient-to-br ${hue} px-4 py-4 text-white`}>
-        <p className="text-base font-semibold leading-snug">
-          {t.title.replace("{company}", companyName(data))}
-        </p>
-        <p className="mt-1 text-xs opacity-90">
-          {t.offer.kind === "none" ? "Message only" : offerText(t.offer, data)}
-          {t.segment && t.segment !== "all" ? ` · for ${SEGMENTS[t.segment].label}` : ""}
-        </p>
-      </div>
-      <p className="line-clamp-3 flex-1 px-4 py-3 text-xs text-slate-600">
-        {renderMessage(data, t.message, { offer: t.offer, code: "SAVE10" })}
+  const TemplateCard = ({ t }: { t: Template }) => (
+    <div className="flex w-[220px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
+      <Poster
+        p={templatePoster(t)}
+        render={(x) =>
+          renderMessage(data, x.replace("{company}", companyName(data)), { offer: t.offer, code: "SAVE10" })
+        }
+        width={220}
+        className="!rounded-none !shadow-none"
+      />
+      <p className="flex-1 px-3 py-2 text-xs text-slate-500">
+        {t.offer.kind === "none" ? "No offer" : offerText(t.offer, data)}
+        {t.segment && t.segment !== "all" ? ` · for ${SEGMENTS[t.segment].label}` : ""}
       </p>
       {editable && (
         <button
@@ -180,7 +189,7 @@ export default function CampaignsPage() {
               </p>
               <div className="flex gap-3 overflow-x-auto pb-1">
                 {TEMPLATES.filter((t) => t.occasion === o.key).map((t) => (
-                  <TemplateCard key={t.title} t={t} hue={o.hue} />
+                  <TemplateCard key={t.title} t={t} />
                 ))}
               </div>
             </div>
@@ -191,20 +200,8 @@ export default function CampaignsPage() {
             <CalendarDays size={16} className="text-slate-400" /> Any time
           </p>
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {anyTime.map((t, i) => (
-              <TemplateCard
-                key={t.title}
-                t={t}
-                hue={
-                  [
-                    "from-slate-800 to-slate-600",
-                    "from-teal-700 to-cyan-500",
-                    "from-violet-600 to-indigo-500",
-                    "from-sky-600 to-blue-500",
-                    "from-emerald-700 to-lime-500",
-                  ][i % 5]
-                }
-              />
+            {anyTime.map((t) => (
+              <TemplateCard key={t.title} t={t} />
             ))}
           </div>
         </div>
@@ -235,14 +232,22 @@ export default function CampaignsPage() {
             return (
               <tr key={c.id}>
                 <td className="td">
-                  <span className="font-medium text-slate-800">
-                    {occ && <span aria-hidden>{occ.emoji} </span>}
-                    {c.title}
-                  </span>
-                  <span className="block text-xs text-slate-500">
-                    {c.offer.kind === "none" ? "Message only" : offerText(c.offer, data)}
-                    {c.code ? ` · code ${c.code}` : ""} · {c.channels.join(", ")}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    {c.poster && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.poster.bg} alt="" className="h-10 w-8 shrink-0 rounded object-cover" />
+                    )}
+                    <div>
+                      <span className="font-medium text-slate-800">
+                        {occ && <span aria-hidden>{occ.emoji} </span>}
+                        {c.title}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {c.offer.kind === "none" ? "Message only" : offerText(c.offer, data)}
+                        {c.code ? ` · code ${c.code}` : ""} · {c.channels.join(", ")}
+                      </span>
+                    </div>
+                  </div>
                 </td>
                 <td className="td text-sm">
                   {c.recipients

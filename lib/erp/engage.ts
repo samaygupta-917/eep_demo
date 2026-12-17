@@ -12,6 +12,7 @@ import { logAudit } from "../audit";
 import { can } from "../perms";
 import { addPoints, loyaltyOf, pointsBalance, tierFor, type LoyaltyMember } from "./loyalty";
 import { getRec, recs, round2 } from "./ledger";
+import { posterText, type Poster } from "./posters";
 
 /* ---------------- types ---------------- */
 
@@ -51,6 +52,8 @@ export interface Campaign {
   recipients?: string[];
   /** code printed in the message, used at the till */
   code?: string;
+  /** the picture members get, with the words typed on it */
+  poster?: Poster;
 }
 
 export type AutoKey = "thank-you" | "second-visit" | "win-back" | "points-ready" | "milestone" | "tier-up";
@@ -542,12 +545,14 @@ export function saveCampaign(d: ErpData, u: User, c: Campaign): string | void {
 export function sendCampaign(d: ErpData, u: User, c: Campaign, now = new Date()): string | void {
   if (!canCampaign(u)) return "You can't send campaigns";
   if (!c.title.trim()) return "Give the campaign a title";
-  if (!c.message.trim()) return "Write the message";
+  if (!c.message.trim() && !c.poster) return "Make the poster or write a message";
   if (!c.channels.length) return "Pick at least one way to send it";
   const ids = audienceIds(d, c.audience);
   if (!ids.length) return "Nobody in this audience has agreed to receive messages";
   const E = engageOf(d);
   const x: Campaign = structuredClone(c);
+  // SMS can't carry a picture, so it gets the poster's words when there's no message of its own
+  if (!x.message.trim() && x.poster) x.message = posterText(x.poster);
   if (x.offer.kind !== "none" && x.offer.kind !== "points") x.code ||= codeFor(x.title);
   let when = x.sendAt ? new Date(x.sendAt) : now;
   if (x.channels.includes("SMS") && !smsWindowOk(when)) when = nextSmsWindow(when);
