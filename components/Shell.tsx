@@ -23,7 +23,6 @@ import {
   BarChart3,
   Megaphone,
   Repeat2,
-  MessageSquareHeart,
   UserPlus,
   Wand2,
   Bell,
@@ -52,7 +51,6 @@ import {
   ShoppingCart,
   ShoppingBag,
   Store,
-  UserCheck,
   Truck,
   Wallet,
   Warehouse,
@@ -513,7 +511,6 @@ const DEEP_LABEL: Record<string, string> = {
   "loyalty/insights": "Customer insights",
   "loyalty/campaigns": "Campaigns",
   "loyalty/auto": "Auto campaigns",
-  "loyalty/feedback": "Feedback",
   "loyalty/referrals": "Referrals",
 };
 
@@ -814,11 +811,9 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                 title: "Customer loyalty",
                 items: [
                   { label: "Members", href: `${base}/loyalty`, icon: Gift, badge: wishesToday },
-                  { label: "Customer being served", href: `${base}/serving`, icon: UserCheck },
                   { label: "Customer insights", href: `${base}/loyalty/insights`, icon: BarChart3 },
                   { label: "Campaigns", href: `${base}/loyalty/campaigns`, icon: Megaphone },
                   { label: "Auto campaigns", href: `${base}/loyalty/auto`, icon: Repeat2 },
-                  { label: "Feedback", href: `${base}/loyalty/feedback`, icon: MessageSquareHeart },
                   { label: "Referrals", href: `${base}/loyalty/referrals`, icon: UserPlus },
                   { label: "Programme builder", href: `${base}/loyalty/program`, icon: Wand2 },
                 ],
@@ -853,10 +848,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               },
               {
                 title: "At the counter",
-                items: [
-                  { label: "Customer being served", href: `${base}/serving`, icon: UserCheck },
-                  { label: "Point of Sale (billing)", href: `${base}/pos`, icon: Store },
-                ],
+                items: [{ label: "Point of Sale (billing)", href: `${base}/pos`, icon: Store }],
               },
               {
                 title: "My sales",
@@ -1086,7 +1078,6 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         ]
       : [
           { label: "Home", href: base, icon: LayoutDashboard },
-          { label: "Serve", href: `${base}/serving`, icon: UserCheck },
           { label: "Bill", href: `${base}/pos`, icon: Store },
           { label: "Order", href: `${base}/order`, icon: ShoppingBag },
           { label: "Customers", href: `${base}/customers`, icon: Users, badge: myOverdue },

@@ -328,7 +328,6 @@ export function salesAllowed(path: string) {
       "",
       "/",
       "/order",
-      "/serving",
       "/pos",
       "/my-orders",
       "/customers",
@@ -342,7 +341,7 @@ export function salesAllowed(path: string) {
     return true;
   // a member's page (not the head-office loyalty pages)
   if (/^\/loyalty\/[\w-]+$/.test(path))
-    return !/^\/loyalty\/(insights|campaigns|auto|feedback|referrals|program)$/.test(path);
+    return !/^\/loyalty\/(insights|campaigns|auto|referrals|program)$/.test(path);
   const doc = path.match(/^\/app\/([\w-]+)/);
   if (doc) return SALES_DOCS.includes(doc[1]);
   const rep = path.match(/^\/report\/([\w-]+)/);

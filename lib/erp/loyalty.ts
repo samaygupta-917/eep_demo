@@ -37,7 +37,7 @@ export type PointsKind =
   | "adjust"
   | "reverse"
   | "campaign"
-  | "feedback"
+  | "feedback" // only on older points history (feedback was removed)
   | "referral";
 
 export interface PointsTxn {
@@ -88,7 +88,7 @@ export interface LoyaltyData {
   txns: PointsTxn[];
   wishes: Wish[];
   seeded?: boolean; // the starter members were added
-  /** campaigns, auto campaigns, feedback, referrals and imported past visits (lib/erp/engage.ts) */
+  /** campaigns, auto campaigns, referrals and imported past visits (lib/erp/engage.ts) */
   engage?: import("./engage").EngageData;
 }
 

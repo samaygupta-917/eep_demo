@@ -47,6 +47,7 @@ import {
   pointValueOf,
   sectionsFor,
   stageErrors,
+  termsText,
   type CashbackMode,
   type LoyaltyProgram,
   type ProgramType,
@@ -637,24 +638,31 @@ export default function LoyaltyProgramPage() {
             {(panel === "title" || panel === "redeem") && (
               <div className="space-y-4">
                 <h2 className="text-xl font-semibold text-slate-900">
-                  {panel === "redeem" ? "How to redeem" : "Edit title"}
+                  {panel === "redeem" ? "How to redeem" : "Name & wording"}
                 </h2>
-                <Field label="Programme name">
-                  <input
-                    className="input"
-                    value={p.title}
-                    onChange={(e) => set({ title: e.target.value })}
-                    maxLength={40}
-                  />
-                </Field>
-                <Field label="Line under the name">
-                  <input
-                    className="input"
-                    value={p.subtitle}
-                    onChange={(e) => set({ subtitle: e.target.value })}
-                    maxLength={60}
-                  />
-                </Field>
+                {panel === "title" && (
+                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 focus-within:border-teal-500">
+                    <input
+                      aria-label="Programme name"
+                      className="w-full bg-transparent text-2xl font-semibold text-slate-900 outline-none placeholder:text-slate-300"
+                      value={p.title}
+                      placeholder="Programme name"
+                      onChange={(e) => set({ title: e.target.value })}
+                      maxLength={40}
+                    />
+                    <input
+                      aria-label="Line under the name"
+                      className="mt-1 w-full bg-transparent text-base text-slate-600 outline-none placeholder:text-slate-300"
+                      value={p.subtitle}
+                      placeholder="A short line under the name"
+                      onChange={(e) => set({ subtitle: e.target.value })}
+                      maxLength={60}
+                    />
+                    <p className="mt-2 text-xs text-slate-400">
+                      Type here or straight on the card. {40 - p.title.length} letters left in the name.
+                    </p>
+                  </div>
+                )}
                 <Field
                   label={isCash ? "What customers call their cashback" : "What customers call their points"}
                 >
@@ -950,23 +958,36 @@ export default function LoyaltyProgramPage() {
                     <span className="text-sm text-slate-600">% of the bill</span>
                   </div>
                 </Toggle>
-                <Field label="Terms & conditions (one per line)">
+                <div className="space-y-2 border-t border-slate-100 pt-4">
+                  <div className="flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">Terms &amp; conditions</p>
+                      <p className="text-xs text-slate-500">
+                        Write them the way customers should read them. This text goes on the card as it is.
+                      </p>
+                    </div>
+                    {p.terms.text !== undefined && (
+                      <button
+                        type="button"
+                        className="shrink-0 text-xs font-medium text-teal-700 hover:underline"
+                        onClick={() => set({ terms: { ...p.terms, text: undefined } })}
+                      >
+                        Rewrite from the rules
+                      </button>
+                    )}
+                  </div>
                   <textarea
-                    className="input min-h-24"
-                    value={p.terms.notes.join("\n")}
-                    onChange={(e) =>
-                      set({
-                        terms: {
-                          ...p.terms,
-                          notes: e.target.value
-                            .split("\n")
-                            .map((x) => x.replace(/^\*/, ""))
-                            .filter((x, i, a) => x.trim() || i < a.length - 1),
-                        },
-                      })
-                    }
+                    aria-label="Terms and conditions"
+                    className="min-h-56 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-[inherit] text-sm leading-relaxed text-slate-800 outline-none focus:border-teal-500"
+                    value={termsText(p)}
+                    onChange={(e) => set({ terms: { ...p.terms, text: e.target.value } })}
                   />
-                </Field>
+                  {p.terms.text === undefined && (
+                    <p className="text-xs text-slate-400">
+                      Written from the rules above until you change it.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -982,6 +1003,7 @@ export default function LoyaltyProgramPage() {
               p={p}
               width={300}
               edit={open}
+              onText={set}
               active={panel}
               selectedStage={panel === "reward" ? stage : null}
               onStage={(id) => {

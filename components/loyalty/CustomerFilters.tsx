@@ -9,6 +9,7 @@ import {
   EMPTY_FILTER,
   SEGMENTS,
   SEGMENT_ORDER,
+  WEEKDAYS,
   type CustomerFilter,
   type Spend,
   type TimePref,
@@ -224,24 +225,13 @@ export default function CustomerFilters({
               toggle={(v) => up({ genders: flip(f.genders, v) })}
             />
           </Section>
-          <Section title="Average spend" hint="Split into four equal groups by average bill">
+          <Section title="Average spend" hint="Average bill per visit: pick a level or type a $ range">
             <Chips
               opts={(["Low", "Medium", "High", "Very high"] as Spend[]).map((s) => ({ v: s, label: s }))}
               on={(v) => f.spend.includes(v)}
               toggle={(v) => up({ spend: flip(f.spend, v) })}
             />
-          </Section>
-          <Section title="Last feedback">
-            <Chips
-              opts={[
-                { v: "happy", label: "😍 Happy" },
-                { v: "okay", label: "😐 Okay" },
-                { v: "unhappy", label: "🙁 Unhappy" },
-                { v: "none", label: "None given" },
-              ]}
-              on={(v) => f.feedback === v}
-              toggle={(v) => up({ feedback: one(f.feedback, v as CustomerFilter["feedback"]) })}
-            />
+            <Range min={f.avgMin} max={f.avgMax} unit="$" set={(a, b) => up({ avgMin: a, avgMax: b })} />
           </Section>
           <Section title="Total spent">
             <Range
@@ -257,14 +247,19 @@ export default function CustomerFilters({
           <Section title="Times they paid with points">
             <Range min={f.redeemMin} max={f.redeemMax} set={(a, b) => up({ redeemMin: a, redeemMax: b })} />
           </Section>
-          <Section title="Shops on">
+          <Section title="Visit days" hint="Mostly weekdays or weekends, or the days they have come in">
             <Chips
               opts={[
-                { v: "Weekday", label: "Weekdays" },
-                { v: "Weekend", label: "Weekends" },
+                { v: "Weekday", label: "Mostly weekdays" },
+                { v: "Weekend", label: "Mostly weekends" },
               ]}
               on={(v) => f.dayPref === v}
               toggle={(v) => up({ dayPref: one(f.dayPref, v as "Weekday" | "Weekend") })}
+            />
+            <Chips
+              opts={WEEKDAYS.map((d, i) => ({ v: i, label: d }))}
+              on={(v) => (f.days ?? []).includes(v)}
+              toggle={(v) => up({ days: flip(f.days ?? [], v) })}
             />
           </Section>
           <Section title="Time of day">

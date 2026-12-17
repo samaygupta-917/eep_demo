@@ -49,7 +49,7 @@ export const PERMS = {
   },
   "loyalty.use": {
     label: "Loyalty: members",
-    hint: "Add members, look up and use points, customer being served",
+    hint: "Add members, look up and use points",
     group: "Loyalty",
   },
   "loyalty.points": {
@@ -222,13 +222,9 @@ const ROUTES: [RegExp, Perm[]][] = [
   [/^\/po-approvals(\/|$)/, ["po.approve"]],
   [/^\/(warehouse|w|count|scan|stores|stock-ageing|handover)(\/|$)/, ["stock", "buy"]],
   [/^\/(pos|order)(\/|$)/, ["sell"]],
-  [/^\/serving(\/|$)/, ["loyalty.use", "sell"]],
   [/^\/loyalty\/program(\/|$)/, ["loyalty.design", "loyalty.live"]],
-  // campaigns, insights, auto campaigns, feedback, referrals: marketing and the Owner (accounts can look)
-  [
-    /^\/loyalty\/(campaigns|insights|auto|feedback|referrals)(\/|$)/,
-    ["loyalty.design", "loyalty.live", "money"],
-  ],
+  // campaigns, insights, auto campaigns, referrals: marketing and the Owner (accounts can look)
+  [/^\/loyalty\/(campaigns|insights|auto|referrals)(\/|$)/, ["loyalty.design", "loyalty.live", "money"]],
   [/^\/loyalty(\/|$)/, ["loyalty.use", "loyalty.design", "money"]],
   [/^\/(credit|banking|accounts|accounting)(\/|$)/, ["accounts"]],
   [/^\/(executive|trends|cash-forecast)(\/|$)/, ["money"]],

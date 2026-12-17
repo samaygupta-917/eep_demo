@@ -50,7 +50,7 @@ export default function ProgramBanner() {
         </p>
         <p className="mt-1 text-xs text-slate-500">
           {p.active
-            ? "Every counter bill and every bill on Customer being served earns by these rules."
+            ? "Every counter bill earns by these rules."
             : "Not live yet: bills still earn by the original Maple Points rules."}
         </p>
       </div>

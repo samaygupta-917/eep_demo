@@ -109,7 +109,7 @@ Documents follow Draft → Submitted → Cancelled. Submitting posts to the gene
 
 **Sales person side** (also works on phones, with a bottom tab bar)
 
-- Dashboard, New order (makes the invoice and the warehouse picking list), Customer being served and Point of Sale (counter billing), My orders, My customers (credit, dues, payment reminders), Products & prices, Loyalty members, My target & commission, My tasks.
+- Dashboard, New order (makes the invoice and the warehouse picking list), Point of Sale (counter billing), My orders, My customers (credit, dues, payment reminders), Products & prices, Loyalty members, My target & commission, My tasks.
 - Selling documents only: invoices, customers, quotations, delivery notes, price lists and offers. No costs, stock work, buying or accounting.
 
 **Executive side** (view only)

@@ -19,8 +19,8 @@ Every login has a **role**. The role gives a starting set of **permissions** (wh
 | **Warehouse staff** (`warehouse`) | `/admin` | Receive goods, pick, pack, dispatch, stock counts, store requests, transfers | See cost prices or stock value, raise or approve orders, accounts | - |
 | **Accounts** (`accounts`) | `/admin` | Payments, banking, journals, tax, credit control, financial statements, money dashboards; views loyalty cost (read-only) | Raise orders, receive stock, change loyalty | - |
 | **Marketing & loyalty** (`marketing`) | `/admin` | Design the loyalty programme (drafts), send it for approval, members, wishes, points by hand | Put a programme live or pause it, money dashboards, buying | Points by hand: **500** at a time |
-| **Sales person** (`sales`) | `/sales` | Serves and bills customers at the counter (Customer being served, Point of Sale), adds new customers, takes client orders (invoice + picking list), sees own orders, customers' credit and dues, products and selling prices, loyalty members, own target and commission, own tasks; selling documents (invoices, customers, quotations, delivery notes, price lists, offers) | See cost prices or margins, change prices or credit limits, see other sales people's numbers, stock, buying or accounts | Till discount **5%** |
-| **Store manager** (`store`) | `/store` | Their own store: Point of Sale, customer being served, stock requests, store POs (go to central approval), members, points by hand | Approve their own POs, see other stores | Till discount **10%** (and never more than the till's own cap) · Points by hand: **100** at a time |
+| **Sales person** (`sales`) | `/sales` | Bills customers at the counter (Point of Sale), adds new customers, takes client orders (invoice + picking list), sees own orders, customers' credit and dues, products and selling prices, loyalty members, own target and commission, own tasks; selling documents (invoices, customers, quotations, delivery notes, price lists, offers) | See cost prices or margins, change prices or credit limits, see other sales people's numbers, stock, buying or accounts | Till discount **5%** |
+| **Store manager** (`store`) | `/store` | Their own store: Point of Sale, stock requests, store POs (go to central approval), members, points by hand | Approve their own POs, see other stores | Till discount **10%** (and never more than the till's own cap) · Points by hand: **100** at a time |
 | **Executive** (`executive`) | `/executive` | Every dashboard and report, read-only | Change anything | - |
 
 Head-office roles (Owner, Purchasing, Warehouse, Accounts, Marketing) share the `/admin` workspace. Each person only **sees** the menu items they have permission for, and typing the address of a page they can't use shows "No access".
@@ -48,7 +48,6 @@ The four new head-office logins are under **Head-office staff logins** on the lo
 |---|---|
 | Dashboard | Sales this month against target, commission, customers near their credit limit, orders being picked, product prices and customer credit at a glance |
 | New order | Pick the customer and products; places the invoice and the warehouse picking list, checks credit and stock |
-| Customer being served | At the counter: key in the phone number, add a new customer if they're not a member, enter the bill and add their points |
 | Point of Sale (billing) | Open a shift, ring up counter bills, take payment, close the shift. Discount up to 5% (or the till's own limit) |
 | My orders | Every order they took: invoice, what's unpaid, and whether the warehouse has picked it |
 | My customers | Credit left, money due and overdue, last order, own sales this month; one tap to order or send a WhatsApp payment reminder |
@@ -58,7 +57,7 @@ The four new head-office logins are under **Head-office staff logins** on the lo
 | My target & commission | Own sales against target and commission |
 | My tasks | Tasks the Owner gave them |
 
-Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock counts, returns) is now done by head-office Warehouse staff. The counter (serving and billing) stays with the sales person.
+Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock counts, returns) is now done by head-office Warehouse staff. The counter (billing) stays with the sales person.
 
 ## 3. The permissions
 
@@ -72,7 +71,7 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 | Warehouse & stores | Warehouse & stores (`stock`) | Receive, pick, pack, dispatch, counts, store requests, transfers |
 | Selling | Selling (`sell`) | Point of Sale, invoices, customers, quotations, client orders |
 | Accounting | Accounting (`accounts`) | Payments, banking, journals, tax, credit control, statements |
-| Loyalty | Loyalty: members (`loyalty.use`) | Add members, look up and use points, customer being served |
+| Loyalty | Loyalty: members (`loyalty.use`) | Add members, look up and use points |
 | | Loyalty: points by hand (`loyalty.points`) | Add or remove points, up to the person's points limit |
 | | Loyalty: design programme (`loyalty.design`) | Edit the programme in the builder and send it for approval |
 | | Loyalty: approve & go live (`loyalty.live`) | Approve changes, put the programme live, pause it |
@@ -138,17 +137,16 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 | Use points at the till | Cashier / store staff (`sell` + `loyalty.use`) | Earn and redeem by the live programme's rules. They can't change rules. |
 | See the cost | Owner, Accounts (`money` or `accounts`) | The **Loyalty cost** card: rewards given this month, used at the till, given by hand, and the dollar value customers still hold. |
 
-### Campaigns, insights, feedback and referrals
+### Campaigns, insights and referrals
 
 | Page | Who can change it | Who can look |
 |---|---|---|
 | Customer insights (segments, customer list) | - | Owner, Marketing, Accounts |
 | Campaigns (send to WhatsApp / SMS / email) | Owner, Marketing | Accounts |
 | Auto campaigns (rules that run every day) | Owner, Marketing | Accounts |
-| Feedback (follow up on unhappy customers, settings) | Owner, Marketing | Accounts |
 | Referrals (record a referral, settings) | Owner, Marketing | Accounts |
 
-Store managers and reps keep using members and points at the till, but don't see these pages. Sending a campaign, switching an auto campaign on or off, following up on feedback and recording a referral are all written to the Activity log.
+Store managers and reps keep using members and points at the till, but don't see these pages. Sending a campaign, switching an auto campaign on or off and recording a referral are all written to the Activity log.
 
 ---
 

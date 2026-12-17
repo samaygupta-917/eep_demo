@@ -2,7 +2,6 @@
 //   - customer segments (New, Promising, Loyal, At risk, One-time, Lost) from each member's visits
 //   - campaigns: a message with an optional offer, sent to a segment or hand-picked members by WhatsApp / SMS / email
 //   - auto campaigns: rules that message members by themselves (second visit, win-back, points ready, ...)
-//   - feedback: a rating and comment after a bill, with bonus points
 //   - referrals: members invite friends; the member gets points when the friend's first bill is paid
 //
 // Messages are recorded, not actually delivered (this is a demo with no SMS / WhatsApp gateway).
@@ -79,18 +78,6 @@ export interface PastVisit {
   storeId?: string;
 }
 
-export interface FeedbackEntry {
-  id: string;
-  memberId?: string;
-  name: string;
-  billNo?: string;
-  storeId?: string;
-  rating: 1 | 2 | 3 | 4 | 5;
-  comment: string;
-  at: string; // ISO
-  resolved?: { by: string; on: string; note: string };
-}
-
 export interface Referral {
   id: string;
   referrerId: string;
@@ -108,8 +95,6 @@ export interface EngageData {
   lastAutoRun?: string;
   /** visits from before this system (imported), used with real bills for segments */
   history: PastVisit[];
-  feedback: FeedbackEntry[];
-  feedbackSettings: { on: boolean; bonus: number; channels: Channel[] };
   referrals: Referral[];
   referralSettings: { on: boolean; referrerPoints: number; friendPct: number };
   /** the tags staff can pick from */
@@ -228,8 +213,6 @@ export function engageOf(d: ErpData): EngageData {
     auto: structuredClone(DEFAULT_AUTO),
     autoLog: [],
     history: [],
-    feedback: [],
-    feedbackSettings: { on: true, bonus: 25, channels: ["WhatsApp", "SMS"] },
     referrals: [],
     referralSettings: { on: true, referrerPoints: 250, friendPct: 15 },
   };
@@ -333,6 +316,8 @@ export interface CustomerRow {
   daysSince: number | null;
   spendLevel: Spend;
   dayPref: DayPref;
+  /** weekdays they have shopped on: 0 = Monday … 6 = Sunday */
+  days: number[];
   timePref: TimePref;
   points: number;
   tier: string;
@@ -341,8 +326,6 @@ export interface CustomerRow {
   imported: boolean;
   /** has email and birthday */
   profileComplete: boolean;
-  /** the last feedback rating (1-5), 0 if none */
-  lastRating: number;
   /** how many times they paid with points */
   redeemed: number;
   storeId?: string;
@@ -376,9 +359,6 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
   const idx = visitIndex(d);
   const L = loyaltyOf(d);
   const yearAgo = ymd(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
-  const lastRating = new Map<string, number>();
-  for (const f of engageOf(d).feedback)
-    if (f.memberId && !lastRating.has(f.memberId)) lastRating.set(f.memberId, f.rating);
   const redeemCount = new Map<string, number>();
   for (const t of L.txns)
     if (t.kind === "redeem") redeemCount.set(t.memberId, (redeemCount.get(t.memberId) ?? 0) + 1);
@@ -402,6 +382,7 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
       daysSince: v[0] ? daysAgo(v[0].date, now) : null,
       spendLevel: "Low" as Spend,
       dayPref: (v.length ? (weekend * 2 > v.length ? "Weekend" : "Weekday") : "-") as DayPref,
+      days: [...new Set(v.map((x) => (new Date(x.date + "T00:00:00").getDay() + 6) % 7))].sort(),
       timePref: top ?? "-",
       points: pointsBalance(d, m.id),
       tier: tierFor(d, spend12).tier.name,
@@ -409,7 +390,6 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
       gender: m.gender ?? "Not specified",
       imported: !!m.imported,
       profileComplete: !!(m.email && m.birthday),
-      lastRating: lastRating.get(m.id) ?? 0,
       redeemed: redeemCount.get(m.id) ?? 0,
       storeId: m.storeId,
     };
@@ -1010,58 +990,6 @@ export function autoResult(d: ErpData, key: AutoKey, idx = visitIndex(d)) {
   };
 }
 
-/* ---------------- feedback ---------------- */
-
-export function submitFeedback(
-  d: ErpData,
-  f: { memberId?: string; name?: string; rating: number; comment: string; billNo?: string; storeId?: string },
-): string | void {
-  const E = engageOf(d);
-  if (!(f.rating >= 1 && f.rating <= 5)) return "Pick how it was";
-  const L = loyaltyOf(d);
-  const m = f.memberId ? L.members.find((x) => x.id === f.memberId) : undefined;
-  E.feedback.unshift({
-    id: uid(),
-    memberId: m?.id,
-    name: m?.name ?? (f.name?.trim() || "Guest"),
-    billNo: f.billNo,
-    storeId: f.storeId ?? m?.storeId,
-    rating: f.rating as FeedbackEntry["rating"],
-    comment: f.comment.trim(),
-    at: new Date().toISOString(),
-  });
-  if (m && E.feedbackSettings.on && E.feedbackSettings.bonus > 0)
-    addPoints(d, m.id, E.feedbackSettings.bonus, "feedback", "Thanks for your feedback");
-}
-
-export function resolveFeedback(d: ErpData, u: User, id: string, note: string): string | void {
-  const f = engageOf(d).feedback.find((x) => x.id === id);
-  if (!f) return "Not found";
-  f.resolved = { by: u.name, on: new Date().toISOString(), note: note.trim() };
-  logAudit(d, u, "Loyalty", "Followed up on feedback", f.name, note.trim() || undefined);
-}
-
-export function feedbackStats(d: ErpData, days = 90, now = new Date()) {
-  const from = new Date(now.getTime() - days * DAY).toISOString();
-  const list = engageOf(d).feedback.filter((f) => f.at >= from);
-  const dist = [1, 2, 3, 4, 5].map((r) => list.filter((f) => f.rating === r).length);
-  const avg = list.length ? Math.round((list.reduce((s, f) => s + f.rating, 0) / list.length) * 10) / 10 : 0;
-  const happy = list.length ? Math.round(((dist[3] + dist[4]) / list.length) * 100) : 0;
-  const unhappy = list.filter((f) => f.rating <= 2 && !f.resolved);
-  const stores = new Map<string, number[]>();
-  for (const f of list) if (f.storeId) stores.set(f.storeId, [...(stores.get(f.storeId) ?? []), f.rating]);
-  const byStore = [...stores].map(([id, r]) => ({
-    id,
-    name: (getRec(d, "store", id)?.storeName ?? getRec(d, "store", id)?.name ?? id) as string,
-    avg: Math.round((r.reduce((s, x) => s + x, 0) / r.length) * 10) / 10,
-    count: r.length,
-  }));
-  return { list, count: list.length, dist, avg, happy, unhappy, byStore };
-}
-
-export const RATING_FACE = ["😞", "🙁", "😐", "🙂", "😍"];
-export const RATING_LABEL = ["Very poor", "Poor", "Okay", "Good", "Loved it"];
-
 /* ---------------- referrals ---------------- */
 
 /** a member's referral code, e.g. PRIYA12 */
@@ -1154,7 +1082,7 @@ export function referralStats(d: ErpData) {
 
 /* ---------------- demo data ---------------- */
 
-/** past visits, campaigns, auto sends, feedback and referrals so the pages have something to show */
+/** past visits, campaigns, auto sends and referrals so the pages have something to show */
 export function seedEngage(d: ErpData, now = new Date()) {
   const E = engageOf(d);
   if (E.seeded) return;
@@ -1352,57 +1280,6 @@ export function seedEngage(d: ErpData, now = new Date()) {
     runAutoQuiet(d, t);
   }
 
-  // feedback after bills over the last 90 days
-  const COMMENTS: Record<number, string[]> = {
-    5: [
-      "Fresh vegetables and friendly staff!",
-      "Always find what I need.",
-      "Fast checkout, love the points.",
-      "Best paneer in town.",
-      "",
-    ],
-    4: ["Good prices this week.", "Nice store, a bit busy on Saturday.", "Staff helped me find spices.", ""],
-    3: ["Okay, some shelves were empty.", "Queue was long at the till.", ""],
-    2: ["Milk was close to expiry.", "Couldn't find atta 10 kg again."],
-    1: ["Waited 20 minutes at checkout.", "Wrong price on the shelf."],
-  };
-  const idx = visitIndex(d);
-  for (const m of L.members) {
-    for (const v of (idx.get(m.id) ?? []).filter((x) => daysAgo(x.date, now) <= 90)) {
-      if (rnd() > 0.28) continue;
-      const r = (
-        rnd() < 0.55 ? 5 : rnd() < 0.6 ? 4 : rnd() < 0.6 ? 3 : rnd() < 0.55 ? 2 : 1
-      ) as FeedbackEntry["rating"];
-      const c = COMMENTS[r][int(0, COMMENTS[r].length - 1)];
-      E.feedback.push({
-        id: uid(),
-        memberId: m.id,
-        name: m.name,
-        storeId: v.storeId,
-        rating: r,
-        comment: c,
-        at: new Date(v.date + "T" + v.time + ":00").toISOString(),
-        resolved:
-          r <= 2 && rnd() < 0.5
-            ? {
-                by: "Ravi Sharma",
-                on: new Date(v.date + "T18:00:00").toISOString(),
-                note: "Called the customer and apologised",
-              }
-            : undefined,
-      });
-      L.txns.push({
-        id: uid(),
-        memberId: m.id,
-        date: v.date,
-        kind: "feedback",
-        points: E.feedbackSettings.bonus,
-        note: "Thanks for your feedback",
-      });
-    }
-  }
-  E.feedback.sort((a, b) => b.at.localeCompare(a.at));
-
   // referrals: friends who joined after the member who invited them
   const byJoin = [...L.members].sort((a, b) => a.joinedOn.localeCompare(b.joinedOn));
   for (let i = 8; i < byJoin.length; i += 2) {
@@ -1533,6 +1410,8 @@ export function suggestTags(d: ErpData, memberId: string) {
 
 /* ---------------- customer filters (Customer insights) ---------------- */
 
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 export interface CustomerFilter {
   q: string;
   /** visited within the last N days */
@@ -1547,7 +1426,6 @@ export interface CustomerFilter {
   source?: "imported" | "store";
   genders: string[];
   spend: Spend[];
-  feedback?: "happy" | "okay" | "unhappy" | "none";
   spentMin?: number;
   spentMax?: number;
   visitsMin?: number;
@@ -1555,6 +1433,11 @@ export interface CustomerFilter {
   redeemMin?: number;
   redeemMax?: number;
   dayPref?: "Weekday" | "Weekend";
+  /** shopped on any of these days (0 = Monday … 6 = Sunday) */
+  days?: number[];
+  /** average bill from / to */
+  avgMin?: number;
+  avgMax?: number;
   timePref: TimePref[];
   stores: string[];
   tiers: string[];
@@ -1563,6 +1446,7 @@ export interface CustomerFilter {
 export const EMPTY_FILTER: CustomerFilter = {
   q: "",
   segments: [],
+  days: [],
   tagsAny: [],
   tagsNone: [],
   genders: [],
@@ -1598,15 +1482,16 @@ export function applyFilter(rows: CustomerRow[], f: CustomerFilter) {
     if (f.source && (f.source === "imported") !== r.imported) return false;
     if (f.genders.length && !f.genders.includes(r.gender)) return false;
     if (f.spend.length && !(r.visits && f.spend.includes(r.spendLevel))) return false;
-    if (f.feedback) {
-      const k =
-        r.lastRating === 0 ? "none" : r.lastRating >= 4 ? "happy" : r.lastRating === 3 ? "okay" : "unhappy";
-      if (k !== f.feedback) return false;
-    }
     if (!between(r.spend, f.spentMin, f.spentMax)) return false;
     if (!between(r.visits, f.visitsMin, f.visitsMax)) return false;
     if (!between(r.redeemed, f.redeemMin, f.redeemMax)) return false;
     if (f.dayPref && r.dayPref !== f.dayPref) return false;
+    if (f.days?.length && !f.days.some((x) => r.days.includes(x))) return false;
+    if (
+      (f.avgMin !== undefined || f.avgMax !== undefined) &&
+      !(r.visits && between(r.avgBill, f.avgMin, f.avgMax))
+    )
+      return false;
     if (f.timePref.length && !f.timePref.includes(r.timePref)) return false;
     if (f.stores.length && !(r.storeId && f.stores.includes(r.storeId))) return false;
     if (f.tiers.length && !f.tiers.includes(r.tier)) return false;
@@ -1660,8 +1545,6 @@ export function filterChips(f: CustomerFilter, storeName: (id: string) => string
     out.push({ label: g, clear: (x) => ({ ...x, genders: x.genders.filter((y) => y !== g) }) });
   for (const g of f.spend)
     out.push({ label: `${g} spender`, clear: (x) => ({ ...x, spend: x.spend.filter((y) => y !== g) }) });
-  if (f.feedback)
-    out.push({ label: `Feedback: ${f.feedback}`, clear: (x) => ({ ...x, feedback: undefined }) });
   if (f.spentMin !== undefined || f.spentMax !== undefined)
     out.push({
       label: `Spent ${rng(f.spentMin, f.spentMax, true)}`,
@@ -1677,7 +1560,18 @@ export function filterChips(f: CustomerFilter, storeName: (id: string) => string
       label: `Used points ${rng(f.redeemMin, f.redeemMax)} times`,
       clear: (x) => ({ ...x, redeemMin: undefined, redeemMax: undefined }),
     });
-  if (f.dayPref) out.push({ label: `${f.dayPref} shopper`, clear: (x) => ({ ...x, dayPref: undefined }) });
+  if (f.dayPref)
+    out.push({ label: `Mostly ${f.dayPref.toLowerCase()}s`, clear: (x) => ({ ...x, dayPref: undefined }) });
+  for (const x of f.days ?? [])
+    out.push({
+      label: `Visits on ${WEEKDAYS[x]}`,
+      clear: (y) => ({ ...y, days: (y.days ?? []).filter((z) => z !== x) }),
+    });
+  if (f.avgMin !== undefined || f.avgMax !== undefined)
+    out.push({
+      label: `Average bill ${rng(f.avgMin, f.avgMax, true)}`,
+      clear: (x) => ({ ...x, avgMin: undefined, avgMax: undefined }),
+    });
   for (const t of f.timePref)
     out.push({ label: t, clear: (x) => ({ ...x, timePref: x.timePref.filter((y) => y !== t) }) });
   for (const id of f.stores)

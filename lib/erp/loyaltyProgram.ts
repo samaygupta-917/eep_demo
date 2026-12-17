@@ -3,7 +3,7 @@
 //    or by order value (bigger bills earn a higher %).
 //  - Amount spent: points for every $ spent, with rewards to unlock at points milestones.
 //  - Visits: points for every visit, with rewards at visit milestones.
-// Every counter bill (and every bill entered on "Customer being served") earns by these rules once the
+// Every counter bill earns by these rules once the
 // programme is live. Until then, the original Maple Points rules (points per $ × tier) still apply.
 
 import type { ErpData } from "../types";
@@ -36,6 +36,8 @@ export interface ProgramTerms {
   /** smallest bill that earns anything */
   minBillToEarn: number | null;
   notes: string[];
+  /** the terms exactly as the owner typed them; empty = written from the rules and notes */
+  text?: string;
 }
 
 export interface ProgramTheme {
@@ -210,6 +212,21 @@ export function stageErrors(p: LoyaltyProgram): Record<string, string> {
 }
 
 /** the cashback % a bill earns */
+/** the Terms & conditions customers read: the owner's own text, or lines written from the rules */
+export function termsText(p: LoyaltyProgram) {
+  const t = p.terms;
+  if (t.text !== undefined) return t.text;
+  const $ = (n: number) =>
+    `$${n.toLocaleString("en-CA", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const lines: string[] = [];
+  if (t.minBillToRedeem) lines.push(`Rewards can be used on bills of ${$(t.minBillToRedeem)} or more.`);
+  if (t.maxRedeemPct && t.maxRedeemPct < 100)
+    lines.push(`Rewards can pay up to ${t.maxRedeemPct}% of a bill.`);
+  if (t.excludeDiscounted) lines.push("Discounted bills don't earn rewards.");
+  lines.push(...t.notes.filter((n) => n.trim()));
+  return lines.map((l) => `* ${l}`).join("\n");
+}
+
 export function cashbackPct(p: LoyaltyProgram, billAmount: number, lifetimeSpend: number) {
   if (p.cashbackMode === "basic") return p.basicPct;
   const key = p.cashbackMode === "lifetime" ? lifetimeSpend : billAmount;

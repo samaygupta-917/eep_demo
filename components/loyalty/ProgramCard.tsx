@@ -4,7 +4,7 @@
 // builder (with "Edit" buttons beside each part) and on the Loyalty page.
 
 import { Gift, Lock, Pencil, Plus, ShoppingCart, Zap } from "lucide-react";
-import { BANNERS, type LoyaltyProgram, type Section } from "@/lib/erp/loyaltyProgram";
+import { BANNERS, termsText, type LoyaltyProgram, type Section } from "@/lib/erp/loyaltyProgram";
 
 const money = (n: number) =>
   `$${n.toLocaleString("en-CA", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -51,6 +51,7 @@ export default function ProgramCard({
   onAddStage,
   width = 340,
   showExtras = true,
+  onText,
 }: {
   p: LoyaltyProgram;
   /** opens a builder section; omit for a read-only card */
@@ -61,6 +62,8 @@ export default function ProgramCard({
   onAddStage?: () => void;
   width?: number;
   showExtras?: boolean;
+  /** when given, the name and the line under it can be typed straight on the card */
+  onText?: (x: { title?: string; subtitle?: string }) => void;
 }) {
   const t = p.theme;
   const fg = t.textColor;
@@ -91,10 +94,35 @@ export default function ProgramCard({
         <div className="space-y-4 px-4 pb-5 pt-11">
           <div className="relative">
             <EditPill label="Edit title" on={edit && (() => edit("title"))} active={active === "title"} />
-            <p className="text-xl font-semibold leading-tight">{p.title || "Your programme name"}</p>
-            <p className="mt-0.5 text-sm" style={sub}>
-              {p.subtitle}
-            </p>
+            {onText ? (
+              <>
+                <input
+                  aria-label="Programme name"
+                  className="w-full rounded bg-transparent pr-7 text-xl font-semibold leading-tight outline-none placeholder:opacity-50 focus:ring-2 focus:ring-teal-400/60"
+                  style={{ color: fg }}
+                  value={p.title}
+                  placeholder="Your programme name"
+                  maxLength={40}
+                  onChange={(e) => onText({ title: e.target.value })}
+                />
+                <input
+                  aria-label="Line under the name"
+                  className="mt-0.5 w-full rounded bg-transparent text-sm outline-none placeholder:opacity-50 focus:ring-2 focus:ring-teal-400/60"
+                  style={sub}
+                  value={p.subtitle}
+                  placeholder="A short line under the name"
+                  maxLength={60}
+                  onChange={(e) => onText({ subtitle: e.target.value })}
+                />
+              </>
+            ) : (
+              <>
+                <p className="text-xl font-semibold leading-tight">{p.title || "Your programme name"}</p>
+                <p className="mt-0.5 text-sm" style={sub}>
+                  {p.subtitle}
+                </p>
+              </>
+            )}
           </div>
 
           {p.type !== "cashback" && (
@@ -220,20 +248,13 @@ export default function ProgramCard({
             >
               <EditPill label="Edit terms" on={edit && (() => edit("terms"))} active={active === "terms"} />
               <p className="font-semibold">Terms &amp; Conditions</p>
-              {p.terms.minBillToRedeem ? (
-                <p style={sub}>*Rewards can be used on bills of {money(p.terms.minBillToRedeem)} or more.</p>
-              ) : null}
-              {p.terms.maxRedeemPct && p.terms.maxRedeemPct < 100 ? (
-                <p style={sub}>*Rewards can pay up to {p.terms.maxRedeemPct}% of a bill.</p>
-              ) : null}
-              {p.terms.excludeDiscounted ? (
-                <p style={sub}>*Discounted bills don&apos;t earn rewards.</p>
-              ) : null}
-              {p.terms.notes.map((n, i) => (
-                <p key={i} style={sub}>
-                  *{n}
-                </p>
-              ))}
+              {termsText(p)
+                .split("\n")
+                .map((n, i) => (
+                  <p key={i} style={sub} className="min-h-[1em] whitespace-pre-wrap">
+                    {n}
+                  </p>
+                ))}
             </div>
           )}
         </div>
