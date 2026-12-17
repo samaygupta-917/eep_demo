@@ -269,14 +269,14 @@ export const SEGMENTS: Record<
     label: "Promising",
     hint: "2+ visits, came in the last 45 days, not yet regular",
     tone: "bg-teal-50 text-teal-800 ring-teal-200",
-    dot: "bg-teal-500",
+    dot: "bg-cyan-300",
     idea: "Nudge them towards their next tier",
   },
   loyal: {
     label: "Loyal",
     hint: "6+ visits a year and came in the last 45 days",
     tone: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-    dot: "bg-emerald-500",
+    dot: "bg-green-600",
     idea: "Thank them; early access, double points",
   },
   atRisk: {
@@ -302,6 +302,15 @@ export const SEGMENTS: Record<
   },
 };
 export const SEGMENT_ORDER: Segment[] = ["new", "promising", "loyal", "atRisk", "oneTime", "lost"];
+/** chart colours, the same as the dots beside each segment */
+export const SEGMENT_COLOR: Record<Segment, string> = {
+  new: "#0ea5e9",
+  promising: "#67e8f9",
+  loyal: "#16a34a",
+  atRisk: "#f59e0b",
+  oneTime: "#8b5cf6",
+  lost: "#f43f5e",
+};
 
 export type Spend = "Low" | "Medium" | "High" | "Very high";
 export type DayPref = "Weekday" | "Weekend" | "-";
@@ -429,6 +438,29 @@ export function newVsRepeat(d: ErpData, months = 12, now = new Date()) {
       if (mo === first) out[i].new++;
       else out[i].repeat++;
     }
+  }
+  return out;
+}
+
+/** how many members sat in each segment at the end of every month (this month: today) */
+export function segmentTrend(d: ErpData, months = 12, now = new Date()) {
+  const idx = visitIndex(d);
+  const members = loyaltyOf(d).members;
+  const out: ({ month: string; label: string } & Record<Segment, number>)[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const end = i === 0 ? now : new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59);
+    const day = ymd(end);
+    const row = {
+      month: day.slice(0, 7),
+      label: end.toLocaleDateString("en-CA", { month: "short" }),
+      ...(Object.fromEntries(SEGMENT_ORDER.map((s) => [s, 0])) as Record<Segment, number>),
+    };
+    for (const m of members) {
+      if (m.joinedOn > day) continue;
+      const v = (idx.get(m.id) ?? []).filter((x) => x.date <= day);
+      row[segmentOf(v, m, end)]++;
+    }
+    out.push(row);
   }
   return out;
 }

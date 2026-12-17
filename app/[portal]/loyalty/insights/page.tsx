@@ -20,6 +20,7 @@ import { canAny, isHeadOffice } from "@/lib/perms";
 import {
   EMPTY_FILTER,
   SEGMENTS,
+  SEGMENT_COLOR,
   SEGMENT_ORDER,
   applyFilter,
   canCampaign,
@@ -28,6 +29,7 @@ import {
   tagList,
   type CustomerFilter,
   newVsRepeat,
+  segmentTrend,
   visitsByWeekday,
   type CustomerRow,
   type Segment,
@@ -37,7 +39,7 @@ import LoyaltyNav from "@/components/loyalty/LoyaltyNav";
 import ExportMenu from "@/components/ExportMenu";
 import CustomerFilters from "@/components/loyalty/CustomerFilters";
 import { recs } from "@/lib/erp/ledger";
-import { BarChartBox } from "@/components/charts";
+import { BarChartBox, DonutChart } from "@/components/charts";
 import { Card, NoAccess, PageHeader, StatCard, Table } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 
@@ -46,6 +48,7 @@ export default function InsightsPage() {
   const { data, user } = useStore();
   const rows = useMemo(() => customerRows(data), [data]);
   const trend = useMemo(() => newVsRepeat(data), [data]);
+  const segTrend = useMemo(() => segmentTrend(data), [data]);
   const week = useMemo(() => visitsByWeekday(data), [data]);
   const [f, setF] = useState<CustomerFilter>(EMPTY_FILTER);
   const [panel, setPanel] = useState(false);
@@ -171,6 +174,37 @@ export default function InsightsPage() {
           })}
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card
+          title="Segments month by month"
+          subtitle="Where every member stood at the end of each month: new, loyal, at risk, lost …"
+        >
+          <BarChartBox
+            data={segTrend}
+            xKey="label"
+            stacked
+            height={280}
+            series={SEGMENT_ORDER.map((k) => ({ key: k, label: SEGMENTS[k].label, color: SEGMENT_COLOR[k] }))}
+          />
+        </Card>
+        <Card title="Segments today" subtitle="Click a slice to see who's in it">
+          <DonutChart
+            height={280}
+            unit="members"
+            centerLabel="Members"
+            onSelect={(x) => {
+              const k = SEGMENT_ORDER.find((s) => SEGMENTS[s].label === x.label);
+              if (k) setF({ ...EMPTY_FILTER, segments: [k] });
+            }}
+            data={SEGMENT_ORDER.map((k) => ({
+              label: SEGMENTS[k].label,
+              value: count(k),
+              color: SEGMENT_COLOR[k],
+            }))}
+          />
+        </Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
