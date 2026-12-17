@@ -10,7 +10,7 @@
 import type { ErpData, User } from "../types";
 import { logAudit } from "../audit";
 import { can } from "../perms";
-import { addPoints, loyaltyOf, pointsBalance, tierFor, type LoyaltyMember } from "./loyalty";
+import { addPoints, loyaltyOf, pointsBalance, type LoyaltyMember } from "./loyalty";
 import { getRec, recs, round2 } from "./ledger";
 import { posterText, type Poster } from "./posters";
 
@@ -56,7 +56,7 @@ export interface Campaign {
   poster?: Poster;
 }
 
-export type AutoKey = "thank-you" | "second-visit" | "win-back" | "points-ready" | "milestone" | "tier-up";
+export type AutoKey = "thank-you" | "second-visit" | "win-back" | "points-ready" | "milestone";
 export interface AutoRule {
   on: boolean;
   /** days after the first visit / since the last visit; for "milestone" the visit count */
@@ -69,7 +69,7 @@ export interface AutoSend {
   key: AutoKey;
   memberId: string;
   at: string; // yyyy-mm-dd
-  /** what made it fire, e.g. the milestone number or the tier */
+  /** what made it fire, e.g. the milestone number */
   tag?: string;
 }
 
@@ -159,13 +159,6 @@ const DEFAULT_AUTO: Record<AutoKey, AutoRule> = {
     message: "That's visit number {milestone}, {name}! We've added {offer} to say thank you.",
     channels: ["WhatsApp"],
   },
-  "tier-up": {
-    on: true,
-    days: 0,
-    offer: { kind: "points", value: 100 },
-    message: "Congratulations {name}, you're now {tier}! Enjoy {offer} and faster earning.",
-    channels: ["WhatsApp", "Email"],
-  },
 };
 
 export const AUTO_META: Record<
@@ -201,11 +194,6 @@ export const AUTO_META: Record<
     tag: "Milestone",
     when: (r) => `On every ${r.days}th visit`,
     daysLabel: "Every Nth visit",
-  },
-  "tier-up": {
-    title: "Congratulate members who move up a tier",
-    tag: "Tier",
-    when: () => "When a member reaches a higher tier",
   },
 };
 
@@ -270,7 +258,7 @@ export const SEGMENTS: Record<
     hint: "2+ visits, came in the last 45 days, not yet regular",
     tone: "bg-teal-50 text-teal-800 ring-teal-200",
     dot: "bg-cyan-300",
-    idea: "Nudge them towards their next tier",
+    idea: "Nudge them to come in more often",
   },
   loyal: {
     label: "Loyal",
@@ -332,7 +320,6 @@ export interface CustomerRow {
   days: number[];
   timePref: TimePref;
   points: number;
-  tier: string;
   tags: string[];
   gender: string;
   imported: boolean;
@@ -377,7 +364,6 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
   const rows = L.members.map((m) => {
     const v = idx.get(m.id) ?? [];
     const spend = round2(v.reduce((s, x) => s + x.amount, 0));
-    const spend12 = v.filter((x) => x.date >= yearAgo).reduce((s, x) => s + x.amount, 0);
     const weekend = v.filter((x) => [0, 6].includes(new Date(x.date + "T00:00:00").getDay())).length;
     const buckets = new Map<string, number>();
     for (const x of v) buckets.set(timeBucket(x.time), (buckets.get(timeBucket(x.time)) ?? 0) + 1);
@@ -397,7 +383,6 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
       days: [...new Set(v.map((x) => (new Date(x.date + "T00:00:00").getDay() + 6) % 7))].sort(),
       timePref: top ?? "-",
       points: pointsBalance(d, m.id),
-      tier: tierFor(d, spend12).tier.name,
       tags: m.tags ?? [],
       gender: m.gender ?? "Not specified",
       imported: !!m.imported,
@@ -493,11 +478,11 @@ export function offerText(o: Offer, d?: ErpData) {
 
 export const companyName = (d: ErpData) => d.settings?.firmName?.replace(/ Pvt Ltd$/, "") || "our store";
 
-/** fills {name}, {offer}, {code}, {company}, {points}, {balance}, {tier}, {milestone} */
+/** fills {name}, {offer}, {code}, {company}, {points}, {balance}, {milestone} */
 export function renderMessage(
   d: ErpData,
   text: string,
-  vars: { m?: LoyaltyMember; offer?: Offer; code?: string; tier?: string; milestone?: number },
+  vars: { m?: LoyaltyMember; offer?: Offer; code?: string; milestone?: number },
 ) {
   const pts = loyaltyOf(d).settings.pointsName || "points";
   return text
@@ -507,7 +492,6 @@ export function renderMessage(
     .replace(/\{company\}/g, companyName(d))
     .replace(/\{points\}/g, pts)
     .replace(/\{balance\}/g, String(vars.m ? pointsBalance(d, vars.m.id) : 640))
-    .replace(/\{tier\}/g, vars.tier ?? "Gold")
     .replace(/\{milestone\}/g, String(vars.milestone ?? 10));
 }
 
@@ -946,16 +930,6 @@ export function autoDue(d: ErpData, key: AutoKey, now = new Date(), idx = visitI
           out.push({ m, tag: String(n) });
         break;
       }
-      case "tier-up": {
-        const yearAgo = ymd(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
-        const t = tierFor(
-          d,
-          v.filter((x) => x.date >= yearAgo).reduce((s, x) => s + x.amount, 0),
-        ).tier;
-        const lowest = [...L.settings.tiers].sort((a, b) => a.minSpend - b.minSpend)[0]?.name;
-        if (t.name !== lowest && !sentTo(m.id, t.name)) out.push({ m, tag: t.name });
-        break;
-      }
     }
   }
   return out;
@@ -989,7 +963,7 @@ export function saveAutoRule(d: ErpData, u: User, key: AutoKey, r: AutoRule): st
   if (!canCampaign(u)) return "You can't change auto campaigns";
   if (!r.message.trim()) return "Write the message";
   if (!r.channels.length) return "Pick at least one way to send it";
-  if (key !== "tier-up" && !(r.days > 0)) return "Enter the number of days";
+  if (!(r.days > 0)) return "Enter the number of days";
   const E = engageOf(d);
   const was = E.auto[key].on;
   E.auto[key] = structuredClone(r);
@@ -1356,6 +1330,12 @@ function runAutoQuiet(d: ErpData, t: Date) {
 /** older saved data: add the engagement demo once */
 export function ensureEngage(d: ErpData) {
   if (!d.loyalty?.members.length) return;
+  // tiers were removed: drop the old "moved up a tier" auto campaign and its sends
+  const E = d.loyalty.engage as (EngageData & { auto: Record<string, AutoRule> }) | undefined;
+  if (E?.auto && "tier-up" in E.auto) {
+    delete E.auto["tier-up"];
+    E.autoLog = E.autoLog.filter((x) => (x.key as string) !== "tier-up");
+  }
   seedEngage(d);
   seedExtras(d);
 }
@@ -1477,7 +1457,6 @@ export interface CustomerFilter {
   avgMax?: number;
   timePref: TimePref[];
   stores: string[];
-  tiers: string[];
 }
 
 export const EMPTY_FILTER: CustomerFilter = {
@@ -1490,7 +1469,6 @@ export const EMPTY_FILTER: CustomerFilter = {
   spend: [],
   timePref: [],
   stores: [],
-  tiers: [],
 };
 
 const between = (v: number, lo?: number, hi?: number) =>
@@ -1531,7 +1509,6 @@ export function applyFilter(rows: CustomerRow[], f: CustomerFilter) {
       return false;
     if (f.timePref.length && !f.timePref.includes(r.timePref)) return false;
     if (f.stores.length && !(r.storeId && f.stores.includes(r.storeId))) return false;
-    if (f.tiers.length && !f.tiers.includes(r.tier)) return false;
     return true;
   });
 }
@@ -1613,8 +1590,6 @@ export function filterChips(f: CustomerFilter, storeName: (id: string) => string
     out.push({ label: t, clear: (x) => ({ ...x, timePref: x.timePref.filter((y) => y !== t) }) });
   for (const id of f.stores)
     out.push({ label: storeName(id), clear: (x) => ({ ...x, stores: x.stores.filter((y) => y !== id) }) });
-  for (const t of f.tiers)
-    out.push({ label: t, clear: (x) => ({ ...x, tiers: x.tiers.filter((y) => y !== t) }) });
   return out;
 }
 

@@ -102,7 +102,6 @@ export default function CustomerFilters({
   count,
   tags,
   stores,
-  tiers,
 }: {
   open: boolean;
   f: CustomerFilter;
@@ -111,7 +110,6 @@ export default function CustomerFilters({
   count: number;
   tags: string[];
   stores: { id: string; name: string }[];
-  tiers: string[];
 }) {
   useEffect(() => {
     if (!open) return;
@@ -281,13 +279,6 @@ export default function CustomerFilters({
               opts={stores.map((s) => ({ v: s.id, label: s.name }))}
               on={(v) => f.stores.includes(v)}
               toggle={(v) => up({ stores: flip(f.stores, v) })}
-            />
-          </Section>
-          <Section title="Tier">
-            <Chips
-              opts={tiers.map((t) => ({ v: t, label: t }))}
-              on={(v) => f.tiers.includes(v)}
-              toggle={(v) => up({ tiers: flip(f.tiers, v) })}
             />
           </Section>
         </div>

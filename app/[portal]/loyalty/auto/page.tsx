@@ -26,7 +26,7 @@ import LoyaltyNav from "@/components/loyalty/LoyaltyNav";
 import { Card, Modal, NoAccess, PageHeader, StatCard, Table } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 
-const ORDER: AutoKey[] = ["thank-you", "second-visit", "win-back", "points-ready", "tier-up", "milestone"];
+const ORDER: AutoKey[] = ["thank-you", "second-visit", "win-back", "points-ready", "milestone"];
 
 export default function AutoCampaignsPage() {
   const { data, user, run } = useStore();
@@ -295,8 +295,7 @@ export default function AutoCampaignsPage() {
                 onChange={(e) => setEdit({ ...edit, r: { ...edit.r, message: e.target.value } })}
               />
               <span className="mt-1 block text-xs text-slate-500">
-                Use {"{name}"}, {"{offer}"}, {"{code}"}, {"{company}"}, {"{points}"}, {"{balance}"},{" "}
-                {"{tier}"}
+                Use {"{name}"}, {"{offer}"}, {"{code}"}, {"{company}"}, {"{points}"}, {"{balance}"}
               </span>
             </label>
             <div className="flex flex-wrap gap-3 text-sm">

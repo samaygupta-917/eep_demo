@@ -246,14 +246,14 @@ lib/
 ## Loyalty & rewards (Reelo-style) — "Maple Points"
 
 - **Loyalty** is in the sidebar for admin, reps and store managers. Executives can view it but not change anything.
-- **Members:** client name, contact no., email, birthday, anniversary, notes and consent to messages. Search by name, phone or email, filter by tier, export to CSV, and open a full view.
+- **Members:** client name, contact no., email, birthday, anniversary, notes and consent to messages. Search by name, phone or email, export to CSV, and open a full view.
 - **Member page:**
   - points balance and its dollar value
-  - total spend, visits, average bill and tier progress
+  - total spend, visits and average bill
   - points history and bills
   - Edit, Adjust points (admin), and a WhatsApp message with the balance
 - **At the till:** find a member by phone or name (Enter picks the first match), or add a new one with "+".
-  - Points earned: `points per $1 × tier multiplier` on what was paid in money.
+  - Points earned: `points per $1` on what was paid in money, the same for every member.
   - Points can be used as a **Points** payment, up to the member's balance and the "most of a bill" %.
   - The receipt and WhatsApp bill show points used, earned and the balance.
   - Returns take back the share of points earned.
@@ -262,9 +262,8 @@ lib/
   - points per $1 and the value of a point
   - points needed to redeem and the most of a bill points can pay
   - welcome, birthday and anniversary bonuses
-  - tiers by 12-month spend, each with a multiplier
 
-  Defaults: 1 pt per $1, 1 pt = $0.05, redeem from 100 pts, up to 50% of a bill; Silver / Gold $500+ ×1.25 / Platinum $1,500+ ×1.5; welcome 50, birthday 200, anniversary 150.
+  Defaults: 1 pt per $1, 1 pt = $0.05, redeem from 100 pts, up to 50% of a bill; welcome 50, birthday 200, anniversary 150.
 - **Accounting:**
   - Earning points posts nothing.
   - Using points is a "Points" payment posted to **Loyalty Rewards** (expense 5265), so sales stay at full value and the reward shows as a cost.

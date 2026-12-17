@@ -20,7 +20,6 @@ import {
   memberStats,
   pendingWishes,
   saveMember,
-  TIER_TONE,
   wishText,
   type Celebration,
   type LoyaltySettings,
@@ -115,7 +114,6 @@ export default function LoyaltyPage() {
   const { data, user, run } = useStore();
   const [tab, setTab] = useState<Tab>("members");
   const [q, setQ] = useState("");
-  const [tier, setTier] = useState("all");
   const [span, setSpan] = useState(7);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -145,18 +143,17 @@ export default function LoyaltyPage() {
   const s = q.trim().toLowerCase();
   const shown = rows.filter(
     ({ m, s: st }) =>
-      (tier === "all" || st.tier.name === tier) &&
-      (!s ||
-        m.name.toLowerCase().includes(s) ||
-        m.email.toLowerCase().includes(s) ||
-        m.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "~")),
+      !s ||
+      m.name.toLowerCase().includes(s) ||
+      m.email.toLowerCase().includes(s) ||
+      m.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "~"),
   );
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Loyalty & rewards"
-        subtitle={`Members, ${P}, tiers and birthday / anniversary wishes. ${P} are earned on every counter bill and used at the till.`}
+        subtitle={`Members, ${P} and birthday / anniversary wishes. ${P} are earned on every counter bill and used at the till.`}
         actions={
           <>
             <ExportMenu
@@ -168,7 +165,6 @@ export default function LoyaltyPage() {
                   Email: m.email,
                   Birthday: m.birthday,
                   Anniversary: m.anniversary,
-                  Tier: st.tier.name,
                   Points: st.points,
                   Visits: st.visits,
                   "Total Spend": st.spend,
@@ -245,17 +241,11 @@ export default function LoyaltyPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <select className="input w-auto" value={tier} onChange={(e) => setTier(e.target.value)}>
-              <option value="all">All tiers</option>
-              {L.settings.tiers.map((t) => (
-                <option key={t.name}>{t.name}</option>
-              ))}
-            </select>
             <span className="ml-auto text-sm text-slate-500">{shown.length} members</span>
           </div>
           <Table
             empty={!shown.length}
-            fullState={{ q, tier }}
+            fullState={{ q }}
             head={
               <tr>
                 <th className="th">Client Name</th>
@@ -263,7 +253,6 @@ export default function LoyaltyPage() {
                 <th className="th">Email</th>
                 <th className="th">Birthday</th>
                 <th className="th">Anniversary</th>
-                <th className="th">Tier</th>
                 <th className="th text-right">Visits</th>
                 <th className="th text-right">Total Spend</th>
                 <th className="th">Last Visit</th>
@@ -282,11 +271,6 @@ export default function LoyaltyPage() {
                 <td className="td">{m.email || "-"}</td>
                 <td className="td">{dayMonth(m.birthday)}</td>
                 <td className="td">{dayMonth(m.anniversary)}</td>
-                <td className="td">
-                  <span className={`badge ring-1 ${TIER_TONE[st.tier.name] ?? TIER_TONE.Silver}`}>
-                    {st.tier.name}
-                  </span>
-                </td>
                 <td className="td text-right tabular-nums">{st.visits}</td>
                 <td className="td text-right tabular-nums">{fmtMoney(st.spend)}</td>
                 <td className="td">{st.lastVisit ? fmtDate(st.lastVisit) : "-"}</td>
@@ -410,8 +394,8 @@ export default function LoyaltyPage() {
       {tab === "rules" && L.settings.program?.active && (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
           <b>{L.settings.program.title}</b> from the programme builder is live, so bills earn by its rules.
-          The earning rate and tiers below only apply if it&apos;s paused. Bonuses (welcome, birthday,
-          anniversary) still apply.{" "}
+          The earning rate below only applies if it&apos;s paused. Bonuses (welcome, birthday, anniversary)
+          still apply.{" "}
           <Link href="/admin/loyalty/program" className="font-medium underline">
             Open the builder
           </Link>
@@ -501,7 +485,7 @@ function Rules({ settings, editable }: { settings: LoyaltySettings; editable: bo
             {num(
               "earnPerDollar",
               `${f.pointsName || "Maple Points"} per $1 spent`,
-              "Before the tier multiplier",
+              "Every member earns at the same rate",
               "0.1",
             )}
             {num("pointValue", "Value of 1 point ($)", "What a point is worth at the till", "0.01")}
@@ -518,52 +502,6 @@ function Rules({ settings, editable }: { settings: LoyaltySettings; editable: bo
               "Anniversary bonus (points)",
               "Given with the anniversary wish, once a year",
             )}
-            <div className="sm:col-span-2">
-              <p className="label">Tiers (by spend in the last 12 months)</p>
-              <div className="space-y-2">
-                {f.tiers.map((t, i) => (
-                  <div key={i} className="grid grid-cols-3 gap-2">
-                    <input
-                      className="input"
-                      aria-label="Tier name"
-                      disabled={!editable}
-                      value={t.name}
-                      onChange={(e) => {
-                        const tiers = [...f.tiers];
-                        tiers[i] = { ...t, name: e.target.value };
-                        setF({ ...f, tiers });
-                      }}
-                    />
-                    <input
-                      className="input"
-                      type="number"
-                      aria-label="Spend from ($)"
-                      disabled={!editable || i === 0}
-                      value={t.minSpend}
-                      onChange={(e) => {
-                        const tiers = [...f.tiers];
-                        tiers[i] = { ...t, minSpend: Number(e.target.value) };
-                        setF({ ...f, tiers });
-                      }}
-                    />
-                    <input
-                      className="input"
-                      type="number"
-                      step="0.05"
-                      aria-label="Points multiplier"
-                      disabled={!editable}
-                      value={t.multiplier}
-                      onChange={(e) => {
-                        const tiers = [...f.tiers];
-                        tiers[i] = { ...t, multiplier: Number(e.target.value) };
-                        setF({ ...f, tiers });
-                      }}
-                    />
-                  </div>
-                ))}
-                <p className="text-xs text-slate-500">Name · spend from ($) · points multiplier</p>
-              </div>
-            </div>
             {editable && (
               <div className="flex items-center justify-end gap-3 sm:col-span-2">
                 {saved && <span className="text-sm text-teal-700">Saved ✓</span>}
@@ -580,15 +518,8 @@ function Rules({ settings, editable }: { settings: LoyaltySettings; editable: bo
             <b>
               {Math.floor(100 * f.earnPerDollar)} {f.pointsName || "Maple Points"}
             </b>{" "}
-            as {f.tiers[0]?.name}, worth <b>{fmtMoney(100 * f.earnPerDollar * f.pointValue)}</b> (
-            {back.toFixed(1)}% back).
+            worth <b>{fmtMoney(100 * f.earnPerDollar * f.pointValue)}</b> ({back.toFixed(1)}% back).
           </li>
-          {f.tiers.slice(1).map((t) => (
-            <li key={t.name}>
-              {t.name} (spend {fmtMoney(t.minSpend)}+ a year): ×{t.multiplier} →{" "}
-              {(back * t.multiplier).toFixed(1)}% back.
-            </li>
-          ))}
           <li>
             Points can be used from <b>{f.minRedeem}</b> points ({fmtMoney(f.minRedeem * f.pointValue)}), for
             up to <b>{f.maxRedeemPct}%</b> of a bill.

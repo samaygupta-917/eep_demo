@@ -4,7 +4,7 @@
 //  - Amount spent: points for every $ spent, with rewards to unlock at points milestones.
 //  - Visits: points for every visit, with rewards at visit milestones.
 // Every counter bill earns by these rules once the
-// programme is live. Until then, the original Maple Points rules (points per $ × tier) still apply.
+// programme is live. Until then, the original Maple Points rules (points per $) still apply.
 
 import type { ErpData } from "../types";
 import { round2 } from "./ledger";

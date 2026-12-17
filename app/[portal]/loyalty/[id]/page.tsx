@@ -17,7 +17,6 @@ import {
   memberStats,
   pointsLabel,
   saveMember,
-  TIER_TONE,
 } from "@/lib/erp/loyalty";
 import { getRec, recs } from "@/lib/erp/ledger";
 import { Card, Modal, NoAccess, StatCard, Table } from "@/components/ui";
@@ -67,7 +66,6 @@ export default function MemberPage() {
     .txns.filter((t) => t.memberId === m.id)
     .sort((a, b) => b.date.localeCompare(a.date));
   const home = m.storeId ? getRec(data, "store", m.storeId) : undefined;
-  const pct = st.next ? Math.min(100, (st.spend12 / st.next.minSpend) * 100) : 100;
   const billHref = (no: string) => {
     const b = recs(data, "pos-invoice").find((x) => x.name === no);
     return b ? `/${portal}/app/pos-invoice/${b.id}` : null;
@@ -93,9 +91,6 @@ export default function MemberPage() {
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
             {m.name}
-            <span className={`badge ring-1 ${TIER_TONE[st.tier.name] ?? TIER_TONE.Silver}`}>
-              {st.tier.name}
-            </span>
           </h1>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
             <span className="flex items-center gap-1.5">
@@ -165,9 +160,9 @@ export default function MemberPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div>
         <Card title="Client details">
-          <dl className="space-y-3 text-sm">
+          <dl className="grid gap-x-10 gap-y-3 text-sm md:grid-cols-2">
             {[
               ["Client name", m.name],
               ["Contact no.", m.phone],
@@ -227,43 +222,6 @@ export default function MemberPage() {
             )}
           </div>
         </Card>
-        <div className="lg:col-span-2">
-          <Card title="Tier" subtitle="By spend in the last 12 months">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-sm text-slate-500">Current tier</p>
-                <p className="text-xl font-semibold text-slate-900">
-                  {st.tier.name}{" "}
-                  <span className="text-sm font-normal text-slate-500">
-                    · ×{st.tier.multiplier} {P}
-                  </span>
-                </p>
-              </div>
-              <p className="text-right text-sm text-slate-600">
-                {st.next ? (
-                  <>
-                    {fmtMoney(st.toNext)} more to <b>{st.next.name}</b>
-                  </>
-                ) : (
-                  "Top tier 🎉"
-                )}
-              </p>
-            </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-900/[0.06]">
-              <div
-                className="share-seg h-full rounded-full bg-gradient-to-r from-rose-300 via-violet-400 to-teal-400"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <div className="mt-2 flex justify-between text-xs text-slate-500">
-              {s.tiers.map((t) => (
-                <span key={t.name}>
-                  {t.name} {fmtMoney(t.minSpend)}+
-                </span>
-              ))}
-            </div>
-          </Card>
-        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

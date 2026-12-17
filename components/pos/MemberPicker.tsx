@@ -10,7 +10,6 @@ import {
   phoneKey,
   pointsLabel,
   saveMember,
-  TIER_TONE,
   loyaltySettings,
 } from "@/lib/erp/loyalty";
 import { Modal } from "@/components/ui";
@@ -50,12 +49,7 @@ export default function MemberPicker({
             .slice(0, 2)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
-            {m.name}
-            <span className={`badge ring-1 ${TIER_TONE[st.tier.name] ?? TIER_TONE.Silver}`}>
-              {st.tier.name}
-            </span>
-          </p>
+          <p className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">{m.name}</p>
           <p className="truncate text-xs text-slate-500">
             {st.points.toLocaleString("en-CA")} {pointsLabel(data)} ({fmtMoney(st.points * s.pointValue)}) ·{" "}
             {m.phone}

@@ -70,7 +70,6 @@ export default function InsightsPage() {
   }));
   const storeName = (id: string) => stores.find((x) => x.id === id)?.name ?? id;
   const chips = filterChips(f, storeName);
-  const tiers = (data.loyalty?.settings.tiers ?? []).map((t) => t.name);
   const onlySeg = chips.length === 1 && f.segments.length === 1 && !f.q.trim() ? f.segments[0] : null;
   const sendTo = (ids: string[]) => router.push(`/admin/loyalty/campaigns?ids=${ids.join(",")}`);
 
@@ -99,7 +98,6 @@ export default function InsightsPage() {
                 "Spend level": r.spendLevel,
                 "Shops on": r.dayPref,
                 "Time of day": r.timePref,
-                Tier: r.tier,
                 [P]: r.points,
                 "Agreed to messages": r.m.optIn ? "Yes" : "No",
               }))
@@ -401,7 +399,6 @@ export default function InsightsPage() {
         count={shown.length}
         tags={tagList(data)}
         stores={stores}
-        tiers={tiers}
       />
     </div>
   );

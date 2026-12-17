@@ -1,5 +1,5 @@
 // Loyalty programme (Reelo-style): members with their contact details, birthday and anniversary;
-// points earned on every counter bill, redeemed at the till like a voucher, tiers by yearly spend,
+// points earned on every counter bill, redeemed at the till like a voucher,
 // and bonus points with a wish on birthdays and anniversaries.
 //
 // Accounting: earning points posts nothing. Redeeming is a "Points" payment on the POS bill, posted
@@ -51,12 +51,6 @@ export interface PointsTxn {
   by?: string;
 }
 
-export interface Tier {
-  name: string;
-  minSpend: number; // spend in the last 12 months
-  multiplier: number;
-}
-
 export interface LoyaltySettings {
   enabled: boolean;
   pointsName?: string; // what customers see, e.g. "Maple Points"
@@ -67,7 +61,6 @@ export interface LoyaltySettings {
   welcomeBonus: number;
   birthdayBonus: number;
   anniversaryBonus: number;
-  tiers: Tier[];
   /** the programme designed in the loyalty builder; once active it sets how bills earn */
   program?: import("./loyaltyProgram").LoyaltyProgram;
 }
@@ -109,11 +102,6 @@ export const DEFAULT_LOYALTY: LoyaltySettings = {
   welcomeBonus: 50,
   birthdayBonus: 200,
   anniversaryBonus: 150,
-  tiers: [
-    { name: "Silver", minSpend: 0, multiplier: 1 },
-    { name: "Gold", minSpend: 500, multiplier: 1.25 },
-    { name: "Platinum", minSpend: 1500, multiplier: 1.5 },
-  ],
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -178,24 +166,8 @@ export function memberStats(d: ErpData, id: string, now = new Date()) {
     points: pointsBalance(d, id),
     earned,
     redeemed,
-    ...tierFor(d, spend12),
   };
 }
-
-/** tier from the last 12 months' spend, and how far to the next one */
-export function tierFor(d: ErpData, spend12: number) {
-  const tiers = [...loyaltySettings(d).tiers].sort((a, b) => a.minSpend - b.minSpend);
-  let tier = tiers[0];
-  for (const t of tiers) if (spend12 >= t.minSpend) tier = t;
-  const next = tiers.find((t) => t.minSpend > spend12);
-  return { tier, next, toNext: next ? round2(next.minSpend - spend12) : 0 };
-}
-
-export const TIER_TONE: Record<string, string> = {
-  Silver: "bg-slate-100 text-slate-700 ring-slate-200",
-  Gold: "bg-amber-50 text-amber-700 ring-amber-200",
-  Platinum: "bg-violet-50 text-violet-700 ring-violet-200",
-};
 
 export function findMembers(d: ErpData, q: string, limit = 8) {
   const s = q.trim().toLowerCase();
@@ -277,7 +249,7 @@ export function addPoints(
 
 /**
  * Points one bill earns: by the live programme from the loyalty builder if there is one,
- * otherwise points per $ × the member's tier multiplier.
+ * otherwise the same points per $ for everyone.
  */
 export function earnFor(
   d: ErpData,
@@ -287,20 +259,18 @@ export function earnFor(
 ) {
   const s = loyaltySettings(d);
   const st = memberId ? memberStats(d, memberId, opts.now) : null;
-  const tier = st ? st.tier : tierFor(d, 0).tier;
   const p = programEarn(d, amount, st?.spend ?? 0, opts);
-  if (p) return { points: p.points, note: p.note, tier };
+  if (p) return { points: p.points, note: p.note };
   return {
-    points: Math.floor(Math.max(0, amount) * s.earnPerDollar * tier.multiplier),
-    note: `${tier.name} ×${tier.multiplier}`,
-    tier,
+    points: Math.floor(Math.max(0, amount) * s.earnPerDollar),
+    note: `${s.earnPerDollar} per $1`,
   };
 }
 
 /** points for a bill entered by hand at the counter ("customer being served") */
 export function pointsForBill(d: ErpData, memberId: string | undefined, amount: number) {
   const e = earnFor(d, memberId, amount);
-  return { points: e.points, tier: e.tier, note: e.note };
+  return { points: e.points, note: e.note };
 }
 
 /** gives a member points for a bill entered by hand; an invoice number earns points only once */
@@ -741,7 +711,6 @@ export function seedLoyalty(d: ErpData, now = new Date()) {
     if (m.joinedOn > b.postingDate) continue;
     b.loyaltyMember = m.id;
     b.loyaltyMemberName = m.name;
-    const tier = memberStats(d, m.id, new Date(b.postingDate + "T00:00:00")).tier;
     // in today's open shifts, some members pay part of the bill with points (posted like the till does)
     let usedValue = 0;
     const shiftOpen = recs(d, "pos-opening-entry").find((o) => o.name === b.openingEntry)?.status === "Open";
@@ -777,9 +746,7 @@ export function seedLoyalty(d: ErpData, now = new Date()) {
         });
       }
     }
-    const earned = Math.floor(
-      (Number(b.roundedTotal) - usedValue) * L.settings.earnPerDollar * tier.multiplier,
-    );
+    const earned = Math.floor((Number(b.roundedTotal) - usedValue) * L.settings.earnPerDollar);
     b.pointsEarned = earned;
     b.pointsRedeemed ??= 0;
     if (earned)
@@ -790,7 +757,7 @@ export function seedLoyalty(d: ErpData, now = new Date()) {
         kind: "earn",
         points: earned,
         billNo: b.name,
-        note: `${tier.name} ×${tier.multiplier}`,
+        note: `${L.settings.earnPerDollar} per $1`,
       });
     b.pointsBalance = pointsBalance(d, m.id);
   }
