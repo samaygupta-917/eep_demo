@@ -18,6 +18,7 @@ import { fmtMoney, SECTION_META, uid } from "@/lib/utils";
 import { recs } from "@/lib/erp/ledger";
 import { ALL_PERMS, PERMS, ROLE_META, STAFF_ROLES, can, limitsOf, permsOf, type Perm } from "@/lib/perms";
 import { logAudit } from "@/lib/audit";
+import PasswordInput from "@/components/PasswordInput";
 
 const ALL: Section[] = ["grocery", "bright-idea", "raw-material"];
 
@@ -359,9 +360,9 @@ function UserForm({
         />
       </Field>
       <Field label="Password">
-        <input
-          className="input"
+        <PasswordInput
           required
+          autoComplete="new-password"
           value={f.password}
           onChange={(e) => setF({ ...f, password: e.target.value })}
         />

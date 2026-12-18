@@ -46,34 +46,36 @@ export default function ExecOperations({ base }: { base: string }) {
         subtitle={`All stores ${s(v.stores, "All stores")}${hasPrev ? ` · ${s(v.stores, "Change")} on the 14 days before` : ` · top: ${s(v.stores, "Top store")}`}`}
         action={more("store-performance")}
       >
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr>
-              <th className="th">Store</th>
-              <th className="th text-right">Sales</th>
-              <th className="th text-right">Avg bill</th>
-              <th className="th text-right">{hasPrev ? "Change" : "Bills"}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {v.stores.rows.slice(0, 6).map((r) => (
-              <tr key={r.store}>
-                <td className="td font-medium text-slate-900">{String(r.store).replace(" Store", "")}</td>
-                <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
-                <td className="td text-right tabular-nums">{fmtMoney(r.avgBill)}</td>
-                <td className="td text-right">
-                  {!hasPrev ? (
-                    <span className="tabular-nums">{r.bills}</span>
-                  ) : r.change === null ? (
-                    <Badge tone="info">New</Badge>
-                  ) : (
-                    <ChangeChip value={r.change} />
-                  )}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr>
+                <th className="th">Store</th>
+                <th className="th text-right">Sales</th>
+                <th className="th text-right">Avg bill</th>
+                <th className="th text-right">{hasPrev ? "Change" : "Bills"}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {v.stores.rows.slice(0, 6).map((r) => (
+                <tr key={r.store}>
+                  <td className="td font-medium text-slate-900">{String(r.store).replace(" Store", "")}</td>
+                  <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
+                  <td className="td text-right tabular-nums">{fmtMoney(r.avgBill)}</td>
+                  <td className="td text-right">
+                    {!hasPrev ? (
+                      <span className="tabular-nums">{r.bills}</span>
+                    ) : r.change === null ? (
+                      <Badge tone="info">New</Badge>
+                    ) : (
+                      <ChangeChip value={r.change} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card
@@ -81,34 +83,36 @@ export default function ExecOperations({ base }: { base: string }) {
         subtitle={`${s(v.team, "Team sales")} sold · ${s(v.team, "Commission due")} commission · ${s(v.team, "On target")} on target`}
         action={more("sales-team")}
       >
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr>
-              <th className="th">Salesperson</th>
-              <th className="th text-right">Sales</th>
-              <th className="th text-right">Of target</th>
-              <th className="th text-right">Commission</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {v.team.rows.slice(0, 6).map((r) => (
-              <tr key={r.rep}>
-                <td className="td font-medium text-slate-900">{r.rep}</td>
-                <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
-                <td className="td text-right tabular-nums">
-                  <span
-                    className={
-                      r.achieved >= 100 ? "text-emerald-700" : r.achieved < 50 ? "text-amber-700" : ""
-                    }
-                  >
-                    {Math.round(r.achieved)}%
-                  </span>
-                </td>
-                <td className="td text-right tabular-nums">{fmtMoney(r.commission)}</td>
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr>
+                <th className="th">Salesperson</th>
+                <th className="th text-right">Sales</th>
+                <th className="th text-right">Of target</th>
+                <th className="th text-right">Commission</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {v.team.rows.slice(0, 6).map((r) => (
+                <tr key={r.rep}>
+                  <td className="td font-medium text-slate-900">{r.rep}</td>
+                  <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
+                  <td className="td text-right tabular-nums">
+                    <span
+                      className={
+                        r.achieved >= 100 ? "text-emerald-700" : r.achieved < 50 ? "text-amber-700" : ""
+                      }
+                    >
+                      {Math.round(r.achieved)}%
+                    </span>
+                  </td>
+                  <td className="td text-right tabular-nums">{fmtMoney(r.commission)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card
@@ -116,28 +120,30 @@ export default function ExecOperations({ base }: { base: string }) {
         subtitle={`Top: ${s(v.cats, "Top category")} · ${s(v.cats, "Need buying")} need buying`}
         action={more("category-performance")}
       >
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr>
-              <th className="th">Category</th>
-              <th className="th text-right">Sales</th>
-              <th className="th text-right">Margin</th>
-              <th className="th text-right">Days of cover</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {v.cats.rows.slice(0, 6).map((r) => (
-              <tr key={r.category}>
-                <td className="td font-medium text-slate-900">
-                  {r.category} {r.toBuy > 0 && <Badge tone="warn">buy</Badge>}
-                </td>
-                <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
-                <td className="td text-right tabular-nums">{r.margin.toFixed(1)}%</td>
-                <td className="td text-right tabular-nums">{r.cover ?? "-"}</td>
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr>
+                <th className="th">Category</th>
+                <th className="th text-right">Sales</th>
+                <th className="th text-right">Margin</th>
+                <th className="th text-right">Days of cover</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {v.cats.rows.slice(0, 6).map((r) => (
+                <tr key={r.category}>
+                  <td className="td font-medium text-slate-900">
+                    {r.category} {r.toBuy > 0 && <Badge tone="warn">buy</Badge>}
+                  </td>
+                  <td className="td text-right tabular-nums">{fmtMoney(r.sales)}</td>
+                  <td className="td text-right tabular-nums">{r.margin.toFixed(1)}%</td>
+                  <td className="td text-right tabular-nums">{r.cover ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card

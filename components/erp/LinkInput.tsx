@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 
 export type Opt = { value: string; label: string; hint?: string };
 
-/** searchable dropdown for picking a customer, item, account and so on */
+/** where the list goes: under the field, or above it when there isn't room below */
+type Spot = { left: number; width: number; top?: number; bottom?: number; maxHeight: number };
+
+/** searchable dropdown for picking a customer, item, account and so on.
+ * The list is drawn on top of the page (not inside the field's box), so tables and cards can't cut it off. */
 export default function LinkInput({
   value,
   options,
@@ -25,6 +30,8 @@ export default function LinkInput({
   const [q, setQ] = useState("");
   const [hi, setHi] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [spot, setSpot] = useState<Spot | null>(null);
   const current = options.find((o) => o.value === value);
 
   const shown = useMemo(() => {
@@ -37,10 +44,34 @@ export default function LinkInput({
   useEffect(() => {
     if (!open) return;
     const h = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !list.current?.contains(t)) setOpen(false);
     };
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+
+  // keep the list stuck to the field while the page scrolls or resizes
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.max(r.width, 240);
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+      const below = window.innerHeight - r.bottom - 12;
+      const above = r.top - 12;
+      if (below >= 200 || below >= above)
+        setSpot({ left, width, top: r.bottom + 4, maxHeight: Math.min(256, below) });
+      else setSpot({ left, width, bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(256, above) });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
 
   const pick = (o: Opt) => {
@@ -90,27 +121,34 @@ export default function LinkInput({
           className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
         />
       </div>
-      {open && (
-        <ul className="absolute z-40 mt-1 max-h-64 w-full min-w-[240px] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl">
-          {shown.map((o, i) => (
-            <li key={o.value}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(o)}
-                onMouseEnter={() => setHi(i)}
-                className={`flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-sm ${i === hi ? "bg-slate-100" : ""}`}
-              >
-                <span className="truncate text-slate-800">{o.label}</span>
-                {o.hint && o.hint !== o.label && (
-                  <span className="ml-auto shrink-0 text-xs text-slate-400">{o.hint}</span>
-                )}
-              </button>
-            </li>
-          ))}
-          {!shown.length && <li className="px-3 py-2 text-sm text-slate-500">No matches</li>}
-        </ul>
-      )}
+      {open &&
+        spot &&
+        createPortal(
+          <ul
+            ref={list}
+            style={spot}
+            className="fixed z-[70] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
+          >
+            {shown.map((o, i) => (
+              <li key={o.value}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(o)}
+                  onMouseEnter={() => setHi(i)}
+                  className={`flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-sm ${i === hi ? "bg-slate-100" : ""}`}
+                >
+                  <span className="truncate text-slate-800">{o.label}</span>
+                  {o.hint && o.hint !== o.label && (
+                    <span className="ml-auto shrink-0 text-xs text-slate-400">{o.hint}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+            {!shown.length && <li className="px-3 py-2 text-sm text-slate-500">No matches</li>}
+          </ul>,
+          document.body,
+        )}
     </div>
   );
 }

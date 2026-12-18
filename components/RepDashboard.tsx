@@ -107,41 +107,43 @@ export default function RepDashboard() {
               aria-label="Search products"
             />
           </div>
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr>
-                <th className="th">Product</th>
-                <th className="th text-right">Free</th>
-                <th className="th text-right">Price</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((s) => (
-                <tr key={s.code}>
-                  <td className="td">
-                    <p className="font-medium text-slate-900">{s.name}</p>
-                    <p className="text-xs text-slate-500">{s.group}</p>
-                  </td>
-                  <td className="td text-right tabular-nums">
-                    {s.free} {s.uom}
-                    <span className="block">
-                      <Badge tone={s.status === "Out" ? "danger" : s.status === "Low" ? "warn" : "good"}>
-                        {s.status}
-                      </Badge>
-                    </span>
-                  </td>
-                  <td className="td text-right font-medium tabular-nums">{fmtMoney(s.price)}</td>
-                </tr>
-              ))}
-              {!items.length && (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
                 <tr>
-                  <td colSpan={3} className="td py-6 text-center text-slate-500">
-                    No product matches.
-                  </td>
+                  <th className="th">Product</th>
+                  <th className="th text-right">Free</th>
+                  <th className="th text-right">Price</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((s) => (
+                  <tr key={s.code}>
+                    <td className="td">
+                      <p className="font-medium text-slate-900">{s.name}</p>
+                      <p className="text-xs text-slate-500">{s.group}</p>
+                    </td>
+                    <td className="td text-right tabular-nums">
+                      {s.free} {s.uom}
+                      <span className="block">
+                        <Badge tone={s.status === "Out" ? "danger" : s.status === "Low" ? "warn" : "good"}>
+                          {s.status}
+                        </Badge>
+                      </span>
+                    </td>
+                    <td className="td text-right font-medium tabular-nums">{fmtMoney(s.price)}</td>
+                  </tr>
+                ))}
+                {!items.length && (
+                  <tr>
+                    <td colSpan={3} className="td py-6 text-center text-slate-500">
+                      No product matches.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         <Card title="Client credit limits" subtitle="Least credit left first">
@@ -155,35 +157,37 @@ export default function RepDashboard() {
               aria-label="Search clients"
             />
           </div>
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr>
-                <th className="th">Client</th>
-                <th className="th text-right">Limit</th>
-                <th className="th text-right">Owes</th>
-                <th className="th text-right">Left</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {clients.map((c) => (
-                <tr key={c.name}>
-                  <td className="td">
-                    <p className="font-medium text-slate-900">{c.name}</p>
-                    {c.status !== "OK" && c.status !== "No limit" && (
-                      <Badge tone={c.status === "Over limit" ? "danger" : "warn"}>{c.status}</Badge>
-                    )}
-                  </td>
-                  <td className="td text-right tabular-nums">{c.limit ? fmtMoney(c.limit) : "-"}</td>
-                  <td className="td text-right tabular-nums">{fmtMoney(c.due)}</td>
-                  <td
-                    className={`td text-right font-medium tabular-nums ${c.left !== null && c.left <= 0 ? "text-red-700" : "text-emerald-700"}`}
-                  >
-                    {c.left === null ? "No limit" : fmtMoney(c.left)}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="th">Client</th>
+                  <th className="th text-right">Limit</th>
+                  <th className="th text-right">Owes</th>
+                  <th className="th text-right">Left</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {clients.map((c) => (
+                  <tr key={c.name}>
+                    <td className="td">
+                      <p className="font-medium text-slate-900">{c.name}</p>
+                      {c.status !== "OK" && c.status !== "No limit" && (
+                        <Badge tone={c.status === "Over limit" ? "danger" : "warn"}>{c.status}</Badge>
+                      )}
+                    </td>
+                    <td className="td text-right tabular-nums">{c.limit ? fmtMoney(c.limit) : "-"}</td>
+                    <td className="td text-right tabular-nums">{fmtMoney(c.due)}</td>
+                    <td
+                      className={`td text-right font-medium tabular-nums ${c.left !== null && c.left <= 0 ? "text-red-700" : "text-emerald-700"}`}
+                    >
+                      {c.left === null ? "No limit" : fmtMoney(c.left)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       </div>
 

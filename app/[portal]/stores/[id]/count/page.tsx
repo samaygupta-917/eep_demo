@@ -206,24 +206,26 @@ export default function StoreCount() {
                 {open && (
                   <div className="bg-slate-50 px-4 pb-3 pl-11">
                     {c.note && <p className="pb-2 text-sm text-slate-600">“{c.note}”</p>}
-                    <table className="min-w-full text-sm">
-                      <tbody>
-                        {(c.rows ?? []).map((r) => (
-                          <tr key={r.itemCode}>
-                            <td className="py-1 pr-4">{r.itemName}</td>
-                            <td className="py-1 pr-4 text-right tabular-nums text-slate-500">
-                              system {r.systemQty}
-                            </td>
-                            <td className="py-1 pr-4 text-right tabular-nums">counted {r.countedQty}</td>
-                            <td
-                              className={`py-1 text-right tabular-nums ${r.diff < 0 ? "text-red-700" : r.diff > 0 ? "text-amber-700" : "text-emerald-700"}`}
-                            >
-                              {r.diff ? (r.diff > 0 ? "+" : "") + r.diff : "OK"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full text-sm">
+                        <tbody>
+                          {(c.rows ?? []).map((r) => (
+                            <tr key={r.itemCode}>
+                              <td className="py-1 pr-4">{r.itemName}</td>
+                              <td className="py-1 pr-4 text-right tabular-nums text-slate-500">
+                                system {r.systemQty}
+                              </td>
+                              <td className="py-1 pr-4 text-right tabular-nums">counted {r.countedQty}</td>
+                              <td
+                                className={`py-1 text-right tabular-nums ${r.diff < 0 ? "text-red-700" : r.diff > 0 ? "text-amber-700" : "text-emerald-700"}`}
+                              >
+                                {r.diff ? (r.diff > 0 ? "+" : "") + r.diff : "OK"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </li>

@@ -106,7 +106,7 @@ export default function CustomerBehaviour({
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
           <p className="mb-2 text-sm font-semibold text-slate-900">Busiest days of the week</p>
           <BarChartBox
@@ -119,33 +119,35 @@ export default function CustomerBehaviour({
         </div>
         <div>
           <p className="mb-2 text-sm font-semibold text-slate-900">Best customers</p>
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr>
-                <th className="th">Customer</th>
-                <th className="th text-right">Bills</th>
-                <th className="th text-right">Spend</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {c.top.map((t) => (
-                <tr key={t.key}>
-                  <td className="td">
-                    {t.name} {t.isNew && <Badge tone="info">New</Badge>}
-                  </td>
-                  <td className="td text-right tabular-nums">{t.bills}</td>
-                  <td className="td text-right tabular-nums">{fmtMoney(t.spend)}</td>
-                </tr>
-              ))}
-              {!c.top.length && (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
                 <tr>
-                  <td colSpan={3} className="td py-6 text-center text-slate-500">
-                    No known customers in this period.
-                  </td>
+                  <th className="th">Customer</th>
+                  <th className="th text-right">Bills</th>
+                  <th className="th text-right">Spend</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {c.top.map((t) => (
+                  <tr key={t.key}>
+                    <td className="td">
+                      {t.name} {t.isNew && <Badge tone="info">New</Badge>}
+                    </td>
+                    <td className="td text-right tabular-nums">{t.bills}</td>
+                    <td className="td text-right tabular-nums">{fmtMoney(t.spend)}</td>
+                  </tr>
+                ))}
+                {!c.top.length && (
+                  <tr>
+                    <td colSpan={3} className="td py-6 text-center text-slate-500">
+                      No known customers in this period.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </Card>

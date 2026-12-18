@@ -168,8 +168,8 @@ export default function TrendsPage() {
         />
       </Card>
 
-      <div className="grid gap-8 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3">
           <Card title="Top selling items" subtitle="By sales value · from invoices and POS bills">
             {t.top.length ? (
               <ShortList items={t.top} limit={5} noun="items">

@@ -75,8 +75,8 @@ export default function CreditPage() {
         />
       </div>
 
-      <div className="grid gap-8">
-        <div>
+      <div className="grid grid-cols-1 gap-8">
+        <div className="min-w-0">
           <TabButtons
             tabs={[
               { id: "due", label: "With dues", count: due.length },

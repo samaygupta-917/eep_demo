@@ -28,7 +28,12 @@ export default function Labels() {
           code: g.barcode,
           sub: `${g.sku} · $${g.sellPrice}`,
         }))
-      : data.bright.map((b) => ({ id: b.id, name: b.productName, code: b.barcode, sub: fmtMoney(b.unitPrice) }));
+      : data.bright.map((b) => ({
+          id: b.id,
+          name: b.productName,
+          code: b.barcode,
+          sub: fmtMoney(b.unitPrice),
+        }));
 
   return (
     <div>
@@ -56,7 +61,7 @@ export default function Labels() {
           </>
         }
       />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 print:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 print:grid-cols-4">
         {items.map((i) => (
           <div
             key={i.id}
@@ -66,7 +71,7 @@ export default function Labels() {
             <div className="min-w-0">
               <p className="text-sm font-semibold leading-tight">{i.name}</p>
               <p className="mt-1 text-xs text-slate-500">{i.sub}</p>
-              <p className="mt-1 font-mono text-[11px] text-slate-600">{i.code}</p>
+              <p className="mt-1 break-all font-mono text-[11px] text-slate-600">{i.code}</p>
             </div>
           </div>
         ))}

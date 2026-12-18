@@ -7,6 +7,7 @@ import { BrandLogo } from "@/components/BrandIcon";
 import { useStore } from "@/lib/store";
 import { ROLE_META, portalOf } from "@/lib/perms";
 import { DEMO_STAFF } from "@/lib/demoStaff";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginPage() {
   const { ready, user, login, data, remembered, switchTo } = useStore();
@@ -90,11 +91,10 @@ export default function LoginPage() {
             </label>
             <label className="block">
               <span className="label">Password</span>
-              <input
-                className="input"
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
               />
             </label>
