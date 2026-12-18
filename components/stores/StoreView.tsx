@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { MapPin, PackagePlus, Phone, Store as StoreIcon, Truck, UserRound } from "lucide-react";
 import type { Rec } from "@/lib/erp/types";
 import { useStore } from "@/lib/store";
+import BasketCard from "@/components/BasketCard";
 import { getRec, recs } from "@/lib/erp/ledger";
 import { storeStock, storeSummary, transfers } from "@/lib/erp/stores";
 import { SECTION_META, fmtDateTime, fmtMoney, isoDate } from "@/lib/utils";
@@ -122,6 +123,8 @@ export default function StoreView({ st, dashboard = false }: { st: Rec; dashboar
           tone={sum.low ? "warn" : "default"}
         />
       </div>
+
+      <BasketCard title="Basket & bill" storeId={st.id} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="card lg:col-span-2">

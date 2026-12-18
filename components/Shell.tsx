@@ -743,6 +743,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               title: "Sales",
               items: [
                 { label: "Sales trends", href: `${base}/trends`, icon: TrendingUp },
+                { label: "Basket & bill", href: `${base}/basket`, icon: ShoppingBasket },
                 { label: "Credit control", href: `${base}/credit`, icon: CreditCard },
                 { label: "Loyalty", href: `${base}/loyalty`, icon: Gift },
                 { label: "Stock ageing", href: `${base}/stock-ageing`, icon: Hourglass },
@@ -773,6 +774,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   { label: "Executive overview", href: `${base}/executive`, icon: Briefcase },
                   { label: "Cash flow forecast", href: `${base}/cash-forecast`, icon: Wallet },
                   { label: "Sales trends", href: `${base}/trends`, icon: TrendingUp },
+                  { label: "Basket & bill", href: `${base}/basket`, icon: ShoppingBasket },
                   ...EXECUTIVE_LINKS.map((g, i) => ({
                     label: g.title,
                     href: `${base}/${g.links[0].href}`,

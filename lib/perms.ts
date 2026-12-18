@@ -227,7 +227,7 @@ const ROUTES: [RegExp, Perm[]][] = [
   [/^\/loyalty\/(campaigns|insights|auto|referrals)(\/|$)/, ["loyalty.design", "loyalty.live", "money"]],
   [/^\/loyalty(\/|$)/, ["loyalty.use", "loyalty.design", "money"]],
   [/^\/(credit|banking|accounts|accounting)(\/|$)/, ["accounts"]],
-  [/^\/(executive|trends|cash-forecast)(\/|$)/, ["money"]],
+  [/^\/(executive|trends|basket|cash-forecast)(\/|$)/, ["money"]],
   [/^\/todo(\/|$)/, ["buy", "stock", "accounts", "po.approve"]],
   [/^\/approvals(\/|$)/, ["stock", "buy"]],
   [/^\/tasks(\/|$)/, ["team", "stock", "buy", "accounts", "loyalty.design"]],

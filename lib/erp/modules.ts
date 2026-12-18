@@ -82,6 +82,7 @@ export const MODULES: ModuleDef[] = [
         title: "Reports",
         links: [
           page("Sales trends", "trends", ["admin", "executive"]),
+          page("Basket & bill", "basket", ["admin", "executive"]),
           rep("sales-register"),
           rep("accounts-receivable", "Who owes us"),
           page("Credit control", "credit", ["admin", "executive"]),
@@ -294,7 +295,9 @@ export const EXECUTIVE_LINKS: ModGroup[] = [
 
 export function executiveAllowed(path: string) {
   // path is everything after /executive
-  if (["", "/", "/trends", "/credit", "/stock-ageing", "/cash-forecast", "/loyalty"].includes(path))
+  if (
+    ["", "/", "/trends", "/basket", "/credit", "/stock-ageing", "/cash-forecast", "/loyalty"].includes(path)
+  )
     return true;
   if (/^\/loyalty\/[\w-]+$/.test(path)) return true;
   if (path === "/stores" || /^\/stores\/(transfer\/)?[\w-]+$/.test(path)) return !path.endsWith("/new");

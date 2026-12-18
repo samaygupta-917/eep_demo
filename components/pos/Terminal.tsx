@@ -20,6 +20,7 @@ import {
   X,
   Tag,
   MessageCircle,
+  Sparkles,
 } from "lucide-react";
 import type { Rec } from "@/lib/erp/types";
 import { useStore } from "@/lib/store";
@@ -44,6 +45,7 @@ import {
 import { SECTION_META, fmtDateTime } from "@/lib/utils";
 import { Modal, modalOpen } from "@/components/ui";
 import { withSchemes } from "@/lib/erp/schemes";
+import { buildSuggester, spendNudge } from "@/lib/erp/basket";
 import { billText, waLink } from "@/lib/erp/credit";
 import LinkInput from "@/components/erp/LinkInput";
 import Scanner from "@/components/Scanner";
@@ -109,6 +111,27 @@ export default function Terminal({
     [customers],
   );
   const known = (name: string) => customers.some((o) => o.value === name);
+  // suggestions to grow the bill: items bought together, a pricier pick, and "spend $X more" for an offer
+  const suggester = useMemo(() => buildSuggester(data), [data]);
+  const avail = useMemo(
+    () =>
+      new Map(items.map((i) => [i.code, { name: i.name, group: i.group, price: i.price, stock: i.stock }])),
+    [items],
+  );
+  const ideas = useMemo(
+    () =>
+      cart.isReturn || !cart.lines.length
+        ? []
+        : suggester.forCart(
+            cart.lines.map((l) => ({
+              code: l.itemCode,
+              group: avail.get(l.itemCode)?.group ?? "",
+              price: l.rate,
+            })),
+            avail,
+          ),
+    [cart.isReturn, cart.lines, suggester, avail],
+  );
   const held = heldBills(data, shift);
 
   const shown = useMemo(() => {
@@ -278,6 +301,7 @@ export default function Terminal({
 
   const receiptBill = receipt ? recs(data, "pos-invoice").find((x) => x.name === receipt) : null;
   const count = cart.lines.reduce((s, l) => s + l.qty, 0);
+  const nudge = cart.isReturn ? null : spendNudge(data, totals.grossTotal);
 
   const cartPanel = (
     <div className="flex h-full min-h-0 flex-col">
@@ -425,6 +449,48 @@ export default function Terminal({
           </li>
         )}
       </ul>
+
+      {!cart.isReturn && cart.lines.length > 0 && (ideas.length > 0 || nudge) && (
+        <div className="border-t border-slate-200 bg-amber-50/40 px-3 py-2.5">
+          {nudge && (
+            <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
+              <Sparkles size={13} className="shrink-0" />
+              Add {rs(nudge.gap)} more for {nudge.pct}% off the whole bill
+            </p>
+          )}
+          {ideas.length > 0 && (
+            <>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Suggest to the customer
+              </p>
+              <div className="mt-1.5 space-y-1.5">
+                {ideas.map((s) => {
+                  const it = items.find((i) => i.code === s.code);
+                  if (!it) return null;
+                  return (
+                    <button
+                      key={s.code}
+                      type="button"
+                      title={s.reason}
+                      onClick={() => add(it)}
+                      className="flex w-full items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 text-left text-xs ring-1 ring-slate-200 hover:ring-teal-300"
+                    >
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${s.kind === "upgrade" ? "bg-violet-50 text-violet-700" : "bg-teal-50 text-teal-700"}`}
+                      >
+                        {s.kind === "upgrade" ? "Upgrade" : "Goes with"}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{it.name}</span>
+                      <span className="tabular-nums text-slate-600">{rs(it.price)}</span>
+                      <Plus size={13} className="shrink-0 text-teal-600" />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="border-t border-slate-200 p-3">
         <dl className="space-y-1 text-sm">

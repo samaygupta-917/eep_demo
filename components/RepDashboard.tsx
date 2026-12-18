@@ -12,6 +12,7 @@ import { recs } from "@/lib/erp/ledger";
 import { repStats } from "@/lib/perf";
 import { fmtMoney } from "@/lib/utils";
 import { Badge, Card, PageHeader, StatCard } from "@/components/ui";
+import BasketCard from "@/components/BasketCard";
 import { Progress } from "@/components/PerformanceView";
 import MyRequests from "@/components/MyRequests";
 
@@ -91,6 +92,8 @@ export default function RepDashboard() {
           hint="Picking lists open in the warehouse"
         />
       </div>
+
+      <BasketCard title="My counter bills" staff={user!.name} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Product availability and prices" subtitle="Free to sell in the warehouse right now">
