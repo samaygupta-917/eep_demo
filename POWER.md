@@ -66,8 +66,8 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 | Dashboards | Money dashboards (`money`) | Sales, cash, profit and cost figures; Executive overview, cash-flow forecast, sales trends, loyalty cost card |
 | | Cost prices & margins (`costs`) | Cost prices, margins, supplier rates, stock value. Without it, stock value shows as "Hidden" |
 | | Reports (`reports`) | Open and export reports, read-only. Financial statements also need `money` or `accounts` |
-| Buying | Buying (`buy`) | What to reorder, purchase orders, suppliers, categories, best time to buy |
-| | Approve store purchase orders (`po.approve`) | PO approvals, up to the person's PO limit |
+| Buying | Buying (`buy`) | What to reorder, purchase orders, suppliers, categories, best time to buy, the **Category range** (approve or block products for the supermarkets) and **Supplier terms** (agreed prices, case sizes, lead time, payment days, minimum order, volume discount) |
+| | Approve store purchase orders (`po.approve`) | PO approvals, up to the person's PO limit; and **Store orders**: approving the combined order per supplier (no PO limit there, because prices are already agreed; the Executive can never approve) |
 | Warehouse & stores | Warehouse & stores (`stock`) | Receive, pick, pack, dispatch, counts, store requests, transfers |
 | Selling | Selling (`sell`) | Point of Sale, invoices, customers, quotations, client orders |
 | Accounting | Accounting (`accounts`) | Payments, banking, journals, tax, credit control, statements |
@@ -115,8 +115,8 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 
 ## 5. Separation of duties
 
-1. **Store orders:** the store manager raises a PO, and central Purchasing (or the Owner) approves it. The person who raised an order can never approve it.
-2. **Big orders** over the approver's PO limit go to the Owner.
+1. **Store orders (central buying):** head office sets the range and the supplier terms; the system works out each store's order; the store manager only checks it (fixing quantities or the shelf count) and sends it; all stores' orders are combined by supplier, and the **purchasing team** approves each combined order. Approval doesn't go to the Owner, the Executive or directors: prices and terms were agreed beforehand. Store managers can't choose suppliers or prices, and can't order products that aren't approved or are blocked.
+2. **Older store POs and big orders** (the PO approvals page) still go to the Owner above the approver's PO limit.
 3. **Warehouse** receives goods but doesn't raise or approve orders and doesn't see costs.
 4. **Accounts** pays and reconciles but can't create orders or receive stock.
 5. **Loyalty:** Marketing designs, the Owner approves and puts it live (section 6).

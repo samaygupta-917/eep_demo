@@ -8,6 +8,7 @@ import { ensureDemoStoreOrders } from "./erp/reorder";
 import { ensureBuyHistory } from "./erp/buyHistory";
 import { ensureDemoStaff, ensureSalesOrders, migrateRepToSales } from "./demoStaff";
 import { ensureEngage } from "./erp/engage";
+import { ensureStoreBuying } from "./erp/storeBuying";
 import { STAFF_ROLES } from "./perms";
 import { seedSchemes } from "./erp/schemes";
 import { keepDemoFresh } from "./erp/demoTopUp";
@@ -111,6 +112,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ensureDemoStaff(d);
         ensureSalesOrders(d);
         ensureEngage(d);
+        ensureStoreBuying(d);
         // the separate cashier portal was dropped: remove its demo logins from saved data
         d.users = d.users.filter((u) => (u.role as string) !== "cashier");
         setData(d);

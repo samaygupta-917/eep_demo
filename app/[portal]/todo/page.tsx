@@ -198,6 +198,7 @@ export default function TodoPage() {
                       {(r.kind === "to-pack" ||
                         r.kind === "to-dispatch" ||
                         r.kind === "buy" ||
+                        r.kind === "supplier-order" ||
                         r.kind === "buy-cheap") && (
                         <Link href={`${base}/${r.href}`} className="btn-primary h-8 px-3 text-xs">
                           {g.action} <ChevronRight size={14} />

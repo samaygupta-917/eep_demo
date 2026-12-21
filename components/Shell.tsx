@@ -67,6 +67,8 @@ import {
   Plus,
   ArrowRight,
   Inbox,
+  Handshake,
+  ListChecks,
 } from "lucide-react";
 import { salesDrop } from "@/lib/erp/trends";
 import { poOverdue } from "@/lib/perf";
@@ -680,6 +682,10 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
     : 0;
   const todoCount = isAdmin ? todoFor(data, user).length : 0;
   const poPending = isAdmin ? data.purchaseOrders.filter((p) => p.status === "pending").length : 0;
+  // stores that sent an order head office hasn't placed yet
+  const storeOrdersWaiting = isAdmin
+    ? new Set((data.storeOrders ?? []).filter((o) => o.status === "waiting").map((o) => o.storeId)).size
+    : 0;
   // birthdays and anniversaries today that haven't been wished yet
   const wishesToday = role === "executive" ? 0 : celebrations(data, 0).filter((c) => !c.wished).length;
   const allGroups: { title?: string; items: NavItem[] }[] =
@@ -699,7 +705,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
             items: [
               { label: "Request stock", href: `${base}/stores/new`, icon: PackagePlus },
               {
-                label: "Order from suppliers",
+                label: "Order stock",
                 href: `${base}/stores/${myStore?.id ?? ""}/order`,
                 icon: ShoppingCart,
               },
@@ -790,14 +796,6 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   { label: "Credit control", href: `${base}/credit`, icon: CreditCard, badge: overLimit },
                   { label: "Stock ageing", href: `${base}/stock-ageing`, icon: Hourglass },
                   { label: "Stores & dispatch", href: `${base}/stores`, icon: Truck, badge: openTransfers },
-                  { label: "Buy stock", href: `${base}/reorder`, icon: ShoppingCart, badge: mustBuy },
-                  {
-                    label: "PO approvals",
-                    href: `${base}/po-approvals`,
-                    icon: ClipboardCheck,
-                    badge: poPending,
-                  },
-                  { label: "Categories", href: `${base}/categories`, icon: Layers },
                   { label: "Point of Sale", href: `${base}/pos`, icon: Store },
                   {
                     label: "Approvals",
@@ -807,6 +805,27 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   },
                   { label: "Stock counts", href: `${base}/count`, icon: ClipboardCheck },
                   { label: "Scan & labels", href: `${base}/labels`, icon: ScanLine },
+                ],
+              },
+              {
+                title: "Purchasing",
+                items: [
+                  {
+                    label: "Store orders",
+                    href: `${base}/store-orders`,
+                    icon: ClipboardCheck,
+                    badge: storeOrdersWaiting,
+                  },
+                  { label: "Category range", href: `${base}/range`, icon: ListChecks },
+                  { label: "Supplier terms", href: `${base}/terms`, icon: Handshake },
+                  { label: "Buy stock", href: `${base}/reorder`, icon: ShoppingCart, badge: mustBuy },
+                  {
+                    label: "PO approvals",
+                    href: `${base}/po-approvals`,
+                    icon: ClipboardCheck,
+                    badge: poPending,
+                  },
+                  { label: "Categories", href: `${base}/categories`, icon: Layers },
                 ],
               },
               {

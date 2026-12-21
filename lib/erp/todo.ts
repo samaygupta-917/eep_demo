@@ -6,6 +6,7 @@ import { isoDate } from "../utils";
 import { creditRows } from "./credit";
 import { getRec, item, legacyQty, recs } from "./ledger";
 import { decideStorePO, reorderRows } from "./reorder";
+import { consolidation } from "./storeBuying";
 import { MONTHS_LONG, buyReminders } from "./buyHistory";
 import { approve as approveTransfer, transfers } from "./stores";
 import { receiveBack } from "./storeOps";
@@ -19,6 +20,7 @@ export type TodoKind =
   | "to-dispatch"
   | "return"
   | "po-approve"
+  | "supplier-order"
   | "po-draft"
   | "po-receive"
   | "dues"
@@ -71,6 +73,12 @@ export const TODO_GROUPS: { kind: TodoKind; title: string; hint: string; bulk?: 
     hint: "Approving sends them to the supplier",
     bulk: "Approve selected",
     action: "Approve",
+  },
+  {
+    kind: "supplier-order",
+    title: "Store orders to place with suppliers",
+    hint: "Combined by supplier, at the agreed terms",
+    action: "Review",
   },
   {
     kind: "po-draft",
@@ -138,6 +146,16 @@ export function todoItems(d: ErpData): TodoItem[] {
       amount: Number(r.totalValue ?? 0) || undefined,
       since: r.sentAt,
       href: "stores",
+    });
+  for (const g of consolidation(d))
+    out.push({
+      id: g.supplierId,
+      kind: "supplier-order",
+      title: g.supplier,
+      sub: `${g.stores} stores · ${g.lines.length} products${g.belowMin ? " · under the minimum order" : ""}`,
+      amount: g.net,
+      since: g.since,
+      href: "store-orders",
     });
   for (const p of d.purchaseOrders) {
     const sup = d.suppliers.find((s) => s.id === p.supplierId)?.name ?? "";
@@ -282,6 +300,7 @@ const KIND_PERM: Record<TodoKind, Perm> = {
   "to-dispatch": "stock",
   return: "stock",
   "po-approve": "po.approve",
+  "supplier-order": "po.approve",
   "po-draft": "buy",
   "po-receive": "stock",
   buy: "buy",

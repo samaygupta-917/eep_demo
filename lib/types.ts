@@ -175,6 +175,14 @@ export interface ErpData {
   buyReminderMute?: string[];
   /** buying rules per item category (lead time, safety stock, cover, buyer) */
   categoryRules?: Record<string, import("./erp/categories").CategoryRule>;
+  /** the supermarket range set by head office: approved or blocked, per product */
+  range?: Record<string, import("./erp/storeBuying").RangeEntry>;
+  /** negotiated terms and prices per supplier */
+  supplierTerms?: Record<string, import("./erp/storeBuying").SupplierTerms>;
+  /** orders stores checked and sent to head office */
+  storeOrders?: import("./erp/storeBuying").StoreOrder[];
+  /** combined orders head office placed with suppliers */
+  supplierOrders?: import("./erp/storeBuying").SupplierOrder[];
 }
 
 export interface SalesMonth {
@@ -256,6 +264,8 @@ export interface PurchaseOrder {
   decidedBy?: string;
   decidedOn?: string;
   rejectReason?: string;
+  /** part of a combined supplier order (CO-…) placed for several stores */
+  groupNo?: string;
 }
 
 // team

@@ -365,6 +365,9 @@ export function receivePO(
     })
     .filter(Boolean) as NonNullable<typeof pr.rows>;
   if (!rows.length) return "Enter at least one quantity to receive";
+  // a store's own order is delivered to the store
+  const storeWh = po.storeId ? d.erp.records.store?.find((s) => s.id === po.storeId)?.warehouse : undefined;
+  if (storeWh) for (const r of rows) r.warehouse = storeWh;
   pr.rows = rows;
   const e1 = saveRec(d, T, pr);
   if (e1) return e1;
