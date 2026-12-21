@@ -235,7 +235,7 @@ export default function StoreOrdersPage() {
                           </p>
                           {l.blocked && (
                             <p className="text-xs text-rose-600">
-                              Blocked since it was sent: won&apos;t be ordered
+                              Supplier blocked for it since it was sent: won&apos;t be ordered from them
                             </p>
                           )}
                           <p className="text-xs text-slate-500">

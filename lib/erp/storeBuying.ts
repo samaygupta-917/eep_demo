@@ -1,9 +1,11 @@
 // Central buying for the supermarkets.
 //
-//  1. Head office sets the range: which products each category carries (approved) and which stores
-//     may never buy (blocked). Products nobody has decided on yet are left out of store orders.
-//  2. Every approved product has a deal with one supplier: the negotiated price and case size, under
-//     that supplier's terms (lead time, payment days, minimum order, volume discount).
+//  1. Head office sets the range: which products each category carries (approved). Products nobody
+//     has decided on yet are left out of store orders.
+//  2. A product can come from several suppliers, each with a negotiated price and case size under that
+//     supplier's terms (lead time, payment days, minimum order, volume discount). Head office can block
+//     a supplier for a product (say, quality complaints): stores then buy it from the cheapest supplier
+//     that isn't blocked.
 //  3. Each store gets a suggested order worked out from its own sales and stock. The store manager
 //     only checks it (stock on the system is not always right), changes what's needed and sends it.
 //  4. Everything stores send waits at head office, grouped by supplier.
@@ -25,14 +27,20 @@ const today = () => isoDate();
 
 /* ---------------- types ---------------- */
 
-export type RangeStatus = "approved" | "blocked" | "undecided";
+export type RangeStatus = "approved" | "undecided";
 
 export interface RangeEntry {
-  status: "approved" | "blocked";
+  status: "approved";
   by: string;
   on: string;
-  /** why it's blocked (or a note on why it's in the range) */
   reason?: string;
+}
+
+/** a supplier head office doesn't want a product bought from */
+export interface SupplierBlock {
+  by: string;
+  on: string;
+  reason: string;
 }
 
 export interface ItemDeal {
@@ -115,7 +123,8 @@ export interface SupplierOrder {
 
 /* ---------------- range ---------------- */
 
-export const rangeOf = (d: ErpData, code: string): RangeStatus => d.range?.[code]?.status ?? "undecided";
+export const rangeOf = (d: ErpData, code: string): RangeStatus =>
+  d.range?.[code]?.status === "approved" ? "approved" : "undecided";
 
 export function setRange(
   d: ErpData,
@@ -125,7 +134,6 @@ export function setRange(
   reason?: string,
 ): string | null {
   if (!can(u, "buy")) return "Only head office buying can change the range";
-  if (status === "blocked" && !reason?.trim()) return "Say why it's blocked, so stores understand";
   d.range ??= {};
   for (const c of codes) {
     if (status === "undecided") delete d.range[c];
@@ -137,11 +145,7 @@ export function setRange(
     d,
     u,
     "Buying",
-    status === "approved"
-      ? "Approved for the range"
-      : status === "blocked"
-        ? "Blocked for stores"
-        : "Range cleared",
+    status === "approved" ? "Approved for the range" : "Range cleared",
     names.length > 2 ? `${names.length} products` : names.join(", "),
     reason?.trim() || "",
   );
@@ -186,16 +190,68 @@ export function setTerms(
   return null;
 }
 
-/** the deal stores buy a product on: the negotiated supplier (cheapest if several), else the usual one */
-export function dealFor(d: ErpData, code: string) {
-  let best: { supplierId: string; price: number; pack: number } | null = null;
+/* ---------------- blocking a supplier for a product ---------------- */
+
+export const blockOf = (d: ErpData, code: string, supplierId: string): SupplierBlock | undefined =>
+  d.supplierBlocks?.[code]?.[supplierId];
+
+/** block (with a reason) or allow again (reason null) one supplier for one product */
+export function setSupplierBlock(
+  d: ErpData,
+  u: User,
+  code: string,
+  supplierId: string,
+  reason: string | null,
+): string | null {
+  if (!can(u, "buy")) return "Only head office buying can block suppliers";
+  if (reason !== null && !reason.trim()) return "Say why this supplier is blocked";
+  const it = getRec(d, "item", code);
+  const sup = d.suppliers.find((s) => s.id === supplierId);
+  if (!it || !sup) return "Product or supplier not found";
+  d.supplierBlocks ??= {};
+  if (reason === null) {
+    delete d.supplierBlocks[code]?.[supplierId];
+    if (d.supplierBlocks[code] && !Object.keys(d.supplierBlocks[code]).length) delete d.supplierBlocks[code];
+  } else (d.supplierBlocks[code] ??= {})[supplierId] = { by: u.name, on: today(), reason: reason.trim() };
+  logAudit(
+    d,
+    u,
+    "Buying",
+    reason === null ? "Allowed a supplier again" : "Blocked a supplier for a product",
+    `${it.itemName} from ${sup.name}`,
+    reason?.trim() ?? "",
+  );
+  return null;
+}
+
+/**
+ * Every supplier a product can come from: those with an agreed price, and the one it's usually bought
+ * from. Agreed prices first, cheapest first; `blocked` holds the reason where head office blocked one.
+ */
+export function suppliersFor(d: ErpData, code: string) {
+  const out = new Map<string, { supplierId: string; price: number; pack: number; negotiated: boolean }>();
   for (const [sid, t] of Object.entries(d.supplierTerms ?? {})) {
     const x = t.items[code];
-    if (x && (!best || x.price < best.price)) best = { supplierId: sid, price: x.price, pack: x.pack };
+    if (x) out.set(sid, { supplierId: sid, price: x.price, pack: x.pack, negotiated: true });
   }
-  if (best) return { ...best, negotiated: true };
-  const sid = usualSupplier(d, code);
-  return { supplierId: sid, price: lastPrice(d, code, sid), pack: 1, negotiated: false };
+  const usual = usualSupplier(d, code);
+  if (usual && !out.has(usual))
+    out.set(usual, { supplierId: usual, price: lastPrice(d, code, usual), pack: 1, negotiated: false });
+  return [...out.values()]
+    .map((x) => ({
+      ...x,
+      name: d.suppliers.find((s) => s.id === x.supplierId)?.name ?? "Supplier",
+      blocked: blockOf(d, code, x.supplierId)?.reason ?? "",
+    }))
+    .sort((a, b) => Number(b.negotiated) - Number(a.negotiated) || a.price - b.price);
+}
+
+/** the deal stores buy a product on: the cheapest agreed price from a supplier that isn't blocked */
+export function dealFor(d: ErpData, code: string) {
+  const pick = suppliersFor(d, code).find((x) => !x.blocked);
+  return pick
+    ? { supplierId: pick.supplierId, price: pick.price, pack: pick.pack, negotiated: pick.negotiated }
+    : { supplierId: "", price: 0, pack: 1, negotiated: false };
 }
 
 /* ---------------- range page rows ---------------- */
@@ -222,6 +278,7 @@ export function rangeRows(d: ErpData) {
         soldInStores: Math.round(sold.get(it.name) ?? 0),
         stores: stocking.get(it.name) ?? 0,
         supplier: d.suppliers.find((s) => s.id === deal.supplierId)?.name ?? "",
+        suppliers: suppliersFor(d, it.name),
         ...deal,
       };
     });
@@ -257,38 +314,41 @@ export function storeSuggestion(d: ErpData, st: Rec, counted: Record<string, num
   const sold = demandByItem(d, DEMAND_DAYS, st.id);
   const stock = new Map(storeStock(d, st).map((x) => [x.code, x]));
   const coming = onTheWay(d, st);
-  return recs(d, "item")
-    .filter((it) => !it.disabled && rangeOf(d, it.name) === "approved")
-    .map((it) => {
-      const code = it.name as string;
-      const rule = categoryRule(d, categoryOf(it));
-      const perDay = Math.max(0, (sold.get(code) ?? 0) / DEMAND_DAYS);
-      const s = stock.get(code);
-      const systemStock = round2(s?.qty ?? 0);
-      const have = counted[code] ?? systemStock;
-      const incoming = round2((s?.incoming ?? 0) + (coming.get(code) ?? 0));
-      const lv = dynamicLevels(perDay, rule, s?.low ?? 0);
-      const deal = dealFor(d, code);
-      const need = Math.max(0, lv.target - have - incoming);
-      const suggest = need > 0 && have + incoming <= lv.reorderPoint ? toPack(need, deal.pack) : 0;
-      const daysLeft = perDay > 0 ? Math.floor(have / perDay) : null;
-      return {
-        code,
-        name: it.itemName as string,
-        category: categoryOf(it),
-        uom: it.uom as string,
-        perDay: Math.round(perDay * 10) / 10,
-        systemStock,
-        have,
-        incoming,
-        daysLeft,
-        reorderPoint: lv.reorderPoint,
-        suggest,
-        ...deal,
-      };
-    })
-    .filter((r) => r.perDay > 0 || r.systemStock > 0 || r.incoming > 0 || r.suggest > 0)
-    .sort((a, b) => b.suggest - a.suggest || (a.daysLeft ?? 999) - (b.daysLeft ?? 999));
+  return (
+    recs(d, "item")
+      .filter((it) => !it.disabled && rangeOf(d, it.name) === "approved")
+      .map((it) => {
+        const code = it.name as string;
+        const rule = categoryRule(d, categoryOf(it));
+        const perDay = Math.max(0, (sold.get(code) ?? 0) / DEMAND_DAYS);
+        const s = stock.get(code);
+        const systemStock = round2(s?.qty ?? 0);
+        const have = counted[code] ?? systemStock;
+        const incoming = round2((s?.incoming ?? 0) + (coming.get(code) ?? 0));
+        const lv = dynamicLevels(perDay, rule, s?.low ?? 0);
+        const deal = dealFor(d, code);
+        const need = Math.max(0, lv.target - have - incoming);
+        const suggest = need > 0 && have + incoming <= lv.reorderPoint ? toPack(need, deal.pack) : 0;
+        const daysLeft = perDay > 0 ? Math.floor(have / perDay) : null;
+        return {
+          code,
+          name: it.itemName as string,
+          category: categoryOf(it),
+          uom: it.uom as string,
+          perDay: Math.round(perDay * 10) / 10,
+          systemStock,
+          have,
+          incoming,
+          daysLeft,
+          reorderPoint: lv.reorderPoint,
+          suggest,
+          ...deal,
+        };
+      })
+      // a product whose suppliers are all blocked can't be ordered
+      .filter((r) => r.supplierId && (r.perDay > 0 || r.systemStock > 0 || r.incoming > 0 || r.suggest > 0))
+      .sort((a, b) => b.suggest - a.suggest || (a.daysLeft ?? 999) - (b.daysLeft ?? 999))
+  );
 }
 export type SuggestRow = ReturnType<typeof storeSuggestion>[number];
 
@@ -309,12 +369,10 @@ export function submitStoreOrder(
   for (const l of good) {
     const it = getRec(d, "item", l.code);
     if (!it) return { error: `Product ${l.code} not found` };
-    const status = rangeOf(d, l.code);
-    if (status === "blocked")
-      return { error: `${it.itemName} is blocked by head office: ${d.range?.[l.code]?.reason ?? ""}` };
-    if (status !== "approved") return { error: `${it.itemName} isn't in the approved range` };
+    if (rangeOf(d, l.code) !== "approved") return { error: `${it.itemName} isn't in the approved range` };
     const deal = dealFor(d, l.code);
-    if (!deal.supplierId) return { error: `${it.itemName} has no supplier yet. Ask head office.` };
+    if (!deal.supplierId)
+      return { error: `${it.itemName} has no supplier you're allowed to buy from. Ask head office.` };
     const r = rows.get(l.code);
     out.push({
       code: l.code,
@@ -442,8 +500,8 @@ export function consolidation(d: ErpData) {
       const lines = [...g.lines.values()].map((l) => ({
         ...l,
         qty: l.stores.reduce((s, x) => s + x.qty, 0),
-        // blocked after the store sent it: left out when the order is approved
-        blocked: rangeOf(d, l.code) === "blocked" ? (d.range?.[l.code]?.reason ?? "Blocked") : "",
+        // this supplier was blocked for the product after the store sent it: left out on approval
+        blocked: blockOf(d, l.code, g.supplierId)?.reason ?? "",
       }));
       return {
         supplierId: g.supplierId,
@@ -591,7 +649,9 @@ export function approveSupplierOrder(
         const blocked = g.lines.find((x) => x.code === l.code)?.blocked;
         l.reason =
           opts.drop?.[k]?.trim() ||
-          (blocked ? `Blocked by head office: ${blocked}` : "Set to 0 by head office");
+          (blocked
+            ? `Head office blocked ${sup.name} for it (${blocked}). It'll come in your next order from another supplier.`
+            : "Set to 0 by head office");
       }
     }
     if (touched) o.status = orderStatus(o);
@@ -659,11 +719,69 @@ export const waitingStoreLines = (d: ErpData) =>
 
 /* ---------------- demo data ---------------- */
 
-const WHOLESALE_ONLY = ["RM-PADDYRIC", "RM-MAIZEYEL", "RM-WHEATCWR"];
+/**
+ * Demo: give some products a second and third supplier with their own agreed price, and block one
+ * supplier on a few of them. Also clears product-level blocks from data saved before suppliers could
+ * be blocked instead.
+ */
+function addSupplierChoice(d: ErpData, by: string) {
+  for (const [code, e] of Object.entries(d.range ?? {}))
+    if ((e.status as string) !== "approved") delete d.range![code];
+  d.supplierBlocks = {};
+  d.supplierTerms ??= {};
+  const valid = isoAdd(today(), 180);
+  const termsFor = (sid: string, k: number): SupplierTerms =>
+    (d.supplierTerms![sid] ??= {
+      leadDays: [3, 4, 2][k % 3],
+      payDays: d.suppliers.find((x) => x.id === sid)?.paymentTermsDays || 30,
+      minOrder: [150, 100, 200][k % 3],
+      discountPct: [3, 2.5, 4][k % 3],
+      discountOver: [400, 300, 500][k % 3],
+      validUntil: valid,
+      notes: "Agreed at the yearly review",
+      items: {},
+    });
+  // products sold in the stores, with the supplier they're bought from now
+  const approved = recs(d, "item").filter((it) => rangeOf(d, it.name) === "approved");
+  const blocks: { code: string; why: string }[] = [
+    { code: "GR-1028", why: "Quality complaints from stores" },
+    { code: "GR-1007", why: "Late deliveries three weeks running" },
+    { code: "GR-1016", why: "Not an approved brand" },
+  ];
+  approved.forEach((it, k) => {
+    const code = it.name as string;
+    const main = suppliersFor(d, code)[0];
+    if (!main) return;
+    const others = d.suppliers.filter((x) => x.id !== main.supplierId && x.sections.includes(it.section));
+    const extra = blocks.some((b) => b.code === code) ? 2 : k % 3 === 0 ? 1 : 0;
+    for (let j = 0; j < Math.min(extra, others.length); j++) {
+      const o = others[(k + j) % others.length];
+      // the first alternative is a little cheaper (that's the one blocked in the demo), the next dearer
+      const price = round2(main.price * (j === 0 ? 0.95 : 1.06)) || 1;
+      termsFor(o.id, k + j).items[code] = { price, pack: main.pack };
+    }
+  });
+  // block the cheapest supplier of a few products: stores then buy from the next one
+  for (const b of blocks) {
+    const cheapest = suppliersFor(d, b.code)
+      .filter((x) => x.negotiated)
+      .sort((x, y) => x.price - y.price)[0];
+    if (cheapest && suppliersFor(d, b.code).length > 1)
+      (d.supplierBlocks[b.code] ??= {})[cheapest.supplierId] = { by, on: today(), reason: b.why };
+  }
+}
 
 /** demo: a range, negotiated terms, and five stores' orders waiting at head office (once) */
 export function ensureStoreBuying(d: ErpData) {
-  if (d.range || !recs(d, "store").length) return;
+  if (!recs(d, "store").length) return;
+  if (d.range) {
+    // saved before suppliers could be blocked per product
+    if (!d.supplierBlocks) {
+      const buyer = d.users.find((x) => x.role === "purchasing" && x.active) ?? d.users[0];
+      addSupplierChoice(d, buyer?.name ?? "Head office");
+    }
+    return;
+  }
   const buyer =
     d.users.find((x) => x.role === "purchasing" && x.active) ?? d.users.find((x) => x.role === "admin")!;
   const by = buyer?.name ?? "Head office";
@@ -675,16 +793,8 @@ export function ensureStoreBuying(d: ErpData) {
   let i = 0;
   for (const it of recs(d, "item")) {
     const code = it.name as string;
-    if (WHOLESALE_ONLY.includes(code)) {
-      d.range[code] = {
-        status: "blocked",
-        by,
-        on: today(),
-        reason: "Wholesale only: not for the supermarkets",
-      };
-      continue;
-    }
-    if (!sold.has(code)) continue; // left for head office to decide
+    // wholesale-only lines and products no store sells are left for head office to decide
+    if (!sold.has(code) || ["RM-PADDYRIC", "RM-MAIZEYEL", "RM-WHEATCWR"].includes(code)) continue;
     d.range[code] = { status: "approved", by, on: today() };
     const sid = usualSupplier(d, code);
     if (!sid) continue;
@@ -704,6 +814,7 @@ export function ensureStoreBuying(d: ErpData) {
     const pack = /kg$/i.test(String(it.uom)) ? 25 : price > 15 ? 4 : price > 6 ? 6 : 12;
     t.items[code] = { price, pack };
   }
+  addSupplierChoice(d, by);
   // five stores have checked and sent their suggested orders
   const managers = new Map(d.users.filter((x) => x.role === "store" && x.storeId).map((x) => [x.storeId, x]));
   stores(d)

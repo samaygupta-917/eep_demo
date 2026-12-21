@@ -10,7 +10,7 @@ import { can } from "@/lib/perms";
 import { useStore } from "@/lib/store";
 import { getRec, recs } from "@/lib/erp/ledger";
 import { lastPrice } from "@/lib/erp/reorder";
-import { rangeOf, setTerms, termsOf, type SupplierTerms } from "@/lib/erp/storeBuying";
+import { blockOf, rangeOf, setTerms, termsOf, type SupplierTerms } from "@/lib/erp/storeBuying";
 import { fmtDate, fmtMoney, isoDate } from "@/lib/utils";
 import { Badge, Card, NoAccess, PageHeader, Table } from "@/components/ui";
 import LinkInput from "@/components/erp/LinkInput";
@@ -74,13 +74,7 @@ export default function TermsPage() {
 
   // products this supplier can be given a price for: in the supermarket range, same kind of goods
   const options = recs(data, "item")
-    .filter(
-      (it) =>
-        !it.disabled &&
-        !draft.items[it.name] &&
-        rangeOf(data, it.name) !== "blocked" &&
-        (!sup || sup.sections.includes(it.section)),
-    )
+    .filter((it) => !it.disabled && !draft.items[it.name] && (!sup || sup.sections.includes(it.section)))
     .map((it) => ({ value: it.name as string, label: it.itemName as string, hint: it.itemGroup as string }));
 
   return (
@@ -233,6 +227,12 @@ export default function TermsPage() {
                           {code} · {it?.itemGroup}
                           {rangeOf(data, code) === "undecided" && (
                             <span className="text-amber-600"> · not in the range yet</span>
+                          )}
+                          {blockOf(data, code, sid) && (
+                            <span className="text-rose-600">
+                              {" "}
+                              · blocked for this product: {blockOf(data, code, sid)!.reason}
+                            </span>
                           )}
                         </p>
                       </td>

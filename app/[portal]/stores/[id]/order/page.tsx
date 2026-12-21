@@ -9,7 +9,6 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
-  Ban,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -24,8 +23,7 @@ import { isHeadOffice } from "@/lib/perms";
 import { useStore } from "@/lib/store";
 import { storeById } from "@/lib/erp/stores";
 import { canManage } from "@/lib/erp/storeOps";
-import { recs } from "@/lib/erp/ledger";
-import { cancelStoreOrder, rangeOf, storeSuggestion, submitStoreOrder, termsOf } from "@/lib/erp/storeBuying";
+import { cancelStoreOrder, storeSuggestion, submitStoreOrder, termsOf } from "@/lib/erp/storeBuying";
 import { receivePO } from "@/lib/actions";
 import { DEMAND_DAYS } from "@/lib/erp/categories";
 import { fmtDate, fmtMoney } from "@/lib/utils";
@@ -60,7 +58,6 @@ export default function StoreOrderPage() {
       (!term || r.name.toLowerCase().includes(term) || r.category.toLowerCase().includes(term)),
   );
   const supName = (sid: string) => data.suppliers.find((s) => s.id === sid)?.name ?? "No supplier";
-  const blocked = recs(data, "item").filter((it) => rangeOf(data, it.name) === "blocked");
 
   const myOrders = (data.storeOrders ?? []).filter((o) => o.storeId === st.id);
   const waiting = myOrders.filter((o) => o.status === "waiting");
@@ -289,18 +286,6 @@ export default function StoreOrderPage() {
               />
             </div>
             <ul className="divide-y divide-slate-100">{others.map(row)}</ul>
-            {blocked.length > 0 && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-                <p className="mb-1 flex items-center gap-1.5 font-medium text-slate-700">
-                  <Ban size={13} /> Head office has blocked these for stores
-                </p>
-                {blocked.map((it) => (
-                  <p key={it.name}>
-                    {it.itemName}: {data.range?.[it.name]?.reason}
-                  </p>
-                ))}
-              </div>
-            )}
           </div>
         )}
       </div>

@@ -177,6 +177,8 @@ export interface ErpData {
   categoryRules?: Record<string, import("./erp/categories").CategoryRule>;
   /** the supermarket range set by head office: approved or blocked, per product */
   range?: Record<string, import("./erp/storeBuying").RangeEntry>;
+  /** suppliers blocked for a product: product code → supplier id → why */
+  supplierBlocks?: Record<string, Record<string, import("./erp/storeBuying").SupplierBlock>>;
   /** negotiated terms and prices per supplier */
   supplierTerms?: Record<string, import("./erp/storeBuying").SupplierTerms>;
   /** orders stores checked and sent to head office */
