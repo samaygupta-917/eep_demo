@@ -63,6 +63,8 @@ export function counterBills(d: ErpData): CounterBill[] {
 
 export interface BasketNumbers {
   bills: number;
+  /** the biggest single bill */
+  topBill: number;
   units: number;
   sales: number;
   /** average bill */
@@ -81,6 +83,7 @@ export function basketNumbers(bills: CounterBill[]): BasketNumbers {
   const sales = round2(bills.reduce((s, b) => s + b.amount, 0));
   return {
     bills: n,
+    topBill: round2(bills.reduce((m, b) => Math.max(m, b.amount), 0)),
     units,
     sales,
     atv: n ? round2(sales / n) : 0,

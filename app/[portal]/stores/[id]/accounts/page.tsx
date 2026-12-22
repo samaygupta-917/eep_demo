@@ -8,13 +8,15 @@ import { useStore } from "@/lib/store";
 import { storeById } from "@/lib/erp/stores";
 import { EXPENSE_TYPES, canManage, cashBook, cashInHand, storeCashEntry, storePL } from "@/lib/erp/storeOps";
 import { fmtMoney } from "@/lib/utils";
-import { Modal, StatCard, TabButtons } from "@/components/ui";
+import { Modal, StatCard } from "@/components/ui";
+import PeriodTabs, { defaultCustom, type CustomRange } from "@/components/PeriodTabs";
 
-type Period = "month" | "last" | "30";
+type Period = "month" | "last" | "30" | "custom";
 const iso = (t: Date) => isoDate(t);
 
-function periodOf(p: Period) {
+function periodOf(p: Period, custom: CustomRange) {
   const t = new Date();
+  if (p === "custom") return { from: custom.from, to: custom.to, label: `${custom.from} to ${custom.to}` };
   if (p === "month") return { from: iso(t).slice(0, 8) + "01", to: iso(t), label: "this month" };
   if (p === "last") {
     const first = new Date(t.getFullYear(), t.getMonth() - 1, 1);
@@ -34,12 +36,13 @@ export default function StoreAccounts() {
   const st = storeById(data, id)!;
   const mine = canManage(user!, st);
   const [period, setPeriod] = useState<Period>("month");
+  const [custom, setCustom] = useState(() => defaultCustom());
   const [modal, setModal] = useState<null | "Expense" | "Deposit">(null);
   const [f, setF] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
-  const p = periodOf(period);
+  const p = periodOf(period, custom);
   const pl = useMemo(() => storePL(data, st, p.from, p.to), [data, st, p.from, p.to]);
   const book = useMemo(() => cashBook(data, st, p.from, p.to), [data, st, p.from, p.to]);
   const cash = cashInHand(data, st);
@@ -92,7 +95,7 @@ export default function StoreAccounts() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabButtons
+        <PeriodTabs
           tabs={[
             { id: "month" as Period, label: "This month" },
             { id: "last" as Period, label: "Last month" },
@@ -100,6 +103,8 @@ export default function StoreAccounts() {
           ]}
           active={period}
           onChange={setPeriod}
+          custom={custom}
+          onCustom={setCustom}
         />
         {mine && (
           <div className="flex flex-wrap gap-2">

@@ -7,9 +7,10 @@ import { getRec, recs } from "./ledger";
 import { stores } from "./stores";
 import type { Rec } from "./types";
 
-export type Period = "7d" | "30d" | "90d" | "mtd" | "6m" | "1y" | "2y" | "3y";
+export type Period = "7d" | "30d" | "90d" | "mtd" | "6m" | "1y" | "2y" | "3y" | "custom";
 
-export const PERIODS: { id: Period; label: string }[] = [
+/** the fixed periods; "custom" (from / to picked by the user) is added by the period tabs */
+export const PERIODS: { id: Exclude<Period, "custom">; label: string }[] = [
   { id: "7d", label: "Last 7 days" },
   { id: "30d", label: "Last 30 days" },
   { id: "90d", label: "Last 90 days" },
@@ -38,8 +39,22 @@ export interface Range {
 }
 
 /** the chosen period and the one just before it, the same length */
-export function ranges(p: Period, now = new Date()) {
+export function ranges(p: Period, now = new Date(), custom?: Range) {
   const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (p === "custom" && custom) {
+    // the picked dates, against the same number of days just before them
+    const from = new Date(custom.from + "T00:00:00");
+    const n = Math.max(
+      1,
+      Math.round((new Date(custom.to + "T00:00:00").getTime() - from.getTime()) / 864e5) + 1,
+    );
+    return {
+      cur: { from: custom.from, to: custom.to },
+      prev: { from: ymd(shift(from, -n)), to: ymd(shift(from, -1)) },
+      days: n,
+      vs: `the ${n} day${n === 1 ? "" : "s"} before`,
+    };
+  }
   if (p === "mtd") {
     // 1st of this month to today, against the same days of last month (fair: not a full month vs 1 day)
     const day = t.getDate();
@@ -183,8 +198,8 @@ const SECTION_LABEL: Record<string, string> = {
   "raw-material": "Raw Material",
 };
 
-export function salesTrends(d: ErpData, p: Period, now = new Date()) {
-  const r = ranges(p, now);
+export function salesTrends(d: ErpData, p: Period, now = new Date(), custom?: Range) {
+  const r = ranges(p, now, custom);
   // the headline sales come from the books (every sale, including older imports and exports)
   const sells = d.transactions.filter((t) => t.type === "selling");
   const curT = sells.filter((t) => inRange(t.date, r.cur));

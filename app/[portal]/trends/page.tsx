@@ -7,7 +7,8 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { LONG, PERIODS, monthlySales, salesTrends, yearOverYear, type Period } from "@/lib/erp/trends";
 import { AreaChartBox, BarChartBox, LineChartBox } from "@/components/charts";
-import { Card, NoAccess, PageHeader, StatCard, TabButtons } from "@/components/ui";
+import { Card, NoAccess, PageHeader, StatCard } from "@/components/ui";
+import PeriodTabs, { defaultCustom } from "@/components/PeriodTabs";
 import CustomerBehaviour from "@/components/CustomerBehaviour";
 import ExportMenu from "@/components/ExportMenu";
 import { ChangeBars, ChangeChip, CompareBars } from "@/components/TrendBits";
@@ -16,9 +17,14 @@ import { fmtDate, fmtMoney, fmtNum } from "@/lib/utils";
 
 export default function TrendsPage() {
   const { data, user } = useStore();
-  const [period, setPeriod] = useState<Period>("30d");
+  // opens on the first period; "Custom range" picks any from / to
+  const [period, setPeriod] = useState<Period>(PERIODS[0].id);
+  const [custom, setCustom] = useState(() => defaultCustom());
   const [storeId, setStoreId] = useState("");
-  const t = useMemo(() => salesTrends(data, period), [data, period]);
+  const t = useMemo(
+    () => salesTrends(data, period, new Date(), period === "custom" ? custom : undefined),
+    [data, period, custom],
+  );
   const span = LONG[period] ?? 12;
   const months = useMemo(() => monthlySales(data, span), [data, span]);
   const yoy = useMemo(() => yearOverYear(data, 3), [data]);
@@ -77,7 +83,7 @@ export default function TrendsPage() {
         }
       />
 
-      <TabButtons tabs={PERIODS} active={period} onChange={setPeriod} />
+      <PeriodTabs tabs={PERIODS} active={period} onChange={setPeriod} custom={custom} onCustom={setCustom} />
 
       {(down || up) && (
         <div
@@ -97,8 +103,11 @@ export default function TrendsPage() {
               Sales are {down ? "down" : "up"} {Math.abs(t.sales.change ?? 0)}%
             </p>
             <p className="text-sm opacity-80">
-              {fmtMoney(t.sales.cur)} in {PERIODS.find((p) => p.id === period)!.label.toLowerCase()}, against{" "}
-              {fmtMoney(t.sales.prev)} in {t.range.vs}.
+              {fmtMoney(t.sales.cur)} in{" "}
+              {period === "custom"
+                ? `${fmtDate(custom.from)} - ${fmtDate(custom.to)}`
+                : PERIODS.find((p) => p.id === period)!.label.toLowerCase()}
+              , against {fmtMoney(t.sales.prev)} in {t.range.vs}.
               {down &&
                 t.falling[0] &&
                 ` The biggest drop is ${t.falling[0].label} (${fmtMoney(t.falling[0].prev)} → ${fmtMoney(t.falling[0].cur)}).`}

@@ -185,7 +185,7 @@ export default function StoreView({ st, dashboard = false }: { st: Rec; dashboar
         </Card>
       </div>
 
-      <StockTable st={st} initial={dashboard ? "low" : "all"} />
+      <StockTable st={st} />
       {sum.openShift && (
         <p className="text-xs text-slate-400">
           Till opened by {sum.openShift.cashier} at {fmtDateTime(sum.openShift.periodStart)}.

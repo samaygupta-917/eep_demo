@@ -48,7 +48,7 @@ function SpanSwitch({ value, onChange, label }: { value: Span; onChange: (s: Spa
 export default function AdminCashTrends({ base }: { base: string }) {
   const { data } = useStore();
   const [cashSpan, setCashSpan] = useState<Span>("week");
-  const [salesSpan, setSalesSpan] = useState<Span>("month");
+  const [salesSpan, setSalesSpan] = useState<Span>("week");
   const f = useMemo(() => cashForecast(data), [data]);
   const t = useMemo(() => salesTrends(data, salesSpan === "week" ? "7d" : "30d"), [data, salesSpan]);
 

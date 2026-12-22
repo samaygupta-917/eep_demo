@@ -12,8 +12,9 @@ import { docHref } from "@/lib/erp/doctypes";
 import { AreaChartBox, BarChartBox } from "@/components/charts";
 import { InfoReport, ShortList, readFullViewState } from "@/components/FullView";
 import { FlowPicture } from "@/components/ReportGraphics";
-import { Badge, Card, NoAccess, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
+import { Badge, Card, NoAccess, PageHeader, StatCard, Table } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
+import PeriodTabs, { CUSTOM, defaultCustom, type CustomRange } from "@/components/PeriodTabs";
 
 const IN_KINDS: FlowKind[] = ["receivable", "counter"];
 const OUT_KINDS: FlowKind[] = ["payable", "po", "restock", "running"];
@@ -21,13 +22,19 @@ const OUT_KINDS: FlowKind[] = ["payable", "po", "restock", "running"];
 export default function CashForecastPage() {
   const { portal } = useParams<{ portal: string }>();
   const { data, user } = useStore();
-  const [h, setH] = useState<Horizon>(() => readFullViewState<{ h: Horizon }>().h ?? "week");
+  const [h, setH] = useState<Horizon | typeof CUSTOM>(
+    () => readFullViewState<{ h: Horizon }>().h ?? HORIZONS[0].id,
+  );
+  // a forecast looks ahead: the custom range starts today at the earliest
+  const [custom, setCustom] = useState<CustomRange>(
+    () => readFullViewState<{ custom: CustomRange }>().custom ?? defaultCustom(true),
+  );
   const f = useMemo(() => cashForecast(data), [data]);
   if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
 
-  const t = f.horizons[h];
+  const t = h === CUSTOM ? f.total(custom.from < f.today ? f.today : custom.from, custom.to) : f.horizons[h];
   const closing = f.cashNow + t.net;
-  const label = HORIZONS.find((x) => x.id === h)!.label.toLowerCase();
+  const label = h === CUSTOM ? "custom range" : HORIZONS.find((x) => x.id === h)!.label.toLowerCase();
   const range = `${fmtDate(t.from)} - ${fmtDate(t.to)}`;
   const inList = f.lines.filter((l) => l.dir === "in" && l.date <= t.to);
   const outList = f.lines.filter((l) => l.dir === "out" && l.date <= t.to);
@@ -59,7 +66,14 @@ export default function CashForecastPage() {
         subtitle="How much cash will come in and go out, from today. Invoices and bills by due date, plus estimates for counter sales and running costs."
       />
 
-      <TabButtons tabs={HORIZONS} active={h} onChange={setH} />
+      <PeriodTabs
+        tabs={HORIZONS}
+        active={h}
+        onChange={setH}
+        custom={custom}
+        onCustom={setCustom}
+        min={f.today}
+      />
 
       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
         <StatCard
@@ -212,7 +226,7 @@ export default function CashForecastPage() {
       <div className="grid gap-8 xl:grid-cols-2">
         <Card title="Expected receipts" subtitle={`Customer invoices due by ${fmtDate(t.to)}, overdue first`}>
           <InfoReport
-            state={{ h }}
+            state={{ h, custom }}
             note={`${inList.length} invoices · every line in the full report`}
             visual={<FlowPicture lines={inList} today={f.today} dir="in" />}
             table={
@@ -246,7 +260,7 @@ export default function CashForecastPage() {
         </Card>
         <Card title="Scheduled payments" subtitle={`Supplier bills and orders due by ${fmtDate(t.to)}`}>
           <InfoReport
-            state={{ h }}
+            state={{ h, custom }}
             note={`${outList.length} bills and orders · every line in the full report`}
             visual={<FlowPicture lines={outList} today={f.today} dir="out" />}
             table={

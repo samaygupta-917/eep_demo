@@ -9,6 +9,7 @@ import { useStore } from "@/lib/store";
 import type { Section, Transaction } from "@/lib/types";
 import { Badge, Card, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
 import { BarChartBox } from "@/components/charts";
+import { defaultCustom, rangeDays } from "@/components/PeriodTabs";
 import { SECTION_META, addDays, fmtDate, fmtMoney, isoDate, lastNMonths, today } from "@/lib/utils";
 
 type Tab = "buying" | "selling" | "archives";
@@ -17,6 +18,7 @@ const RANGES = [
   { id: "90", label: "Last 90 days" },
   { id: "180", label: "Last 6 months" },
   { id: "all", label: "All time" },
+  { id: "custom", label: "Custom range" },
 ];
 
 const sectionLabel = (s: Transaction["section"]) => (s === "general" ? "General" : SECTION_META[s].label);
@@ -24,12 +26,16 @@ const sectionLabel = (s: Transaction["section"]) => (s === "general" ? "General"
 export default function Reports() {
   const { data, user, update } = useStore();
   const isAdmin = isHeadOffice(user);
-  const [tab, setTab] = useState<Tab>("selling");
-  const [range, setRange] = useState("90");
+  // first tab and first period by default
+  const [tab, setTab] = useState<Tab>("buying");
+  const [range, setRange] = useState(RANGES[0].id);
+  const [custom, setCustom] = useState(() => defaultCustom());
   const [section, setSection] = useState<Section | "all">("all");
 
   const allowed = new Set<string>([...user!.sections, ...(isAdmin ? ["general"] : [])]);
-  const from = range === "all" ? "0000" : isoDate(addDays(today(), -Number(range)));
+  const from =
+    range === "custom" ? custom.from : range === "all" ? "0000" : isoDate(addDays(today(), -Number(range)));
+  const to = range === "custom" ? custom.to : "9999";
 
   const rows = useMemo(
     () =>
@@ -38,16 +44,24 @@ export default function Reports() {
         if (section !== "all" && t.section !== section) return false;
         if (tab === "archives") return t.archived;
         if (t.archived) return false;
-        return t.type === tab && t.date >= from;
+        return t.type === tab && t.date >= from && t.date <= to;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.transactions, tab, from, section, user],
+    [data.transactions, tab, from, to, section, user],
   );
 
   const total = rows.reduce((s, t) => s + t.amount, 0);
   const unpaid = rows.filter((t) => !t.paid).reduce((s, t) => s + t.amount, 0);
 
-  const months = lastNMonths(range === "30" ? 2 : range === "90" ? 3 : 6);
+  const months = lastNMonths(
+    range === "custom"
+      ? Math.min(24, Math.max(1, Math.ceil(rangeDays(custom) / 30) + 1))
+      : range === "30"
+        ? 2
+        : range === "90"
+          ? 3
+          : 6,
+  );
   const chart = months.map(({ key, label }) => {
     const r: Record<string, string | number> = { month: label };
     for (const s of ["grocery", "bright-idea", "raw-material"] as const) {
@@ -112,6 +126,27 @@ export default function Reports() {
               </option>
             ))}
           </select>
+        )}
+        {tab !== "archives" && range === "custom" && (
+          <span className="flex items-center gap-2 text-sm text-slate-600">
+            <input
+              type="date"
+              aria-label="From"
+              className="input w-auto py-1.5"
+              value={custom.from}
+              max={custom.to}
+              onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })}
+            />
+            to
+            <input
+              type="date"
+              aria-label="To"
+              className="input w-auto py-1.5"
+              value={custom.to}
+              min={custom.from}
+              onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })}
+            />
+          </span>
         )}
         <select
           className="input w-auto"

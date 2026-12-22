@@ -10,7 +10,8 @@ import { useStore } from "@/lib/store";
 import { recs } from "@/lib/erp/ledger";
 import { basketReport, basketTips, change } from "@/lib/erp/basket";
 import { BarChartBox, LineChartBox } from "@/components/charts";
-import { Card, NoAccess, PageHeader, StatCard, Table, TabButtons } from "@/components/ui";
+import { Card, NoAccess, PageHeader, StatCard, Table } from "@/components/ui";
+import PeriodTabs, { CUSTOM, defaultCustom, rangeDays } from "@/components/PeriodTabs";
 import { ChangeChip } from "@/components/TrendBits";
 import ExportMenu from "@/components/ExportMenu";
 import { fmtMoney } from "@/lib/utils";
@@ -24,16 +25,25 @@ type P = (typeof PERIODS)[number]["id"];
 
 export default function BasketPage() {
   const { data, user } = useStore();
-  const [period, setPeriod] = useState<P>("7");
+  // opens on the first period; "Custom range" picks any from / to
+  const [period, setPeriod] = useState<P | typeof CUSTOM>(PERIODS[0].id);
+  const [custom, setCustom] = useState(() => defaultCustom());
   const [storeId, setStoreId] = useState("");
-  const r = useMemo(() => basketReport(data, Number(period), storeId || undefined), [data, period, storeId]);
+  const days = period === CUSTOM ? rangeDays(custom) : Number(period);
+  const r = useMemo(
+    () =>
+      period === CUSTOM
+        ? basketReport(data, rangeDays(custom), storeId || undefined, new Date(custom.to + "T00:00:00"))
+        : basketReport(data, Number(period), storeId || undefined),
+    [data, period, custom, storeId],
+  );
   const tips = useMemo(() => basketTips(r), [r]);
   if (!isHeadOffice(user) && user!.role !== "executive") return <NoAccess />;
 
   const stores = recs(data, "store");
   const c = r.cur;
   const p = r.prev;
-  const vs = period === "1" ? "vs yesterday" : `vs the ${period} days before`;
+  const vs = days === 1 ? "vs the day before" : `vs the ${days} days before`;
   const chip = (now: number, before: number) => (
     <span className="flex items-center gap-1.5">
       <ChangeChip value={p.bills ? change(now, before) : null} />
@@ -69,7 +79,7 @@ export default function BasketPage() {
         subtitle="Average bill = items a bill × average item price. Counter bills only, before tax, returns left out."
         actions={
           <ExportMenu
-            filename={`basket-${period}d-${storeId || "all"}`}
+            filename={`basket-${period === CUSTOM ? `${custom.from}-to-${custom.to}` : `${period}d`}-${storeId || "all"}`}
             sheet="Basket & bill"
             rows={() => [
               ...r.byStore.map((x) => ({ View: "Store", Name: x.label, ...nums(x) })),
@@ -81,7 +91,13 @@ export default function BasketPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <TabButtons tabs={[...PERIODS]} active={period} onChange={setPeriod} />
+        <PeriodTabs
+          tabs={PERIODS}
+          active={period}
+          onChange={setPeriod}
+          custom={custom}
+          onCustom={setCustom}
+        />
         <select
           className="input w-auto"
           aria-label="Store"
@@ -95,9 +111,18 @@ export default function BasketPage() {
             </option>
           ))}
         </select>
-        <span className="text-sm text-slate-500">
-          {c.bills} bills · {fmtMoney(c.sales)} · {c.units} items
-        </span>
+      </div>
+
+      {/* the totals behind the averages */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total sales" value={fmtMoney(c.sales)} hint={chip(c.sales, p.sales)} />
+        <StatCard label="Bills" value={c.bills.toLocaleString("en-CA")} hint={chip(c.bills, p.bills)} />
+        <StatCard label="Items sold" value={c.units.toLocaleString("en-CA")} hint={chip(c.units, p.units)} />
+        <StatCard
+          label="Biggest bill"
+          value={fmtMoney(c.topBill)}
+          hint={p.bills ? `${fmtMoney(p.topBill)} ${vs}` : "The largest single bill"}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -112,7 +137,7 @@ export default function BasketPage() {
         />
       </div>
 
-      {period !== "1" && (
+      {days > 1 && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card title="Daily ATV & Average Item Price">
             <LineChartBox
