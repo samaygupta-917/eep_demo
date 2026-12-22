@@ -3,26 +3,51 @@
 // The infographic card rows on the admin dashboard (follows the filter bar) and the executive dashboard.
 
 import { useMemo } from "react";
-import { Activity, HeartPulse, PieChart, Scale, Truck, Wallet, Percent, Hourglass } from "lucide-react";
+import {
+  Activity,
+  ClipboardCheck,
+  HeartPulse,
+  PieChart,
+  Scale,
+  ShoppingBasket,
+  Wallet,
+  Percent,
+  Hourglass,
+} from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { dashData } from "@/lib/erp/dashboard";
-import { isOpen, transfers } from "@/lib/erp/stores";
+import { basketNumbers, change, counterBills, periods } from "@/lib/erp/basket";
+import { consolidation } from "@/lib/erp/storeBuying";
+import { poValue } from "@/lib/perf";
 import { ChangeChip } from "@/components/TrendBits";
 import { moneyShort } from "@/components/charts";
-import { InfoCard, Ring, Spark, SplitBar, StepChain, VsBars } from "@/components/InfographicCards";
+import { InfoCard, Ring, Spark, SplitBar, VsBars } from "@/components/InfographicCards";
 import { SECTION_META, daysUntil, fmtDate, fmtMoney, isLow, isoDate, totalQty } from "@/lib/utils";
 
 type Dash = ReturnType<typeof dashData>;
 
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
-/** admin dashboard: sales pulse, sales mix, stock health and the store pipeline */
+/** admin dashboard: purchase orders waiting for approval, sales mix, stock health, and average bill and basket size */
 export function AdminInfographics({ dd, periodLabel }: { dd: Dash; periodLabel: string }) {
   const { data, user } = useStore();
   const base = `/${user!.role}`;
 
-  // best bucket in the chart (day or month)
-  const best = dd.buckets.reduce((a, b) => (b.selling > a.selling ? b : a), dd.buckets[0]);
+  // purchase orders waiting for approval: store POs, and store orders combined by supplier
+  const pending = data.purchaseOrders.filter((p) => p.status === "pending");
+  const groups = useMemo(() => consolidation(data), [data]);
+  const pendingValue = pending.reduce((s, p) => s + poValue(p), 0);
+  const groupsValue = groups.reduce((s, g) => s + g.net, 0);
+  const waiting = pending.length + groups.length;
+
+  // average bill (ATV) and basket size (ABS) at the counters: last 7 days against the 7 before
+  const basket = useMemo(() => {
+    const p = periods(7);
+    const bills = counterBills(data);
+    const cur = basketNumbers(bills.filter((b) => b.date >= p.from && b.date <= p.to));
+    const prev = basketNumbers(bills.filter((b) => b.date >= p.pFrom && b.date <= p.pTo));
+    return { cur, prev };
+  }, [data]);
 
   // sales mix by section
   const mix = dd.sectionSales.map((x) => ({
@@ -49,38 +74,32 @@ export function AdminInfographics({ dd, periodLabel }: { dd: Dash; periodLabel: 
     return { total, out, low, expiring, ok: total - out - low };
   }, [data]);
 
-  // store transfers by open stage
-  const open = useMemo(() => transfers(data).filter(isOpen), [data]);
-  const steps = (["Requested", "Approved", "Packed", "In transit"] as const).map((s) => ({
-    label: s === "In transit" ? "On road" : s,
-    count: open.filter((t) => t.stage === s).length,
-  }));
-  const urgent = open.filter((t) => t.priority === "Urgent").length;
-  const roadValue = open
-    .filter((t) => t.stage === "In transit")
-    .reduce((s, t) => s + Number(t.totalValue ?? 0), 0);
-
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <InfoCard
         tone="lavender"
-        icon={<Activity />}
-        eyebrow={`Sales · ${periodLabel}`}
-        value={moneyShort(dd.sales.cur)}
-        badge={<ChangeChip value={dd.sales.change} />}
-        href={`${base}/trends`}
+        icon={<ClipboardCheck />}
+        eyebrow="PO approvals pending"
+        value={`${waiting} waiting`}
+        href={`${base}/${groups.length && !pending.length ? "store-orders" : "po-approvals"}`}
         insight={
-          best && best.selling > 0 ? (
+          waiting ? (
             <>
-              Best {dd.daily ? "day" : "month"} was <b className="text-slate-700">{best.label}</b> at{" "}
-              {fmtMoney(best.selling)}.
+              <b className="text-slate-700">{fmtMoney(pendingValue + groupsValue)}</b> waiting for the
+              purchasing team.
             </>
           ) : (
-            "No sales recorded in this period yet."
+            "Nothing waiting. Every order is approved."
           )
         }
       >
-        <Spark values={dd.buckets.map((b) => b.selling)} label="Sales trend" />
+        <SplitBar
+          parts={[
+            { label: `Store POs (${pending.length})`, value: pendingValue, color: "#9b8cf5" },
+            { label: `Supplier orders (${groups.length})`, value: groupsValue, color: "#4fd1c5" },
+          ]}
+          format={fmtMoney}
+        />
       </InfoCard>
 
       <InfoCard
@@ -131,26 +150,42 @@ export function AdminInfographics({ dd, periodLabel }: { dd: Dash; periodLabel: 
 
       <InfoCard
         tone="sky"
-        icon={<Truck />}
-        eyebrow="Stock to stores"
-        value={`${open.length} open`}
-        href={`${base}/stores/transfers`}
+        icon={<ShoppingBasket />}
+        eyebrow="ATV & ABS · last 7 days"
+        value={fmtMoney(basket.cur.atv)}
+        badge={<ChangeChip value={basket.prev.bills ? change(basket.cur.atv, basket.prev.atv) : null} />}
+        href={`${base}/basket`}
         insight={
-          open.length ? (
+          basket.cur.bills ? (
             <>
-              {urgent ? (
-                <>
-                  <b className="text-rose-600">{urgent} urgent</b> ·{" "}
-                </>
-              ) : null}
-              {fmtMoney(roadValue)} on the road right now.
+              Average bill (ATV) from {basket.cur.bills} counter bills.{" "}
+              <b className="text-slate-700">{basket.cur.single}%</b> had one item.
             </>
           ) : (
-            "No transfers waiting. Every store is caught up."
+            "No counter bills in the last 7 days."
           )
         }
       >
-        <StepChain steps={steps} />
+        <div className="grid grid-cols-2 gap-2 text-left">
+          {[
+            {
+              label: "Basket size (ABS)",
+              value: `${basket.cur.abs.toFixed(2)} items`,
+              ch: change(basket.cur.abs, basket.prev.abs),
+            },
+            {
+              label: "Avg item price",
+              value: fmtMoney(basket.cur.aip),
+              ch: change(basket.cur.aip, basket.prev.aip),
+            },
+          ].map((x) => (
+            <div key={x.label} className="rounded-xl bg-white/70 px-2.5 py-2 ring-1 ring-slate-200/60">
+              <p className="text-[11px] text-slate-500">{x.label}</p>
+              <p className="text-sm font-semibold tabular-nums text-slate-900">{x.value}</p>
+              {basket.prev.bills > 0 && <ChangeChip value={x.ch} />}
+            </div>
+          ))}
+        </div>
       </InfoCard>
     </div>
   );

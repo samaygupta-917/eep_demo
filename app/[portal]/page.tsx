@@ -18,7 +18,6 @@ import {
   MessageSquareText,
   PenLine,
   ScanLine,
-  ShieldCheck,
   TrendingUp,
   Truck,
   MessageCircle,
@@ -35,7 +34,8 @@ import { ChangeChip } from "@/components/TrendBits";
 import AdminCashTrends from "@/components/AdminCashTrends";
 import BuyingPanel from "@/components/BuyingPanel";
 import RepDashboard from "@/components/RepDashboard";
-import TargetGauges from "@/components/TargetGauges";
+import SpendGauges from "@/components/SpendGauges";
+import BlockedAndAlerts from "@/components/BlockedAndAlerts";
 import { AdminInfographics } from "@/components/DashInfographics";
 
 function StoreHome() {
@@ -45,7 +45,7 @@ function StoreHome() {
   return <StoreView st={st} dashboard />;
 }
 import { Progress } from "@/components/PerformanceView";
-import { poOverdue, poValue, repStats } from "@/lib/perf";
+import { repStats } from "@/lib/perf";
 import { useStore } from "@/lib/store";
 import { Badge, Card, PageHeader, StatCard } from "@/components/ui";
 import { AreaChartBox, BarChartBox, DonutChart, topSlices } from "@/components/charts";
@@ -153,7 +153,7 @@ function Dashboard() {
       {isAdmin && <LoyaltyRequestNotice />}
 
       {isAdmin ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-nav="Overview">
           <StatCard
             label={`Sales · ${periodLabel}`}
             value={fmtMoney(dd.sales.cur)}
@@ -217,57 +217,13 @@ function Dashboard() {
         </div>
       )}
 
-      {isAdmin && <AdminInfographics dd={dd} periodLabel={periodLabel} />}
-
-      {isAdmin ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            {
-              href: "approvals",
-              icon: ShieldCheck,
-              label: "Approvals waiting",
-              value: data.approvals.filter((a) => a.status === "pending").length,
-              hint: "Adjustments, write-offs, exports",
-            },
-            {
-              href: "purchase-orders",
-              icon: Truck,
-              label: "Open purchase orders",
-              value: data.purchaseOrders.filter((p) => p.status === "sent" || p.status === "partial").length,
-              hint: `${data.purchaseOrders.filter(poOverdue).length} overdue · ${fmtMoney(data.purchaseOrders.filter((p) => p.status === "sent" || p.status === "partial").reduce((a, p) => a + poValue(p), 0))}`,
-            },
-            {
-              href: "tasks",
-              icon: CheckSquare,
-              label: "Tasks done today",
-              value: data.tasks.filter((t) => t.done && (t.doneAt ?? "").slice(0, 10) === isoDate()).length,
-              hint: `${data.tasks.filter((t) => !t.done).length} still open`,
-            },
-            {
-              href: "handover",
-              icon: MessageSquareText,
-              label: "Handover notes (24h)",
-              value: data.handover.filter((n) => Date.now() - new Date(n.at).getTime() < 86_400_000).length,
-              hint: `${data.handover.filter((n) => n.priority === "urgent" && !n.acknowledgedBy.includes(user!.name)).length} urgent unread`,
-            },
-          ].map((c) => (
-            <Link
-              key={c.href}
-              href={`${base}/${c.href}`}
-              className="card flex items-start gap-3 p-4 transition hover:shadow-md"
-            >
-              <span className="rounded-lg bg-slate-100 p-2 text-slate-600">
-                <c.icon size={18} />
-              </span>
-              <span>
-                <span className="block text-sm text-slate-500">{c.label}</span>
-                <span className="block text-xl font-semibold tabular-nums">{c.value}</span>
-                <span className="block text-xs text-slate-500">{c.hint}</span>
-              </span>
-            </Link>
-          ))}
+      {isAdmin && (
+        <div data-nav="Approvals, sales mix & basket">
+          <AdminInfographics dd={dd} periodLabel={periodLabel} />
         </div>
-      ) : (
+      )}
+
+      {!isAdmin && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             { href: "scan", icon: ScanLine, label: "Scan" },
@@ -289,40 +245,50 @@ function Dashboard() {
 
       {!isAdmin && <RepToday />}
 
-      {isAdmin && <AdminCashTrends base={base} />}
+      {isAdmin && (
+        <div data-nav="Cash flow & sales trends">
+          <AdminCashTrends base={base} />
+        </div>
+      )}
 
       {isAdmin && <BuyingPanel base={base} />}
 
-      {isAdmin && <TargetGauges settingsHref={`${base}/settings`} />}
-
       {isAdmin && (
-        <Card
-          title="Buying vs selling"
-          subtitle={`${dates}, ${dd.daily ? "by day" : "by month"} · click a point for the sales register`}
-          action={
-            <div className="text-right">
-              <p className="text-xs text-slate-500">Net ({periodLabel.toLowerCase()})</p>
-              <p className="text-lg font-semibold tabular-nums">{fmtMoney(dd.net)}</p>
-            </div>
-          }
-        >
-          <AreaChartBox
-            data={dd.buckets}
-            xKey="label"
-            money
-            height={300}
-            onSelect={(b) => router.push(`${base}/report/sales-register?from=${b.from}&to=${b.to}`)}
-            selectHint="Click for the sales register"
-            series={[
-              { key: "selling", label: "Selling", color: "#2a78d6" },
-              { key: "buying", label: "Buying", color: "#eb6834" },
-            ]}
-          />
-        </Card>
+        <div data-nav="Targets vs actual">
+          <SpendGauges settingsHref={`${base}/settings`} />
+        </div>
       )}
 
       {isAdmin && (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div data-nav="Buying vs selling">
+          <Card
+            title="Buying vs selling"
+            subtitle={`${dates}, ${dd.daily ? "by day" : "by month"} · click a point for the sales register`}
+            action={
+              <div className="text-right">
+                <p className="text-xs text-slate-500">Net ({periodLabel.toLowerCase()})</p>
+                <p className="text-lg font-semibold tabular-nums">{fmtMoney(dd.net)}</p>
+              </div>
+            }
+          >
+            <AreaChartBox
+              data={dd.buckets}
+              xKey="label"
+              money
+              height={300}
+              onSelect={(b) => router.push(`${base}/report/sales-register?from=${b.from}&to=${b.to}`)}
+              selectHint="Click for the sales register"
+              series={[
+                { key: "selling", label: "Selling", color: "#2a78d6" },
+                { key: "buying", label: "Buying", color: "#eb6834" },
+              ]}
+            />
+          </Card>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="grid gap-6 lg:grid-cols-3" data-nav="Sales, stores & stock">
           <Card title="Sales by section" subtitle={`${dates} · click a slice for profitability`}>
             <DonutChart
               money
@@ -421,62 +387,74 @@ function Dashboard() {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {can("grocery") && (
-          <Card
-            title="Running low"
-            subtitle="Grocery items at or below re-order level"
-            action={
-              <Link
-                href={`${base}/warehouse/grocery/to-order`}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900"
-              >
-                To order →
-              </Link>
-            }
-          >
+      {isAdmin && (
+        <div data-nav="Blocked suppliers & alerts">
+          <BlockedAndAlerts base={base} />
+        </div>
+      )}
+
+      {!isAdmin && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {can("grocery") && (
+            <Card
+              title="Running low"
+              subtitle="Grocery items at or below re-order level"
+              action={
+                <Link
+                  href={`${base}/warehouse/grocery/to-order`}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                >
+                  To order →
+                </Link>
+              }
+            >
+              <ul className="divide-y divide-slate-100">
+                {low.slice(0, 7).map((g) => (
+                  <li key={g.id} className="flex items-center justify-between py-2 text-sm">
+                    <span>{g.name}</span>
+                    <span className="tabular-nums text-slate-500">
+                      {totalQty(g)} left · reorder at {g.reorderLevel}
+                    </span>
+                  </li>
+                ))}
+                {!low.length && <li className="py-4 text-sm text-slate-500">Everything is well stocked.</li>}
+              </ul>
+            </Card>
+          )}
+          <Card title="Recent activity" subtitle="Latest stock movements">
             <ul className="divide-y divide-slate-100">
-              {low.slice(0, 7).map((g) => (
-                <li key={g.id} className="flex items-center justify-between py-2 text-sm">
-                  <span>{g.name}</span>
-                  <span className="tabular-nums text-slate-500">
-                    {totalQty(g)} left · reorder at {g.reorderLevel}
+              {data.activity.slice(0, 7).map((a) => (
+                <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
+                  {a.delta >= 0 ? (
+                    <ArrowDownToLine size={14} className="text-emerald-600" />
+                  ) : (
+                    <ArrowUpFromLine size={14} className="text-slate-400" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-medium">{a.action}</span> · {a.itemName}
+                    <span className="text-slate-400"> · {a.userName}</span>
+                  </span>
+                  {a.suspicious && <Badge tone="danger">Flagged</Badge>}
+                  <span
+                    className={`w-12 text-right tabular-nums ${a.delta >= 0 ? "text-emerald-700" : "text-slate-600"}`}
+                  >
+                    {a.delta > 0 ? "+" : ""}
+                    {fmtNum(a.delta)}
+                  </span>
+                  <span className="hidden w-28 text-right text-xs text-slate-400 sm:block">
+                    {fmtDateTime(a.at)}
                   </span>
                 </li>
               ))}
-              {!low.length && <li className="py-4 text-sm text-slate-500">Everything is well stocked.</li>}
             </ul>
           </Card>
-        )}
-        <Card title="Recent activity" subtitle="Latest stock movements">
-          <ul className="divide-y divide-slate-100">
-            {data.activity.slice(0, 7).map((a) => (
-              <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
-                {a.delta >= 0 ? (
-                  <ArrowDownToLine size={14} className="text-emerald-600" />
-                ) : (
-                  <ArrowUpFromLine size={14} className="text-slate-400" />
-                )}
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{a.action}</span> · {a.itemName}
-                  <span className="text-slate-400"> · {a.userName}</span>
-                </span>
-                {a.suspicious && <Badge tone="danger">Flagged</Badge>}
-                <span
-                  className={`w-12 text-right tabular-nums ${a.delta >= 0 ? "text-emerald-700" : "text-slate-600"}`}
-                >
-                  {a.delta > 0 ? "+" : ""}
-                  {fmtNum(a.delta)}
-                </span>
-                <span className="hidden w-28 text-right text-xs text-slate-400 sm:block">
-                  {fmtDateTime(a.at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      {isAdmin && hasPerm(user, "money") && <LoyaltyCostCard />}
+        </div>
+      )}
+      {isAdmin && hasPerm(user, "money") && (
+        <div data-nav="Loyalty cost">
+          <LoyaltyCostCard />
+        </div>
+      )}
     </div>
   );
 }

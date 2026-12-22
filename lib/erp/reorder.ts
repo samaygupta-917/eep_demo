@@ -316,7 +316,7 @@ export function decideStorePO(d: ErpData, u: User, id: string, ok: boolean, reas
     return `You raised ${p.poNo}, so someone else has to approve it`;
   const value = poValue(p);
   if (ok && value > limitsOf(u).poApprove)
-    return `${p.poNo} is $${Math.round(value).toLocaleString()}. Your approval limit is $${limitsOf(u).poApprove.toLocaleString()}: it needs the Owner.`;
+    return `${p.poNo} is $${Math.round(value).toLocaleString()}. Your approval limit is $${limitsOf(u).poApprove.toLocaleString()}: it needs the Admin.`;
   logAudit(
     d,
     u,

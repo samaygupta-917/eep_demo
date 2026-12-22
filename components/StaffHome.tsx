@@ -88,7 +88,7 @@ export default function StaffHome() {
           <Link href="/admin/loyalty/program">
             <StatCard
               label="Loyalty programme"
-              value={req ? "Waiting for Owner" : "Up to date"}
+              value={req ? "Waiting for Admin" : "Up to date"}
               hint={req ? `Sent by ${req.by}` : "Design changes, then send them for approval"}
               icon={<Gift size={16} />}
               tone={req ? "warn" : "good"}
@@ -113,7 +113,7 @@ export default function StaffHome() {
             ))}
           </div>
         </Card>
-        <Card title="What you can do" subtitle="Set by the Owner in Users & logins">
+        <Card title="What you can do" subtitle="Set by the Admin in Users & logins">
           <ul className="space-y-1.5 text-sm">
             {mine.map((p) => (
               <li key={p} className="flex items-start gap-2 text-slate-700">

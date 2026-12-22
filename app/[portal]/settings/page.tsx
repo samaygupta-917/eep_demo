@@ -89,6 +89,39 @@ export default function SettingsPage() {
           ))}
         </div>
       </Card>
+      <Card
+        title="Monthly buying budgets"
+        subtitle="What each section should spend on stock a month. Shown as 'Targets vs actual' on the admin dashboard. Leave at 0 to use the last 3 months' average."
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          {(
+            [
+              ["grocery", "Grocery ($ a month)"],
+              ["bright-idea", "Bright Idea ($ a month)"],
+              ["raw-material", "Raw Material ($ a month)"],
+            ] as const
+          ).map(([k, label]) => (
+            <label key={k} className="block">
+              <span className="label">{label}</span>
+              <input
+                className="input"
+                type="number"
+                min={0}
+                step={100}
+                value={data.settings.spendTargets?.[k] ?? 0}
+                onChange={(e) =>
+                  update((d) => {
+                    d.settings.spendTargets = {
+                      ...d.settings.spendTargets,
+                      [k]: Math.max(0, Number(e.target.value)),
+                    };
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+      </Card>
       <Card title="Approval rules for staff">
         <div className="space-y-4">
           <label className="block max-w-xs">

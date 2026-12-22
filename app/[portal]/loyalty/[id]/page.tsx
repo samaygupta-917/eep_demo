@@ -340,7 +340,7 @@ export default function MemberPage() {
             // each person can give or take only up to their own limit; the Owner has none
             const cap = limitsOf(user!).points;
             if (Math.abs(n) > cap)
-              return setErr(`Your limit is ${cap} ${P} at a time. Ask the Owner for more.`);
+              return setErr(`Your limit is ${cap} ${P} at a time. Ask the Admin for more.`);
             const bad = run((d) => {
               addPoints(d, m.id, n, "adjust", adj.note.trim(), user!.name);
               logAudit(

@@ -220,7 +220,7 @@ export default function LoyaltyProgramPage() {
       run((d) => requestApproval(d, user!, p));
       setStep("build");
       return showFlash(
-        "Sent to the Owner for approval. Bills keep earning by the current rules until it's approved.",
+        "Sent to the Admin for approval. Bills keep earning by the current rules until it's approved.",
       );
     }
     if (run((d) => goLiveCtl(d, user!, p))) return;
@@ -479,7 +479,7 @@ export default function LoyaltyProgramPage() {
                   onClick={goLive}
                 >
                   {!canLive
-                    ? "Send to Owner for approval"
+                    ? "Send to Admin for approval"
                     : saved?.active
                       ? "Update live programme"
                       : "Go live"}

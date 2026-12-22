@@ -1,12 +1,12 @@
 # POWER.md: roles, permissions and limits
 
-This file sets out who can do what in the Warehouse ERP. The rules come from `lib/perms.ts`, and the Owner can change them for each person under **Users & logins**.
+This file sets out who can do what in the Warehouse ERP. The rules come from `lib/perms.ts`, and the Admin can change them for each person under **Users & logins**.
 
 ---
 
 ## 1. The idea in one paragraph
 
-Every login has a **role**. The role gives a starting set of **permissions** (what they can open and do) and **limits** (how far they can go on their own). The Owner can switch individual permissions on or off for one person and change their limits without changing anyone else. **Separation of duties** stops one person completing a risky job alone: nobody approves their own order, big orders go to the Owner, and loyalty changes need the Owner's approval before customers see them. Every approval, permission change, loyalty change and hand-given point is written to the **Activity log**, and nobody can edit or delete it.
+Every login has a **role**. The role gives a starting set of **permissions** (what they can open and do) and **limits** (how far they can go on their own). The Admin can switch individual permissions on or off for one person and change their limits without changing anyone else. **Separation of duties** stops one person completing a risky job alone: nobody approves their own order, big orders go to the Admin, and loyalty changes need the Admin's approval before customers see them. Every approval, permission change, loyalty change and hand-given point is written to the **Activity log**, and nobody can edit or delete it.
 
 ---
 
@@ -14,7 +14,7 @@ Every login has a **role**. The role gives a starting set of **permissions** (wh
 
 | Role | Works in | Can do | Can't do | Limits (default) |
 |---|---|---|---|---|
-| **Owner** (`admin`) | `/admin` | Everything: users, permissions, limits, prices, settings, approvals of any size, puts loyalty live | - | None |
+| **Admin** (`admin`) | `/admin` | Everything: users, permissions, limits, prices, settings, approvals of any size, puts loyalty live | - | None |
 | **Purchasing manager** (`purchasing`) | `/admin` | Buy stock, purchase orders, suppliers, categories, best time to buy; approves store POs | Accounts, users, loyalty, money dashboards | Approves store POs up to **$5,000** |
 | **Warehouse staff** (`warehouse`) | `/admin` | Receive goods, pick, pack, dispatch, stock counts, store requests, transfers | See cost prices or stock value, raise or approve orders, accounts | - |
 | **Accounts** (`accounts`) | `/admin` | Payments, banking, journals, tax, credit control, financial statements, money dashboards; views loyalty cost (read-only) | Raise orders, receive stock, change loyalty | - |
@@ -23,13 +23,13 @@ Every login has a **role**. The role gives a starting set of **permissions** (wh
 | **Store manager** (`store`) | `/store` | Their own store: Point of Sale, stock requests, store POs (go to central approval), members, points by hand | Approve their own POs, see other stores | Till discount **10%** (and never more than the till's own cap) · Points by hand: **100** at a time |
 | **Executive** (`executive`) | `/executive` | Every dashboard and report, read-only | Change anything | - |
 
-Head-office roles (Owner, Purchasing, Warehouse, Accounts, Marketing) share the `/admin` workspace. Each person only **sees** the menu items they have permission for, and typing the address of a page they can't use shows "No access".
+Head-office roles (Admin, Purchasing, Warehouse, Accounts, Marketing) share the `/admin` workspace. Each person only **sees** the menu items they have permission for, and typing the address of a page they can't use shows "No access".
 
 **Demo logins**
 
 | Role | Email | Password |
 |---|---|---|
-| Owner | admin@erp.com | admin123 |
+| Admin | admin@erp.com | admin123 |
 | Purchasing manager | purchasing@erp.com | buy123 |
 | Warehouse staff | warehouse@erp.com | stock123 |
 | Accounts | accounts@erp.com | accounts123 |
@@ -55,7 +55,7 @@ The four new head-office logins are under **Head-office staff logins** on the lo
 | Loyalty members | Look up a member and their points |
 | ERP → Selling | Invoices, customers, quotations, delivery notes, price lists and offers |
 | My target & commission | Own sales against target and commission |
-| My tasks | Tasks the Owner gave them |
+| My tasks | Tasks the Admin gave them |
 
 Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock counts, returns) is now done by head-office Warehouse staff. The counter (billing) stays with the sales person.
 
@@ -82,7 +82,7 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 
 **Default permissions per role**
 
-| Permission | Owner | Purchasing | Warehouse | Accounts | Marketing | Sales person | Store | Executive |
+| Permission | Admin | Purchasing | Warehouse | Accounts | Marketing | Sales person | Store | Executive |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | money | ✓ | | | ✓ | | | | ✓ |
 | costs | ✓ | ✓ | | ✓ | | | | ✓ |
@@ -107,20 +107,20 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 
 | Limit | Where it's checked | What happens over the limit |
 |---|---|---|
-| **Approve POs up to $** (`poApprove`) | PO approvals | "PO-xxxx is $X. Your approval limit is $Y: it needs the Owner." The order stays waiting for the Owner. |
-| **Points by hand** (`points`) | Loyalty member → Adjust points | "Your limit is N points at a time. Ask the Owner for more." |
-| **Till discount %** (`discountPct`) | Point of Sale discount | The lower of the person's limit and the till's own maximum applies. The Owner has no cap. |
+| **Approve POs up to $** (`poApprove`) | PO approvals | "PO-xxxx is $X. Your approval limit is $Y: it needs the Admin." The order stays waiting for the Admin. |
+| **Points by hand** (`points`) | Loyalty member → Adjust points | "Your limit is N points at a time. Ask the Admin for more." |
+| **Till discount %** (`discountPct`) | Point of Sale discount | The lower of the person's limit and the till's own maximum applies. The Admin has no cap. |
 
 ---
 
 ## 5. Separation of duties
 
-1. **Store orders (central buying):** head office sets the range and the supplier terms; the system works out each store's order; the store manager only checks it (fixing quantities or the shelf count) and sends it; all stores' orders are combined by supplier, and the **purchasing team** approves each combined order. Approval doesn't go to the Owner, the Executive or directors: prices and terms were agreed beforehand. Store managers can't choose suppliers or prices, and can't order products that aren't approved. Head office can block a supplier for one product (not the product itself); stores then buy it from the cheapest supplier that isn't blocked.
-2. **Older store POs and big orders** (the PO approvals page) still go to the Owner above the approver's PO limit.
+1. **Store orders (central buying):** head office sets the range and the supplier terms; the system works out each store's order; the store manager only checks it (fixing quantities or the shelf count) and sends it; all stores' orders are combined by supplier, and the **purchasing team** approves each combined order. Approval doesn't go to the Admin, the Executive or directors: prices and terms were agreed beforehand. Store managers can't choose suppliers or prices, and can't order products that aren't approved. Head office can block a supplier for one product (not the product itself); stores then buy it from the cheapest supplier that isn't blocked.
+2. **Older store POs and big orders** (the PO approvals page) still go to the Admin above the approver's PO limit.
 3. **Warehouse** receives goods but doesn't raise or approve orders and doesn't see costs.
 4. **Accounts** pays and reconciles but can't create orders or receive stock.
-5. **Loyalty:** Marketing designs, the Owner approves and puts it live (section 6).
-6. **Users & permissions:** only people with `users` (the Owner by default) can change logins. A person can't remove their own `users` permission.
+5. **Loyalty:** Marketing designs, the Admin approves and puts it live (section 6).
+6. **Users & permissions:** only people with `users` (the Admin by default) can change logins. A person can't remove their own `users` permission.
 
 ---
 
@@ -128,23 +128,23 @@ Warehouse floor work the old Rep portal had (packing, dispatch, scanning, stock 
 
 | Step | Who | What happens |
 |---|---|---|
-| Design | Marketing (`loyalty.design`) or the Owner | Edits the programme in the builder. **Save draft** keeps it without changing how bills earn today. |
-| Send for approval | Marketing | **Send to Owner for approval**. The Owner sees "Waiting for your approval" on the dashboard and in the builder, with a plain summary of what changed. |
-| Approve & go live | Owner (`loyalty.live`) | **Approve and go live** (or **Send back** with a reason). Member balances are converted so they keep the same dollar value. |
-| Pause | Owner | Bills go back to the standard points rules. |
+| Design | Marketing (`loyalty.design`) or the Admin | Edits the programme in the builder. **Save draft** keeps it without changing how bills earn today. |
+| Send for approval | Marketing | **Send to Admin for approval**. The Admin sees "Waiting for your approval" on the dashboard and in the builder, with a plain summary of what changed. |
+| Approve & go live | Admin (`loyalty.live`) | **Approve and go live** (or **Send back** with a reason). Member balances are converted so they keep the same dollar value. |
+| Pause | Admin | Bills go back to the standard points rules. |
 | Version history | Anyone who can open the builder | Every version that went live or was paused, with who designed it, who approved it, and what changed. **Restore as draft** brings an old version back; it still has to be approved. |
-| Points by hand | Marketing (≤ 500), Store manager (≤ 100), Owner (no limit) | Needs a reason. Logged with who, how many and why. |
+| Points by hand | Marketing (≤ 500), Store manager (≤ 100), Admin (no limit) | Needs a reason. Logged with who, how many and why. |
 | Use points at the till | Cashier / store staff (`sell` + `loyalty.use`) | Earn and redeem by the live programme's rules. They can't change rules. |
-| See the cost | Owner, Accounts (`money` or `accounts`) | The **Loyalty cost** card: rewards given this month, used at the till, given by hand, and the dollar value customers still hold. |
+| See the cost | Admin, Accounts (`money` or `accounts`) | The **Loyalty cost** card: rewards given this month, used at the till, given by hand, and the dollar value customers still hold. |
 
 ### Campaigns, insights and referrals
 
 | Page | Who can change it | Who can look |
 |---|---|---|
-| Customer insights (segments, customer list) | - | Owner, Marketing, Accounts |
-| Campaigns (send to WhatsApp / SMS / email) | Owner, Marketing | Accounts |
-| Auto campaigns (rules that run every day) | Owner, Marketing | Accounts |
-| Referrals (record a referral, settings) | Owner, Marketing | Accounts |
+| Customer insights (segments, customer list) | - | Admin, Marketing, Accounts |
+| Campaigns (send to WhatsApp / SMS / email) | Admin, Marketing | Accounts |
+| Auto campaigns (rules that run every day) | Admin, Marketing | Accounts |
+| Referrals (record a referral, settings) | Admin, Marketing | Accounts |
 
 Store managers and reps keep using members and points at the till, but don't see these pages. Sending a campaign, switching an auto campaign on or off and recording a referral are all written to the Activity log.
 
@@ -164,7 +164,7 @@ You can filter by area and person, search the log, and export it to Excel or CSV
 
 ---
 
-## 8. How the Owner customises a person
+## 8. How the Admin customises a person
 
 1. Open **Users & logins**, then **⋯ → Edit** on the person.
 2. Pick their **role**. This loads the default permissions and limits.
@@ -175,10 +175,10 @@ You can filter by area and person, search the log, and export it to Excel or CSV
 ### Asking for a permission
 
 1. When a head-office person opens a page they can't use, the **No access** page tells them which permission it needs. They can click **Request permission** and add a reason.
-2. The Owner gets a red notification in the bell, for example "Marco Rossi is asking for 'Approve store purchase orders'". **Users & logins** also shows a **Permission requests** box.
-3. The Owner can then do one of three things:
+2. The Admin gets a red notification in the bell, for example "Marco Rossi is asking for 'Approve store purchase orders'". **Users & logins** also shows a **Permission requests** box.
+3. The Admin can then do one of three things:
    - **Approve:** switches on exactly what was asked.
-   - **Edit permissions:** opens the person's editor with the permission already switched on, so the Owner can change anything else and set limits before saving. For example, give "Approve store purchase orders" with a $500 limit.
+   - **Edit permissions:** opens the person's editor with the permission already switched on, so the Admin can change anything else and set limits before saving. For example, give "Approve store purchase orders" with a $500 limit.
    - **Decline:** turns the request down, with an optional reason.
 4. The person gets the answer in their bell, and the page opens straight away once approved. Every request and answer is written to the Activity log.
 
@@ -196,7 +196,7 @@ Each person's home page lists **What you can do** and their limits, so staff alw
 | `lib/demoStaff.ts` | The four demo head-office logins |
 | `app/[portal]/layout.tsx` | Blocks head-office pages a login has no permission for |
 | `components/Shell.tsx` | Hides menu items a login can't open |
-| `components/StaffHome.tsx` | Home page for non-Owner head-office staff |
+| `components/StaffHome.tsx` | Home page for non-Admin head-office staff |
 | `app/[portal]/activity/page.tsx` | Activity log |
 
 To add a permission, add it to `PERMS` and to the roles that should have it in `ROLE_META`, then guard the page with `can(user, "key")` or add a route rule to `ROUTES`.

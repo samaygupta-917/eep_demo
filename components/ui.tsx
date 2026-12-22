@@ -375,7 +375,7 @@ export function Card({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="card min-w-0">
+    <section className="card min-w-0" data-nav={title || undefined}>
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -411,7 +411,7 @@ export function NoAccess({ needs }: { needs?: Perm[] } = {}) {
     <div className="mx-auto mt-16 max-w-md p-8 text-center">
       <h2 className="text-lg font-semibold">No access</h2>
       <p className="mt-2 text-sm text-slate-500">
-        Your account doesn&apos;t have permission to view this page. Ask the Owner to switch it on for you.
+        Your account doesn&apos;t have permission to view this page. Ask the Admin to switch it on for you.
       </p>
     </div>
   );

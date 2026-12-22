@@ -95,6 +95,7 @@ import { celebrations } from "@/lib/erp/loyalty";
 import { MONTHS, buyReminders } from "@/lib/erp/buyHistory";
 import CommandPalette, { rememberVisit, type Jump } from "@/components/CommandPalette";
 import AiAssistant from "@/components/AiAssistant";
+import SectionNav from "@/components/SectionNav";
 import { BrandLogo } from "@/components/BrandIcon";
 import TabTitle from "@/components/TabTitle";
 
@@ -496,7 +497,7 @@ const WAREHOUSE_TABS: Record<Section, [string, string][]> = {
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const ROLE_LABEL: Record<Role, string> = {
-  admin: "Owner",
+  admin: "Admin",
   purchasing: "Purchasing",
   warehouse: "Warehouse",
   accounts: "Accounts",
@@ -1411,6 +1412,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         base={base}
       />
       <AiAssistant base={base} />
+      <SectionNav />
       <TabTitle full={false} firm={data.settings.firmName} />
       {mini && tip && (
         <div

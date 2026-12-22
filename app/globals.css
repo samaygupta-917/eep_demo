@@ -17,9 +17,16 @@ body {
 }
 
 @layer components {
-  /* sections sit straight on the page: no frame, no shadow. Space and thin lines do the separating */
+  /* every section sits in its own soft box, like the dashboard's infographic cards */
   .card {
-    @apply bg-transparent;
+    @apply rounded-[1.25rem] p-5;
+    background: rgba(255, 255, 255, 0.74);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 10px 28px -16px rgba(15, 23, 42, 0.2);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
   /* things that float above the page (pop-ups, the POS cart, sticky summaries) still need a surface */
   .panel {
@@ -1136,7 +1143,12 @@ button:focus-visible,
   background-color: rgba(203, 192, 242, 0.07);
 }
 .dark .table-foot {
-  background: linear-gradient(90deg, rgba(244, 154, 193, 0.09), rgba(180, 165, 250, 0.09), rgba(127, 220, 207, 0.09));
+  background: linear-gradient(
+    90deg,
+    rgba(244, 154, 193, 0.09),
+    rgba(180, 165, 250, 0.09),
+    rgba(127, 220, 207, 0.09)
+  );
   color: #cbc0f2;
 }
 .dark .chart .recharts-cartesian-grid line {
@@ -1189,7 +1201,8 @@ button:focus-visible,
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: radial-gradient(circle at 70% 80%, rgb(167 139 250 / 0.35), transparent 60%),
+  background:
+    radial-gradient(circle at 70% 80%, rgb(167 139 250 / 0.35), transparent 60%),
     radial-gradient(circle at 25% 70%, rgb(45 212 191 / 0.25), transparent 55%);
   pointer-events: none;
   z-index: -1;
@@ -1220,5 +1233,20 @@ button:focus-visible,
   }
   .liquid-glass[data-tone="dark"] {
     background: rgb(30 27 75 / 0.92);
+  }
+}
+
+/* the section boxes in dark mode, and plain on paper */
+.dark .card {
+  background: rgba(46, 51, 72, 0.72);
+  box-shadow:
+    inset 0 0 0 1px rgba(180, 186, 214, 0.12),
+    0 12px 28px -16px rgba(10, 12, 24, 0.5);
+}
+@media print {
+  .card {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
   }
 }

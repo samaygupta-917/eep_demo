@@ -32,7 +32,7 @@ export function requestPermission(d: ErpData, u: User, perm: Perm, page: string,
   if (!PERMS[perm]) return "Unknown permission";
   if (can(u, perm)) return "You already have this permission";
   if (pendingPermRequests(d).some((r) => r.userId === u.id && r.perm === perm))
-    return "You've already asked for this. The Owner will see it in their notifications.";
+    return "You've already asked for this. The Admin will see it in their notifications.";
   d.permRequests ??= [];
   d.permRequests.unshift({
     id: Math.random().toString(36).slice(2, 10),
@@ -49,7 +49,7 @@ export function requestPermission(d: ErpData, u: User, perm: Perm, page: string,
 
 /** switches the permission on for that person (keeps everything else they have) */
 export function approvePermRequest(d: ErpData, by: User, id: string): string | void {
-  if (!can(by, "users")) return "Only the Owner can give permissions";
+  if (!can(by, "users")) return "Only the Admin can give permissions";
   const r = permRequests(d).find((x) => x.id === id);
   if (!r || r.status !== "pending") return "This request has already been answered";
   const u = d.users.find((x) => x.id === r.userId);
@@ -63,7 +63,7 @@ export function approvePermRequest(d: ErpData, by: User, id: string): string | v
 }
 
 export function declinePermRequest(d: ErpData, by: User, id: string, reason: string): string | void {
-  if (!can(by, "users")) return "Only the Owner can answer permission requests";
+  if (!can(by, "users")) return "Only the Admin can answer permission requests";
   const r = permRequests(d).find((x) => x.id === id);
   if (!r || r.status !== "pending") return "This request has already been answered";
   Object.assign(r, { status: "declined", decidedBy: by.name, decidedOn: now(), reason: reason.trim() || undefined });

@@ -128,7 +128,7 @@ function record(
 
 /** Owner: put a programme live (their own design, or the waiting request) */
 export function goLive(d: ErpData, u: User, p: LoyaltyProgram): string | void {
-  if (!can(u, "loyalty.live")) return "Only the Owner can put a loyalty programme live";
+  if (!can(u, "loyalty.live")) return "Only the Admin can put a loyalty programme live";
   const s = ctl(d);
   const req = s.programRequest;
   const summary = changeSummary(s.program?.active ? s.program : undefined, p);
@@ -148,7 +148,7 @@ export function goLive(d: ErpData, u: User, p: LoyaltyProgram): string | void {
 
 /** Owner: send the request back */
 export function rejectRequest(d: ErpData, u: User, reason: string): string | void {
-  if (!can(u, "loyalty.live")) return "Only the Owner can approve loyalty changes";
+  if (!can(u, "loyalty.live")) return "Only the Admin can approve loyalty changes";
   const s = ctl(d);
   const req = s.programRequest;
   if (!req) return "Nothing is waiting";
@@ -158,7 +158,7 @@ export function rejectRequest(d: ErpData, u: User, reason: string): string | voi
 }
 
 export function pauseLive(d: ErpData, u: User): string | void {
-  if (!can(u, "loyalty.live")) return "Only the Owner can pause the loyalty programme";
+  if (!can(u, "loyalty.live")) return "Only the Admin can pause the loyalty programme";
   const p = ctl(d).program;
   if (!p?.active) return;
   pauseProgram(d);

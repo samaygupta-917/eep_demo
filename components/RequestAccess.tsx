@@ -37,7 +37,7 @@ export default function RequestAccess({ needs, page }: { needs: Perm[]; page: st
         <p className="mt-5 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-left text-sm text-amber-900 ring-1 ring-amber-200">
           <Clock size={16} className="mt-0.5 shrink-0" />
           <span>
-            You asked for <b>{PERMS[last!.perm].label}</b> ({fmtDateTime(last!.on)}). The Owner has it in
+            You asked for <b>{PERMS[last!.perm].label}</b> ({fmtDateTime(last!.on)}). The Admin has it in
             their notifications. This page opens as soon as it&apos;s approved.
           </span>
         </p>
@@ -92,7 +92,7 @@ export default function RequestAccess({ needs, page }: { needs: Perm[]; page: st
           </button>
         </form>
       ) : (
-        <p className="mt-3 text-sm text-slate-500">Ask the Owner to give you access.</p>
+        <p className="mt-3 text-sm text-slate-500">Ask the Admin to give you access.</p>
       )}
     </div>
   );

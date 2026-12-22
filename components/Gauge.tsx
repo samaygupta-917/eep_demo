@@ -15,6 +15,7 @@ export function Gauge({
   marker,
   format,
   sub,
+  spend,
 }: {
   label: string;
   value: number;
@@ -25,6 +26,8 @@ export function Gauge({
   marker?: { value: number; label: string };
   format: (n: number) => string;
   sub?: string;
+  /** a budget: staying under the target is good (with marker = budget due by today) */
+  spend?: boolean;
 }) {
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const top = max ?? Math.max(target * 1.25, value * 1.05, 1);
@@ -50,8 +53,13 @@ export function Gauge({
     return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={w} strokeLinecap="round" />;
   };
   const ratio = target ? value / target : 0;
-  const status =
-    marker && marker.value
+  const status = spend
+    ? value > target
+      ? { t: "Over budget", c: "bg-red-50 text-red-700" }
+      : marker && value > marker.value
+        ? { t: "Spending fast", c: "bg-amber-50 text-amber-700" }
+        : { t: "Within budget", c: "bg-emerald-50 text-emerald-700" }
+    : marker && marker.value
       ? value >= marker.value
         ? { t: "On track", c: "bg-emerald-50 text-emerald-700" }
         : value >= marker.value * 0.85
@@ -113,7 +121,7 @@ export function Gauge({
       <p className="-mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-900">{format(counted)}</p>
       <p className="text-sm font-medium text-slate-600">{label}</p>
       <p className="mt-0.5 text-xs text-slate-500">
-        Target <b className="text-slate-700">{format(target)}</b>
+        {spend ? "Budget" : "Target"} <b className="text-slate-700">{format(target)}</b>
         {marker && marker.value > 0 && (
           <>
             {" "}

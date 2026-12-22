@@ -1,6 +1,6 @@
 # Warehouse ERP
 
-ERP for our warehouse, built with Next.js. The warehouse has three parts: **Grocery**, **Bright Idea** and **Raw Material**. On top of that there's full accounting (double entry), stock, buying and selling. Logins include the Owner (admin), head-office staff, the sales person, store managers and the executive (view only). See POWER.md for every role.
+ERP for our warehouse, built with Next.js. The warehouse has three parts: **Grocery**, **Bright Idea** and **Raw Material**. On top of that there's full accounting (double entry), stock, buying and selling. Logins include the Admin (admin), head-office staff, the sales person, store managers and the executive (view only). See POWER.md for every role.
 
 ## Getting started
 
@@ -126,7 +126,7 @@ Head office decides what the stores carry and buys for all of them together. It 
 3. **Order stock** (store manager, store menu): the order is already worked out from the store's sales over the last 4 weeks, its shelf stock and what's on the way, only from the approved range, at the agreed prices and in whole cases. The manager checks it, uses + and − (one case at a time), types the real shelf count where the system is wrong (the quantity is worked out again and head office is told), and presses **Send to head office**. They can take an order back until head office places it, see what happened to each line, and receive deliveries straight into the store.
 4. **Store orders** (`/store-orders`): every store's order combined into one order per supplier, showing the volume discount the combined order earns (and how much of it no store would get alone), orders under the supplier's minimum, products with no agreed price, and shelf counts that didn't match the system. The purchasing team can change a store's quantity or take a line out with a reason, then **Approve and order**: one combined order (CO-…) and one purchase order per store, at the agreed terms. If a supplier is blocked for a product after a store sent it, that line is left out automatically and the store is told it'll come in its next order from another supplier.
 
-Approvals go to the purchasing team (`po.approve`), not the Owner or the Executive. The Action Centre lists each supplier waiting to be ordered.
+Approvals go to the purchasing team (`po.approve`), not the Admin or the Executive. The Action Centre lists each supplier waiting to be ordered.
 
 ## How the books stay right
 

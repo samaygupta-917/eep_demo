@@ -94,8 +94,8 @@ export const ROLE_META: Record<
   { label: string; short: string; blurb: string; perms: Perm[]; limits: Limits; headOffice: boolean }
 > = {
   admin: {
-    label: "Owner",
-    short: "Owner",
+    label: "Admin",
+    short: "Admin",
     blurb:
       "Everything. Sets users, permissions, limits and prices; approves anything over other people's limits.",
     perms: ALL_PERMS,
@@ -129,7 +129,7 @@ export const ROLE_META: Record<
   marketing: {
     label: "Marketing & loyalty",
     short: "Marketing",
-    blurb: "Designs the loyalty programme (drafts go to the Owner), runs members and campaigns.",
+    blurb: "Designs the loyalty programme (drafts go to the Admin), runs members and campaigns.",
     perms: ["loyalty.use", "loyalty.points", "loyalty.design", "reports"],
     limits: { poApprove: 0, points: 500, discountPct: 0 },
     headOffice: true,
@@ -219,7 +219,7 @@ const ROUTES: [RegExp, Perm[]][] = [
   [/^\/activity(\/|$)/, ["audit"]],
   [/^\/performance(\/|$)/, ["team"]],
   [/^\/(reorder|purchase-orders|suppliers|categories|buy-timing|range|terms)(\/|$)/, ["buy"]],
-  [/^\/store-orders(\/|$)/, ["buy", "po.approve"]],
+  [/^\/(store-orders|alerts)(\/|$)/, ["buy", "po.approve"]],
   [/^\/po-approvals(\/|$)/, ["po.approve"]],
   [/^\/(warehouse|w|count|scan|stores|stock-ageing|handover)(\/|$)/, ["stock", "buy"]],
   [/^\/(pos|order)(\/|$)/, ["sell"]],

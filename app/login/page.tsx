@@ -138,7 +138,7 @@ export default function LoginPage() {
               >
                 <ShieldCheck size={16} />
                 <span className="text-left">
-                  <span className="block">Owner</span>
+                  <span className="block">Admin</span>
                   <span className="block text-xs font-normal text-slate-500">admin@erp.com</span>
                 </span>
               </button>

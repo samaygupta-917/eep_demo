@@ -1,9 +1,9 @@
 "use client";
 
-// Admin dashboard: cash flow and sales trends side by side, each with a "Full report" button
-// (hover for a preview, click to open the full report in a new tab).
+// Admin dashboard: cash flow and sales trends side by side, each with a Week / Month switch and a
+// "Full report" button (hover for a preview, click to open the full report in a new tab).
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { cashForecast } from "@/lib/erp/cashflow";
 import { salesTrends } from "@/lib/erp/trends";
@@ -20,34 +20,72 @@ const Figure = ({ label, value, tone }: { label: string; value: string; tone?: s
   </div>
 );
 
+type Span = "week" | "month";
+
+/** a small Week | Month switch */
+function SpanSwitch({ value, onChange, label }: { value: Span; onChange: (s: Span) => void; label: string }) {
+  return (
+    <div
+      className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium"
+      role="group"
+      aria-label={label}
+    >
+      {(["week", "month"] as Span[]).map((s) => (
+        <button
+          key={s}
+          type="button"
+          aria-pressed={value === s}
+          onClick={() => onChange(s)}
+          className={`rounded-md px-3 py-1 ${value === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+        >
+          {s === "week" ? "Week" : "Month"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminCashTrends({ base }: { base: string }) {
   const { data } = useStore();
+  const [cashSpan, setCashSpan] = useState<Span>("week");
+  const [salesSpan, setSalesSpan] = useState<Span>("month");
   const f = useMemo(() => cashForecast(data), [data]);
-  const t = useMemo(() => salesTrends(data, "30d"), [data]);
+  const t = useMemo(() => salesTrends(data, salesSpan === "week" ? "7d" : "30d"), [data, salesSpan]);
 
-  const horizons = [
-    { label: "This week", h: f.horizons.week },
-    { label: "This month", h: f.horizons.month },
-  ];
+  const h = cashSpan === "week" ? f.horizons.week : f.horizons.month;
+  // the 13 weeks ahead, or the same grouped into months
+  const bars = useMemo(() => {
+    if (cashSpan === "week") return f.weeks;
+    const m = new Map<string, { week: string; cashIn: number; cashOut: number }>();
+    for (const w of f.weeks) {
+      const k = w.from.slice(0, 7);
+      const label = new Date(w.from + "T00:00:00").toLocaleDateString("en-CA", { month: "short" });
+      const x = m.get(k) ?? { week: label, cashIn: 0, cashOut: 0 };
+      x.cashIn += w.cashIn;
+      x.cashOut += w.cashOut;
+      m.set(k, x);
+    }
+    return [...m.values()];
+  }, [f, cashSpan]);
   const lowWeek = f.lowest;
+  const span = salesSpan === "week" ? "7 days" : "30 days";
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <Card title="Cash flow" subtitle="Cash inflows and outflows, by due date">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {horizons.map(({ label, h }) => (
-            <div
-              key={label}
-              className="rounded-2xl bg-gradient-to-br from-violet-50/80 via-white to-teal-50/60 p-3 ring-1 ring-violet-100"
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-500">{label}</p>
-              <div className="mt-1.5 grid grid-cols-3 gap-2">
-                <Figure label="Inflows" value={fmtMoney(h.cashIn)} tone="text-teal-700" />
-                <Figure label="Outflows" value={fmtMoney(h.cashOut)} tone="text-rose-600" />
-                <Figure label="Closing" value={fmtMoney(f.cashNow + h.net)} />
-              </div>
-            </div>
-          ))}
+      <Card
+        title="Cash flow"
+        subtitle="Cash inflows and outflows, by due date"
+        action={<SpanSwitch value={cashSpan} onChange={setCashSpan} label="Cash flow: week or month" />}
+      >
+        <div className="rounded-2xl bg-gradient-to-br from-violet-50/80 via-white to-teal-50/60 p-3 ring-1 ring-violet-100">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-500">
+            {cashSpan === "week" ? "This week" : "This month"}
+          </p>
+          <div className="mt-1.5 grid grid-cols-3 gap-2">
+            <Figure label="Inflows" value={fmtMoney(h.cashIn)} tone="text-teal-700" />
+            <Figure label="Outflows" value={fmtMoney(h.cashOut)} tone="text-rose-600" />
+            <Figure label="Closing" value={fmtMoney(f.cashNow + h.net)} />
+          </div>
         </div>
         <p className="mt-4 text-xs text-slate-500">
           Cash and bank now <span className="font-semibold text-slate-800">{fmtMoney(f.cashNow)}</span> ·
@@ -59,7 +97,7 @@ export default function AdminCashTrends({ base }: { base: string }) {
         </p>
         <div className="mt-2">
           <BarChartBox
-            data={f.weeks}
+            data={bars}
             xKey="week"
             money
             height={200}
@@ -78,7 +116,11 @@ export default function AdminCashTrends({ base }: { base: string }) {
         </div>
       </Card>
 
-      <Card title="Sales trends" subtitle={`Last 30 days vs ${t.range.vs}`}>
+      <Card
+        title="Sales trends"
+        subtitle={`Last ${span} vs ${t.range.vs}`}
+        action={<SpanSwitch value={salesSpan} onChange={setSalesSpan} label="Sales trends: week or month" />}
+      >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             { label: "Sales", value: fmtMoney(t.sales.cur), ch: t.sales.change },
@@ -102,8 +144,8 @@ export default function AdminCashTrends({ base }: { base: string }) {
             money
             height={228}
             series={[
-              { key: "current", label: "Last 30 days", color: "#2a78d6" },
-              { key: "previous", label: "30 days before", color: "#a3aebf" },
+              { key: "current", label: `Last ${span}`, color: "#2a78d6" },
+              { key: "previous", label: `${span} before`, color: "#a3aebf" },
             ]}
           />
         </div>

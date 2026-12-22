@@ -4,7 +4,7 @@
 // A product can come from several suppliers: head office can block one supplier for a product (with a
 // reason), and stores then buy it from the cheapest supplier that isn't blocked.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ban, CheckCircle2, CircleDashed, Search, ShieldCheck } from "lucide-react";
 import { can } from "@/lib/perms";
 import { useStore } from "@/lib/store";
@@ -30,6 +30,10 @@ export default function RangePage() {
   const rows = useMemo(() => rangeRows(data), [data]);
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("all");
+  // ?tab=blocks opens straight on the blocked suppliers (the dashboard's "Full report")
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "blocks") setTab("blocks");
+  }, []);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [blocking, setBlocking] = useState<{ row: RangeRow; supplierId: string } | null>(null);

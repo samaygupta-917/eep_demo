@@ -471,7 +471,7 @@ function PermissionsEditor({ f, setF, isSelf }: { f: User; setF: (u: User) => vo
   if (f.role === "admin")
     return (
       <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-        The Owner has every permission and no limits.
+        The Admin has every permission and no limits.
       </p>
     );
   const role = ROLE_META[f.role];

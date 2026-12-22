@@ -72,13 +72,13 @@ export default function ProgramGovernance({
           </div>
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
-            <Clock size={16} /> {request.by} sent changes on {fmtDateTime(request.on)} · waiting for the Owner
+            <Clock size={16} /> {request.by} sent changes on {fmtDateTime(request.on)} · waiting for the Admin
             to approve. You can keep editing and send again.
           </p>
         ))}
       {!canLive && !request && (
         <p className="rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-600 ring-1 ring-slate-200">
-          You design the programme. The Owner approves it before customers see it.
+          You design the programme. The Admin approves it before customers see it.
         </p>
       )}
       {err && <p className="text-sm text-red-700">{err}</p>}
