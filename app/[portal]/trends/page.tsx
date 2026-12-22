@@ -26,7 +26,6 @@ export default function TrendsPage() {
 
   // the running month is never complete, so it is left out of the drops
   const dips = months.slice(0, -1).filter((m) => m.change !== null && m.change <= -20);
-  const best = t.top[0]?.cur || 1;
   const vs = `vs ${t.range.vs}`;
   const down = (t.sales.change ?? 0) <= -20;
   const up = (t.sales.change ?? 0) >= 10;
@@ -155,7 +154,10 @@ export default function TrendsPage() {
         </p>
       )}
 
-      <Card title={t.long ? "Monthly Sales Comparison" : "Daily Sales Comparison"} subtitle={`This period against ${t.range.vs}`}>
+      <Card
+        title={t.long ? "Monthly Sales Comparison" : "Daily Sales Comparison"}
+        subtitle={`This period against ${t.range.vs}`}
+      >
         <AreaChartBox
           data={t.daily}
           xKey="day"
@@ -198,13 +200,7 @@ export default function TrendsPage() {
                               {fmtMoney(m.cur)}
                             </p>
                           </div>
-                          <div className="mt-1 flex items-center gap-3">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/[0.05]">
-                              <div
-                                className="share-seg h-full rounded-full bg-gradient-to-r from-violet-300 to-rose-300"
-                                style={{ width: `${(m.cur / best) * 100}%` }}
-                              />
-                            </div>
+                          <div className="mt-0.5 flex items-center justify-end gap-3">
                             <span className="w-16 shrink-0 text-right text-xs tabular-nums text-slate-500">
                               {fmtNum(m.qty)} sold
                             </span>

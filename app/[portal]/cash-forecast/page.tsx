@@ -128,14 +128,12 @@ export default function CashForecastPage() {
                 kinds: IN_KINDS,
                 total: t.cashIn,
                 tone: "text-teal-700",
-                bar: "from-teal-300 to-teal-500",
               },
               {
                 title: "Cash outflows",
                 kinds: OUT_KINDS,
                 total: t.cashOut,
                 tone: "text-rose-700",
-                bar: "from-rose-300 to-violet-400",
               },
             ].map((g) => (
               <div key={g.title}>
@@ -149,12 +147,6 @@ export default function CashForecastPage() {
                       <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="text-slate-600">{KIND_LABEL[k]}</span>
                         <span className="tabular-nums text-slate-900">{fmtMoney(t.parts[k])}</span>
-                      </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-900/[0.05]">
-                        <div
-                          className={`share-seg h-full rounded-full bg-gradient-to-r ${g.bar}`}
-                          style={{ width: `${g.total ? (t.parts[k] / g.total) * 100 : 0}%` }}
-                        />
                       </div>
                     </li>
                   ))}

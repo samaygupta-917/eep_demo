@@ -112,7 +112,7 @@ export default function AdminCashTrends({ base }: { base: string }) {
             {f.lines.length} invoices, bills and orders
             {f.overdueIn > 0 && <> · {fmtMoney(f.overdueIn)} overdue receivables</>}
           </span>
-          <FullReportButton href={`${base}/cash-forecast?full=1`} label="Full report" />
+          <FullReportButton href={`${base}/cash-forecast?full=1&only=${encodeURIComponent("nav:0:13-Week Cash Forecast")}`} label="Full report" />
         </div>
       </Card>
 

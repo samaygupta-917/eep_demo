@@ -1315,3 +1315,16 @@ button:focus-visible,
   .inv-thanks { margin-top: 18px; text-align: center; font-size: 8.5pt; color: #94a3b8; }
 }
 @media (max-width: 639px) { .tally .tally-lbl { width: 7rem; } }
+
+/* full report of one table: everything else on the page is hidden, the box takes the full width */
+[data-only-hide] { display: none !important; }
+[data-only-path] { display: block !important; max-width: none !important; width: 100% !important; }
+[data-only-path] > [data-only] { max-width: none !important; width: 100% !important; }
+[data-only][data-only-title]::before {
+  content: attr(data-only-title);
+  display: block;
+  padding: 16px 20px 8px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0f172a;
+}

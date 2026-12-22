@@ -17,11 +17,85 @@ export const isFullUrl = () =>
 
 const stateKey = (path: string) => `erp-fullview:${path}`;
 
-/** the current page's address with ?full=1 */
-export function fullViewHref() {
+/** the current page's address with ?full=1 (and &only=… to show just one table or box) */
+export function fullViewHref(only?: string | null) {
   const u = new URL(window.location.href);
   u.searchParams.set("full", "1");
+  u.searchParams.delete("only");
+  if (only) u.searchParams.set("only", only);
   return u.pathname + u.search + u.hash;
+}
+
+/**
+ * Which box a "Full report" button sits in, so the new tab shows only that box:
+ * "nav:<n>:<title>" for a titled box (the n-th with that title), else "card:<n>".
+ */
+export function sectionKey(el: HTMLElement | null): string | null {
+  const main = el?.closest("main");
+  if (!el || !main) return null;
+  const nav = el.closest<HTMLElement>("[data-nav]");
+  if (nav && main.contains(nav)) {
+    const t = nav.getAttribute("data-nav") ?? "";
+    const same = [...main.querySelectorAll("[data-nav]")].filter((e) => e.getAttribute("data-nav") === t);
+    return `nav:${Math.max(0, same.indexOf(nav))}:${t}`;
+  }
+  const card = el.closest(".card");
+  if (card && main.contains(card)) return `card:${[...main.querySelectorAll(".card")].indexOf(card)}`;
+  return null;
+}
+
+/**
+ * In a full view opened with &only=…, hide everything on the page except that one box
+ * (its own title, filters and table stay), and let it use the whole width.
+ */
+export function OnlySection() {
+  useEffect(() => {
+    const only = new URLSearchParams(window.location.search).get("only");
+    const root = document.querySelector<HTMLElement>("main");
+    if (!only || !root) return;
+    const find = (): Element | undefined => {
+      if (only.startsWith("nav:")) {
+        const [, idx, ...rest] = only.split(":");
+        const t = rest.join(":");
+        const list = [...root.querySelectorAll("[data-nav]")].filter((e) => e.getAttribute("data-nav") === t);
+        return list[Number(idx)] ?? list[0];
+      }
+      if (only.startsWith("card:")) return root.querySelectorAll(".card")[Number(only.slice(5))];
+    };
+    const apply = () => {
+      const target = find();
+      if (!target) return;
+      root
+        .querySelectorAll("[data-only-hide],[data-only-path],[data-only]")
+        .forEach((e) =>
+          ["data-only-hide", "data-only-path", "data-only"].forEach((a) => e.removeAttribute(a)),
+        );
+      target.setAttribute("data-only", "");
+      // a box without its own title gets the page's title (and the open tab) on top
+      if (only.startsWith("card:") && !target.querySelector("h2,h3")) {
+        const h1 = root.querySelector("h1")?.textContent?.trim() ?? "";
+        const tab = root.querySelector('button[aria-selected="true"]')?.textContent?.replace(/\d+$/, "").trim();
+        target.setAttribute("data-only-title", tab ? `${h1} · ${tab}` : h1);
+      }
+      let el: Element = target;
+      while (el.parentElement && el !== root) {
+        const p: HTMLElement = el.parentElement;
+        for (const sib of p.children) if (sib !== el) sib.setAttribute("data-only-hide", "");
+        if (p !== root) p.setAttribute("data-only-path", "");
+        el = p;
+      }
+    };
+    apply();
+    // the page renders after loading its data, and tables re-render: keep the focus on the box
+    const mo = new MutationObserver(() => {
+      mo.disconnect();
+      apply();
+      mo.observe(root, { childList: true, subtree: true });
+    });
+    mo.observe(root, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+  return null;
 }
 
 const saveState = (state?: Record<string, unknown>) => {
@@ -31,9 +105,9 @@ const saveState = (state?: Record<string, unknown>) => {
 };
 
 /** open this page's full view (or another page, e.g. a report) in a new tab, carrying filters along */
-export function openFullView(state?: Record<string, unknown>, href?: string) {
+export function openFullView(state?: Record<string, unknown>, href?: string, only?: string | null) {
   saveState(state);
-  window.open(href ?? fullViewHref(), "_blank", "noopener");
+  window.open(href ?? fullViewHref(only), "_blank", "noopener");
 }
 
 const withPreview = (href: string) => href + (href.includes("?") ? "&" : "?") + "preview=1";
@@ -93,7 +167,7 @@ export function FullReportButton({
       const top = above ? r.top - (POP_H + headH) - gap : r.bottom + gap;
       const left = Math.min(Math.max(8, r.right - POP_W), window.innerWidth - POP_W - 8);
       setLoaded(false);
-      setPop({ top, left, src: withPreview(href ?? fullViewHref()) });
+      setPop({ top, left, src: withPreview(href ?? fullViewHref(sectionKey(el))) });
     }, 350);
   };
   const hide = () => {
@@ -113,7 +187,8 @@ export function FullReportButton({
         onBlur={hide}
         onClick={() => {
           hide();
-          openFullView(state, href);
+          // only the table / box this button belongs to, not the whole page
+          openFullView(state, href, sectionKey(btn.current));
         }}
         title={title}
       >

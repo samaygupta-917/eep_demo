@@ -385,7 +385,6 @@ export function FlowPicture({ lines, today, dir }: { lines: FlowLine[]; today: s
   const byParty = new Map<string, number>();
   for (const l of lines) byParty.set(l.party, (byParty.get(l.party) ?? 0) + l.amount);
   const parties = [...byParty.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const maxP = Math.max(...parties.map((p) => p[1]), 1);
 
   if (!lines.length)
     return <p className="py-8 text-center text-sm text-slate-500">Nothing due in this period.</p>;
@@ -430,11 +429,10 @@ export function FlowPicture({ lines, today, dir }: { lines: FlowLine[]; today: s
       <ul className="space-y-2">
         {parties.map(([name, amt]) => (
           <li key={name} className="text-xs">
-            <div className="mb-1 flex justify-between gap-2">
+            <div className="flex justify-between gap-2">
               <span className="truncate text-slate-600">{name}</span>
               <span className="font-semibold tabular-nums text-slate-800">{fmtMoney(amt)}</span>
             </div>
-            <Meter pct={(amt / maxP) * 100} color={accent} />
           </li>
         ))}
       </ul>

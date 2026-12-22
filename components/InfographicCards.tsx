@@ -275,7 +275,7 @@ export function StepChain({ steps }: { steps: { label: string; count: number }[]
   );
 }
 
-/** two or three amounts as bars against the biggest one */
+/** two or three amounts listed with a colour dot (no bars) */
 export function VsBars({
   rows,
   format,
@@ -283,26 +283,15 @@ export function VsBars({
   rows: { label: string; value: number; color: string }[];
   format: (n: number) => string;
 }) {
-  const on = useMounted();
-  const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-1.5">
       {rows.map((r) => (
-        <li key={r.label} className="text-xs">
-          <div className="mb-1 flex justify-between gap-2">
-            <span className="text-slate-500">{r.label}</span>
-            <span className="font-semibold tabular-nums text-slate-800">{format(r.value)}</span>
-          </div>
-          <div className="info-track-bg h-2 overflow-hidden rounded-full">
-            <span
-              className="block h-full rounded-full"
-              style={{
-                width: on ? `${(Math.abs(r.value) / max) * 100}%` : "0%",
-                background: r.color,
-                transition: "width 1s cubic-bezier(0.22,1,0.36,1)",
-              }}
-            />
-          </div>
+        <li key={r.label} className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-slate-500">
+            <span className="h-2 w-2 rounded-full" style={{ background: r.color }} />
+            {r.label}
+          </span>
+          <span className="font-semibold tabular-nums text-slate-800">{format(r.value)}</span>
         </li>
       ))}
     </ul>

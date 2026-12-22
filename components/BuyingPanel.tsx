@@ -147,16 +147,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
                         const top = Math.max(...season.rows.map((r) => r.buyingIndex)) || 1;
                         return (
                           <li key={p.month} className="flex items-center gap-3 py-[3px]">
-                            <span className="w-9 font-medium text-slate-900">{p.month}</span>
-                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                              <span
-                                className="block h-full rounded-full bg-violet-300"
-                                style={{ width: `${(p.buyingIndex / top) * 100}%` }}
-                              />
-                            </span>
-                            <span className="w-28 text-right tabular-nums text-slate-600">
-                              {p.buyingIndex} · {fmtMoney(p.avgBuying)}
-                            </span>
+                            <span className="flex-1 font-medium text-slate-900">{p.month}</span>
                           </li>
                         );
                       })}
@@ -173,7 +164,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
           {!readOnly && (
             <div className="table-foot no-print mt-3">
               <span>Buying index and price level for every month, and the best time to buy each item</span>
-              <FullReportButton href={`${base}/buy-timing?full=1`} label="Full report" />
+              <FullReportButton href={`${base}/buy-timing?full=1&only=${encodeURIComponent("nav:0:Item price calendar")}`} label="Full report" />
             </div>
           )}
         </Card>

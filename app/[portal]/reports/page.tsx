@@ -182,12 +182,6 @@ export default function Reports() {
                     <span className="truncate text-slate-700">{p.party}</span>
                     <span className="font-medium tabular-nums">{fmtMoney(p.amount)}</span>
                   </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-slate-100">
-                    <div
-                      className="h-1.5 rounded-full bg-ink-700"
-                      style={{ width: `${(p.amount / (topParties[0]?.amount || 1)) * 100}%` }}
-                    />
-                  </div>
                 </li>
               ))}
             </ul>

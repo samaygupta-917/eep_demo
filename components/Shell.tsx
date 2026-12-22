@@ -82,7 +82,7 @@ import {
 } from "@/lib/erp/modules";
 import { useStore } from "@/lib/store";
 import { modalOpen } from "@/components/ui";
-import { FullViewContext, isFullUrl } from "@/components/FullView";
+import { FullViewContext, OnlySection, isFullUrl } from "@/components/FullView";
 import ScrollStrip from "@/components/ScrollStrip";
 import { isOpen, storeOfUser, storeSummary, transfers } from "@/lib/erp/stores";
 import { reorderRows } from "@/lib/erp/reorder";
@@ -1338,6 +1338,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
     return (
       <FullViewContext.Provider value={true}>
         <TabTitle full firm={data.settings.firmName} />
+        <OnlySection />
         <div className="full-view min-h-screen">
           <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-8">
             <BrandLogo size={32} />
@@ -1361,7 +1362,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               </button>
             </div>
           </header>
-          <main className="px-4 py-5 lg:px-8">
+          <main className="px-4 pb-36 pt-5 lg:px-8">
             <div key={pathname} className="page-in">
               {children}
             </div>
@@ -1625,7 +1626,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
           }
         </header>
         {/* bottom space so the last buttons on a page can scroll clear of the round Ask AI button */}
-        <main className={`mx-auto max-w-7xl p-4 lg:p-8 ${hasBottom ? "pb-32 lg:pb-24" : "pb-24 lg:pb-24"}`}>
+        <main className={`mx-auto max-w-7xl p-4 lg:p-8 ${hasBottom ? "pb-40 lg:pb-36" : "pb-36 lg:pb-36"}`}>
           {hubHere && (
             // related screens one click apart, instead of going back to the menu
             <ScrollStrip
