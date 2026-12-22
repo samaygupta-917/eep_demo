@@ -17,6 +17,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
   const { data } = useStore();
   // all 12 months, busiest first or quietest first
   const [busyFirst, setBusyFirst] = useState(true);
+  const [monthsOpen, setMonthsOpen] = useState(false);
   const trend = useMemo(() => buyingTrend(data), [data]);
   const season = useMemo(() => seasonality(data), [data]);
   const po = useMemo(() => poTracking(data), [data]);
@@ -116,7 +117,7 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
                 { key: "priceIndex", label: "Price level index", color: "#f9b384" },
               ]}
             />
-            <div className="space-y-4 text-sm">
+            <div className="self-start text-sm">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -132,20 +133,40 @@ export default function BuyingPanel({ base, readOnly }: { base: string; readOnly
                     {busyFirst ? "Busiest first" : "Quietest first"}
                   </button>
                 </div>
-                <ul className="mt-2 space-y-1">
-                  {[...season.rows]
-                    .sort((a, b) =>
-                      busyFirst ? b.buyingIndex - a.buyingIndex : a.buyingIndex - b.buyingIndex,
-                    )
-                    .map((p) => (
-                      <li key={p.month} className="flex items-center justify-between gap-2 py-0.5">
-                        <span className="font-medium text-slate-900">{p.month}</span>
-                        <span className="tabular-nums text-slate-600">
-                          {p.buyingIndex} · {fmtMoney(p.avgBuying)}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
+                {/* same height as the chart; hover (or tap) to see all 12 months */}
+                <div
+                  className={`group relative mt-2 overflow-hidden transition-[max-height] duration-300 ease-out hover:max-h-[460px] ${monthsOpen ? "max-h-[460px]" : "max-h-[196px]"}`}
+                  onClick={() => setMonthsOpen((x) => !x)}
+                >
+                  <ul className="space-y-0.5">
+                    {[...season.rows]
+                      .sort((a, b) =>
+                        busyFirst ? b.buyingIndex - a.buyingIndex : a.buyingIndex - b.buyingIndex,
+                      )
+                      .map((p) => {
+                        const top = Math.max(...season.rows.map((r) => r.buyingIndex)) || 1;
+                        return (
+                          <li key={p.month} className="flex items-center gap-3 py-[3px]">
+                            <span className="w-9 font-medium text-slate-900">{p.month}</span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                              <span
+                                className="block h-full rounded-full bg-violet-300"
+                                style={{ width: `${(p.buyingIndex / top) * 100}%` }}
+                              />
+                            </span>
+                            <span className="w-28 text-right tabular-nums text-slate-600">
+                              {p.buyingIndex} · {fmtMoney(p.avgBuying)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                  {!monthsOpen && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-10 items-end justify-center bg-gradient-to-t from-white to-transparent text-[11px] text-slate-400 transition-opacity group-hover:opacity-0">
+                      hover to see all 12 months
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

@@ -79,7 +79,7 @@ export default function PerformanceView({ name }: { name: string }) {
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Last 7 days" subtitle="Sales recorded per day">
+        <Card title="Daily Sales (Last 7 Days)" subtitle="Sales recorded per day">
           <BarChartBox
             data={st.daily}
             xKey="day"

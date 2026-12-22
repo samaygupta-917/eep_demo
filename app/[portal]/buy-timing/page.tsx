@@ -23,6 +23,7 @@ import { fmtDate, fmtMoney } from "@/lib/utils";
 import { Badge, Card, NoAccess, PageHeader, StatCard } from "@/components/ui";
 import { BarChartBox } from "@/components/charts";
 import ExportMenu from "@/components/ExportMenu";
+import { FullReportButton, readFullViewState, useFullView } from "@/components/FullView";
 
 /** twelve little bars: the usual price each month, cheapest in green, this month outlined */
 function PriceBars({ r }: { r: BuyTimingRow }) {
@@ -31,14 +32,14 @@ function PriceBars({ r }: { r: BuyTimingRow }) {
   const now = new Date().getMonth();
   return (
     <div
-      className="flex h-8 items-end gap-[3px]"
+      className="flex h-6 items-end gap-[2px]"
       aria-label={`Price by month, cheapest in ${MONTHS[r.cheapMonth]}`}
     >
       {r.byMonth.map((p, i) => (
         <span
           key={i}
           title={`${MONTHS[i]}: ${fmtMoney(p)}`}
-          className={`w-2 rounded-sm ${i === r.cheapMonth ? "bg-emerald-500" : i === r.dearMonth ? "bg-rose-400" : "bg-slate-300"} ${i === now ? "outline outline-2 outline-offset-1 outline-violet-500" : ""}`}
+          className={`w-1.5 rounded-sm ${i === r.cheapMonth ? "bg-emerald-500" : i === r.dearMonth ? "bg-rose-300" : i === now ? "bg-violet-400" : "bg-slate-200"}`}
           style={{ height: `${max === min ? 50 : 25 + ((p - min) / (max - min)) * 75}%` }}
         />
       ))}
@@ -52,8 +53,10 @@ export default function BuyTimingPage() {
   const { data, user, update } = useStore();
   const rows = useMemo(() => buyTimingRows(data), [data]);
   const history = useMemo(() => purchasesOf(data), [data]);
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState("");
+  const full = useFullView();
+  // the full report (new tab) opens with the same filters
+  const [q, setQ] = useState(() => String(readFullViewState<{ q: string }>().q ?? ""));
+  const [cat, setCat] = useState(() => String(readFullViewState<{ cat: string }>().cat ?? ""));
   const [open, setOpen] = useState<string | null>(null);
   if (!isHeadOffice(user)) return <NoAccess />;
 
@@ -74,30 +77,49 @@ export default function BuyTimingPage() {
     });
   const plan = (r: BuyTimingRow) => `/admin/reorder?items=${r.code}:${Math.max(1, r.typicalQty)}`;
 
-  const ReminderList = ({ list, empty }: { list: BuyTimingRow[]; empty: string }) =>
-    list.length ? (
-      <ul className="divide-y divide-slate-100">
-        {list.map((r) => (
-          <li key={r.code} className="flex flex-wrap items-center gap-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-slate-900">{r.name}</p>
-              <p className="text-xs text-slate-500">
-                {r.saving}% below the usual price in {MONTHS_LONG[r.cheapMonth]} · {fmtMoney(r.cheapPrice)} vs{" "}
-                {fmtMoney(r.avg)}
-                {r.status === "Coming up" ? ` · starts in ${r.daysTo} days` : ""}
-              </p>
-            </div>
-            {!r.muted && (
-              <Link href={plan(r)} className="btn-primary h-8 px-3 text-xs">
-                <ShoppingCart size={14} /> Plan order
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+  // short lists: 4 rows on the page, every row in the full report
+  const ReminderList = ({ list, empty, tab }: { list: BuyTimingRow[]; empty: string; tab: string }) => {
+    const rowsShown = full ? list : list.slice(0, 4);
+    return list.length ? (
+      <>
+        <ul className="divide-y divide-slate-100">
+          {rowsShown.map((r) => (
+            <li key={r.code} className="flex items-center gap-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-slate-900">{r.name}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {MONTHS_LONG[r.cheapMonth]} · {fmtMoney(r.cheapPrice)} vs {fmtMoney(r.avg)}
+                  {r.status === "Coming up" ? ` · in ${r.daysTo} days` : ""}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-700">
+                −{r.saving}%
+              </span>
+              {!r.muted && (
+                <Link
+                  href={plan(r)}
+                  className="btn-ghost h-7 shrink-0 px-2 text-xs"
+                  title={`Plan an order of ${r.name}`}
+                >
+                  <ShoppingCart size={13} /> Plan
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!full && list.length > 4 && (
+          <div className="table-foot no-print">
+            <span>Showing 4 of {list.length} items</span>
+            <FullReportButton state={{ q, cat, tab }} />
+          </div>
+        )}
+      </>
     ) : (
-      <p className="py-4 text-sm text-slate-500">{empty}</p>
+      <p className="py-3 text-sm text-slate-500">{empty}</p>
     );
+  };
+  const tableRows = full ? shown : shown.slice(0, 8);
+  const cols = full ? 7 : 5;
 
   return (
     <div className="space-y-6">
@@ -159,23 +181,40 @@ export default function BuyTimingPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card title="Buy now" subtitle="Usually cheaper this month">
-          <ReminderList list={now.filter((r) => !r.muted)} empty="Nothing is in its cheap month right now." />
+          <ReminderList
+            tab="now"
+            list={now.filter((r) => !r.muted)}
+            empty="Nothing is in its cheap month right now."
+          />
         </Card>
         <Card title="Coming up" subtitle={`Cheap month starts within ${REMIND_DAYS} days: plan the order`}>
           <ReminderList
+            tab="soon"
             list={soon.filter((r) => !r.muted)}
             empty="No cheap months in the next three weeks."
           />
         </Card>
       </div>
 
-      <div className="card p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-          <p className="text-sm text-slate-600">
-            Green bar = cheapest month, red = dearest, outlined = this month. Click an item for its full year.
-          </p>
+      <section className="card p-0" data-nav="Item price calendar">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h3 className="font-semibold text-slate-900">Item price calendar</h3>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-sm bg-emerald-500" /> cheapest
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-sm bg-rose-300" /> dearest
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-sm bg-violet-400" /> this month
+              </span>
+              <span>· click a row for the full year</span>
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <select
               className="input w-44 py-1.5"
@@ -205,15 +244,18 @@ export default function BuyTimingPage() {
             <thead>
               <tr>
                 <th className="th">Item</th>
-                <th className="th">Price through the year</th>
-                <th className="th">Cheapest</th>
-                <th className="th">Dearest</th>
-                <th className="th">Next cheap month</th>
-                <th className="th">Reminder</th>
+                <th className="th">Price trend</th>
+                <th className="th">Best month</th>
+                {full && <th className="th">Dearest month</th>}
+                <th className="th">Next window</th>
+                {full && <th className="th">Past purchases</th>}
+                <th className="th w-10 text-center" title="Reminder">
+                  <Bell size={13} className="inline" />
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {shown.map((r) => {
+              {tableRows.map((r) => {
                 const isOpen = open === r.code;
                 const pat = isOpen ? orderPattern(history.get(r.code)) : null;
                 return (
@@ -230,50 +272,59 @@ export default function BuyTimingPage() {
                           />
                           {r.name}
                         </p>
-                        <p className="pl-5 text-xs text-slate-500">
-                          {r.category} · {r.purchases} past purchases
-                        </p>
+                        <p className="pl-5 text-xs text-slate-500">{r.category}</p>
                       </td>
                       <td className="td">
                         <PriceBars r={r} />
                       </td>
-                      <td className="td">
-                        <p className="font-medium text-emerald-700">{MONTHS_LONG[r.cheapMonth]}</p>
-                        <p className="text-xs text-slate-500">
-                          {fmtMoney(r.cheapPrice)} · {r.saving}% below usual
-                        </p>
+                      <td className="td whitespace-nowrap">
+                        <span className="font-medium text-slate-900">{MONTHS_LONG[r.cheapMonth]}</span>
+                        <span className="ml-2 text-xs text-slate-500">{fmtMoney(r.cheapPrice)}</span>
+                        {r.saving > 0 && (
+                          <span className="ml-2 text-xs font-semibold text-emerald-700">−{r.saving}%</span>
+                        )}
                       </td>
-                      <td className="td">
-                        <p className="font-medium text-rose-700">{MONTHS_LONG[r.dearMonth]}</p>
-                        <p className="text-xs text-slate-500">{fmtMoney(r.dearPrice)}</p>
-                      </td>
+                      {full && (
+                        <td className="td whitespace-nowrap">
+                          <span className="font-medium text-slate-900">{MONTHS_LONG[r.dearMonth]}</span>
+                          <span className="ml-2 text-xs text-slate-500">{fmtMoney(r.dearPrice)}</span>
+                        </td>
+                      )}
                       <td className="td">
                         {r.status === "Cheap now" ? (
                           <Badge tone="good">Now</Badge>
                         ) : r.status === "Coming up" ? (
                           <Badge tone="warn">In {r.daysTo} days</Badge>
                         ) : (
-                          <span className="text-slate-700">{fmtDate(r.start)}</span>
+                          <span className="text-slate-600">{fmtDate(r.start)}</span>
                         )}
                       </td>
-                      <td className="td" onClick={(e) => e.stopPropagation()}>
+                      {full && <td className="td tabular-nums text-slate-600">{r.purchases}</td>}
+                      <td className="td text-center" onClick={(e) => e.stopPropagation()}>
                         {r.worth ? (
                           <button
                             type="button"
                             onClick={() => toggleMute(r.code)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${r.muted ? "bg-white text-slate-500 ring-slate-200" : "bg-violet-50 text-violet-800 ring-violet-200"}`}
+                            aria-label={r.muted ? "Turn reminder on" : "Turn reminder off"}
+                            title={
+                              r.muted
+                                ? "Reminder off: click to turn on"
+                                : `Reminder on ${fmtDate(r.remindOn)}: click to turn off`
+                            }
+                            className={`rounded-full p-1.5 ${r.muted ? "text-slate-300 hover:bg-slate-100" : "text-violet-600 hover:bg-violet-50"}`}
                           >
-                            {r.muted ? <BellOff size={12} /> : <Bell size={12} />}
-                            {r.muted ? "Off" : `On ${fmtDate(r.remindOn)}`}
+                            {r.muted ? <BellOff size={14} /> : <Bell size={14} />}
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-400">Price steady</span>
+                          <span className="text-xs text-slate-300" title="Price steady all year">
+                            –
+                          </span>
                         )}
                       </td>
                     </tr>
                     {isOpen && (
                       <tr>
-                        <td colSpan={6} className="bg-slate-50/60 px-4 py-4">
+                        <td colSpan={cols} className="bg-slate-50/60 px-4 py-4">
                           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                             <BarChartBox
                               data={r.byMonth.map((p, i) => ({
@@ -325,7 +376,7 @@ export default function BuyTimingPage() {
               })}
               {!shown.length && (
                 <tr>
-                  <td colSpan={6} className="td py-8 text-center text-slate-500">
+                  <td colSpan={cols} className="td py-8 text-center text-slate-500">
                     No item matches.
                   </td>
                 </tr>
@@ -333,7 +384,15 @@ export default function BuyTimingPage() {
             </tbody>
           </table>
         </div>
-      </div>
+        {!full && shown.length > tableRows.length && (
+          <div className="table-foot no-print mx-3">
+            <span>
+              Showing {tableRows.length} of {shown.length} items
+            </span>
+            <FullReportButton state={{ q, cat }} />
+          </div>
+        )}
+      </section>
     </div>
   );
 }

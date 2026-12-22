@@ -66,7 +66,7 @@ import {
   Plus,
   ArrowRight,
   Inbox,
-  Handshake,
+  // Handshake, (Supplier terms menu icon, switched off)
   ListChecks,
 } from "lucide-react";
 import { salesDrop } from "@/lib/erp/trends";
@@ -818,7 +818,8 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                     badge: storeOrdersWaiting,
                   },
                   { label: "Category range", href: `${base}/range`, icon: ListChecks },
-                  { label: "Supplier terms", href: `${base}/terms`, icon: Handshake },
+                  // Supplier terms switched off for now (page kept in app/[portal]/terms):
+                  // { label: "Supplier terms", href: `${base}/terms`, icon: Handshake },
                   { label: "Buy stock", href: `${base}/reorder`, icon: ShoppingCart, badge: mustBuy },
                   {
                     label: "PO approvals",

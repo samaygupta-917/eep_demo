@@ -194,7 +194,7 @@ export default function CashForecastPage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Card title="Week by week" subtitle="Cash in and out for the next 13 weeks">
+        <Card title="13-Week Cash Forecast" subtitle="Cash in and out for the next 13 weeks">
           <BarChartBox
             data={f.weeks}
             xKey="week"

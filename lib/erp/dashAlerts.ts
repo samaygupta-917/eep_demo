@@ -73,7 +73,7 @@ export interface BuyAlert {
 /** buying alerts, most urgent first */
 export function buyingAlerts(d: ErpData, now = new Date()): BuyAlert[] {
   const out: BuyAlert[] = [];
-  const today = ymd(now);
+  // const today = ymd(now); // used by the supplier terms alerts (switched off)
   const money = (n: number) => `$${Math.round(n).toLocaleString("en-CA")}`;
 
   // busy buying months: next month is a peak, or this month is when to buy ahead
@@ -120,6 +120,8 @@ export function buyingAlerts(d: ErpData, now = new Date()): BuyAlert[] {
       href: "buy-timing",
     });
 
+  // Supplier terms switched off for now: no 'terms ending' alerts.
+  /*
   // supplier terms running out
   for (const [sid, t] of Object.entries(d.supplierTerms ?? {})) {
     if (!t.validUntil || !Object.keys(t.items).length) continue;
@@ -144,6 +146,7 @@ export function buyingAlerts(d: ErpData, now = new Date()): BuyAlert[] {
         href: "terms",
       });
   }
+  */
 
   // late deliveries
   const late = d.purchaseOrders.filter(poOverdue);

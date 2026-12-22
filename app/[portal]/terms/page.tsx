@@ -24,7 +24,21 @@ const toDraft = (t: SupplierTerms): Draft => ({
   ),
 });
 
+// Supplier terms is switched off for now: the page is out of the menu and shows a notice.
+// Set TERMS_ON to true (and uncomment the menu entry in components/Shell.tsx) to bring it back.
+const TERMS_ON = false;
+
 export default function TermsPage() {
+  if (!TERMS_ON)
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Supplier terms" subtitle="This page is switched off for now." />
+      </div>
+    );
+  return <TermsPageOn />;
+}
+
+function TermsPageOn() {
   const { data, user, run } = useStore();
   const sups = useMemo(
     () =>

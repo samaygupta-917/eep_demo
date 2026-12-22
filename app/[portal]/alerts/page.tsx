@@ -14,7 +14,7 @@ import { ALERT_LOOK } from "@/components/BlockedAndAlerts";
 
 const KINDS: BuyAlert["kind"][] = [
   "Buying month",
-  "Supplier terms",
+  // "Supplier terms", // switched off for now
   "Late delivery",
   "Store orders",
   "Range",

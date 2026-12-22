@@ -114,7 +114,7 @@ export default function BasketPage() {
 
       {period !== "1" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card title="Average bill and item price by day">
+          <Card title="Daily ATV & Average Item Price">
             <LineChartBox
               data={r.byDay}
               xKey="label"
@@ -126,7 +126,7 @@ export default function BasketPage() {
               ]}
             />
           </Card>
-          <Card title="Items a bill by day">
+          <Card title="Daily Basket Size (ABS)">
             <BarChartBox
               data={r.byDay}
               xKey="label"
@@ -138,7 +138,7 @@ export default function BasketPage() {
       )}
 
       {tips.length > 0 && (
-        <Card title="Ways to grow the bill" subtitle="Picked out of the numbers on this page">
+        <Card title="Basket Growth Opportunities" subtitle="Picked out of the numbers on this page">
           <ul className="grid gap-3 md:grid-cols-2">
             {tips.map((t) => (
               <li key={t.title} className="flex gap-3 rounded-xl bg-amber-50/60 p-3 ring-1 ring-amber-100">
@@ -154,12 +154,12 @@ export default function BasketPage() {
       )}
 
       <div className="space-y-6">
-        <Card title="By store">
+        <Card title="Basket Metrics by Store">
           <Table empty={!r.byStore.length} head={head("Store")}>
             {rowsOf(r.byStore)}
           </Table>
         </Card>
-        <Card title="By staff">
+        <Card title="Basket Metrics by Staff">
           <Table empty={!r.byStaff.length} head={head("Staff")}>
             {rowsOf(r.byStaff)}
           </Table>
@@ -167,7 +167,7 @@ export default function BasketPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Average bill by hour">
+        <Card title="Hourly Average Transaction Value">
           <BarChartBox
             data={r.byHour}
             xKey="label"
@@ -176,7 +176,7 @@ export default function BasketPage() {
             series={[{ key: "atv", label: "Average bill", color: "#7c3aed" }]}
           />
         </Card>
-        <Card title="Item groups" subtitle="Which groups lift the average item price">
+        <Card title="Item Group Contribution" subtitle="Which groups lift the average item price">
           <Table
             empty={!r.byGroup.length}
             head={
@@ -201,7 +201,7 @@ export default function BasketPage() {
       </div>
 
       <Card
-        title="Often bought together"
+        title="Frequently Bought Together"
         subtitle="Item pairs that turn up in the same bill: ideas for combos and shelf spots"
       >
         <Table

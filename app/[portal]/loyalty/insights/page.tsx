@@ -175,7 +175,7 @@ export default function InsightsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
-          title="Segments month by month"
+          title="Monthly Segment Trend"
           subtitle="Where every member stood at the end of each month: new, loyal, at risk, lost …"
         >
           <BarChartBox

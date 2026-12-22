@@ -196,10 +196,9 @@ export default function StoreOrdersPage() {
                   {guesses > 0 && (
                     <Note tone="warn" icon={AlertTriangle}>
                       {guesses} product{guesses > 1 ? "s have" : " has"} no agreed price yet, so the last
-                      price paid is used.{" "}
-                      <Link href="terms" className="underline">
-                        Set terms
-                      </Link>
+                      price paid is used.
+                      {/* Supplier terms switched off for now:
+                      {" "}<Link href="terms" className="underline">Set terms</Link> */}
                     </Note>
                   )}
                   {checks.map(({ l, s }) => (

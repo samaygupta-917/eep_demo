@@ -155,7 +155,7 @@ export default function TrendsPage() {
         </p>
       )}
 
-      <Card title={t.long ? "Month by month" : "Day by day"} subtitle={`This period against ${t.range.vs}`}>
+      <Card title={t.long ? "Monthly Sales Comparison" : "Daily Sales Comparison"} subtitle={`This period against ${t.range.vs}`}>
         <AreaChartBox
           data={t.daily}
           xKey="day"
@@ -170,7 +170,7 @@ export default function TrendsPage() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-3">
-          <Card title="Top selling items" subtitle="By sales value · from invoices and POS bills">
+          <Card title="Top-Selling Items" subtitle="By sales value · from invoices and POS bills">
             {t.top.length ? (
               <ShortList items={t.top} limit={5} noun="items">
                 {(shown) => (
@@ -224,20 +224,20 @@ export default function TrendsPage() {
           </Card>
         </div>
         <div className="space-y-8 lg:col-span-2">
-          <Card title="Rising fast" subtitle="Biggest gains in sales value">
+          <Card title="Fastest-Growing Items" subtitle="Biggest gains in sales value">
             <ChangeBars rows={t.rising} kind="up" empty="Nothing is growing against the period before." />
           </Card>
         </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
-        <Card title="By section" subtitle={`This period against ${t.range.vs}`}>
+        <Card title="Sales by Section" subtitle={`This period against ${t.range.vs}`}>
           <CompareBars rows={t.sections} empty="No sales." />
         </Card>
-        <Card title="By store" subtitle="Counter sales, this period against before">
+        <Card title="Sales by Store" subtitle="Counter sales, this period against before">
           <CompareBars rows={t.stores} empty="No store sales." />
         </Card>
-        <Card title="Top customers" subtitle="This period against before">
+        <Card title="Top Customers" subtitle="This period against before">
           <CompareBars rows={t.customers} empty="No customers." />
         </Card>
       </div>
@@ -246,7 +246,7 @@ export default function TrendsPage() {
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card title="Sales by month" subtitle={`Last ${span} months`}>
+          <Card title="Monthly Sales" subtitle={`Last ${span} months`}>
             <BarChartBox
               data={months}
               xKey="month"
@@ -256,7 +256,7 @@ export default function TrendsPage() {
             />
           </Card>
         </div>
-        <Card title="Months that dropped" subtitle="Down 20% or more on the month before">
+        <Card title="Months with Sales Decline" subtitle="Down 20% or more on the month before">
           {dips.length ? (
             <ShortList items={dips} limit={5} noun="months">
               {(shown) => (
@@ -287,7 +287,7 @@ export default function TrendsPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card
-            title="Year over year"
+            title="Year-over-Year Sales"
             subtitle={`Sales by month, ${yoy.years[0]}-${yoy.years[yoy.years.length - 1]}`}
           >
             <LineChartBox
@@ -303,7 +303,7 @@ export default function TrendsPage() {
             />
           </Card>
         </div>
-        <Card title="Yearly totals" subtitle="Calendar years">
+        <Card title="Annual Sales Summary" subtitle="Calendar years">
           <ul className="divide-y divide-slate-200/70">
             {yoy.totals.map((y, i) => {
               const ch = y.change;
