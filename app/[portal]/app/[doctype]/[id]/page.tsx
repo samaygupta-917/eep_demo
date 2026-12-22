@@ -40,6 +40,8 @@ import { accountName, allGL, getRec, item, legacyQty, recs, whName } from "@/lib
 import { setDraft, takeDraft } from "@/lib/erp/handoff";
 import type { Rec, Row } from "@/lib/erp/types";
 import LinkInput from "@/components/erp/LinkInput";
+import TallyVoucher from "@/components/erp/TallyVoucher";
+import InvoicePrint from "@/components/erp/InvoicePrint";
 import { Badge, Card, NoAccess, modalOpen } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 import type { ErpData } from "@/lib/types";
@@ -269,9 +271,13 @@ export default function DocFormPage() {
   const setField = (k: string, v: unknown) => mutate((r) => void (r[k] = v));
   const setCell = (table: string, i: number, k: string, v: unknown) =>
     mutate((r) => {
+      r[table] ??= [];
+      // the voucher view types into a blank line under the last row; that adds the row
+      if (!r[table][i]) r[table][i] = {};
       const row = r[table][i];
       row[k] = v;
       if (k === "itemCode") fillItemRow(data, dt, r, row);
+      if (k === "itemCode" && dt.key === "sales-invoice" && !row.qty) row.qty = 1;
       if (dt.key === "stock-reconciliation" && k === "warehouse") {
         const it = item(data, row.itemCode);
         if (it) row.currentQty = legacyQty(data, it, String(v));
@@ -349,6 +355,8 @@ export default function DocFormPage() {
   const gl = !isNew && docstatus === 1 ? allGL(data).filter((e) => e.voucherNo === draft.name) : [];
   const sle = !isNew && docstatus === 1 ? data.erp.sle.filter((e) => e.voucherNo === draft.name) : [];
   const visibleFields = dt.fields.filter((f) => !f.hidden?.(draft));
+  // sales invoices get a Tally-style voucher on screen and a proper tax invoice on paper
+  const tally = dt.key === "sales-invoice";
 
   // extra buttons for a few document types
   const extras: { label: string; run: () => void }[] = [];
@@ -514,104 +522,136 @@ export default function DocFormPage() {
         <CreditBar customer={draft.customer} bill={docstatus === 0 ? Number(draft.grandTotal ?? 0) : 0} />
       )}
 
-      <section className="card p-5">
-        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleFields.map((f) => (
-            <div key={f.key} className={f.wide ? "sm:col-span-2 lg:col-span-3" : ""}>
-              <span className="label">
-                {f.label}
-                {f.required && !locked && <span className="text-red-500"> *</span>}
-              </span>
+      {tally && (
+        <>
+          <TallyVoucher
+            d={data}
+            fields={visibleFields}
+            rowFields={dt.tables![0].fields}
+            r={draft}
+            locked={locked}
+            isNew={isNew}
+            render={(f, value, onChange, row) => (
               <FieldInput
+                compact
                 d={data}
                 field={f}
-                value={draft[f.key]}
+                value={value}
                 rec={draft}
-                readOnly={locked || (!isNew && !dt.submittable && f.key === "name")}
-                onChange={(v) => setField(f.key, v)}
+                row={row}
+                readOnly={locked}
+                onChange={onChange}
               />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {dt.tables?.map((t) => {
-        const rows: Row[] = draft[t.key] ?? [];
-        return (
-          <section key={t.key} className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-              <h3 className="font-semibold">{t.label}</h3>
-              <span className="text-xs text-slate-500">{rows.length} row(s)</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="rtable stack min-w-full">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="th w-10">#</th>
-                    {t.fields.map((f) => (
-                      <th key={f.key} className="th" style={{ minWidth: f.width }}>
-                        {f.label}
-                      </th>
-                    ))}
-                    {!locked && <th className="th w-10" />}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {rows.map((row, i) => (
-                    <tr key={i}>
-                      <td className="td text-slate-400">{i + 1}</td>
-                      {t.fields.map((f) => (
-                        <td key={f.key} className="px-2 py-1.5 align-top" style={{ minWidth: f.width }}>
-                          <FieldInput
-                            compact
-                            d={data}
-                            field={f}
-                            value={row[f.key]}
-                            rec={draft}
-                            row={row}
-                            readOnly={locked}
-                            onChange={(v) => setCell(t.key, i, f.key, v)}
-                          />
-                        </td>
-                      ))}
-                      {!locked && (
-                        <td className="px-2 py-1.5 align-top">
-                          <button
-                            className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                            onClick={() => mutate((r) => r[t.key].splice(i, 1))}
-                            aria-label="Remove row"
-                          >
-                            <X size={16} />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!rows.length && <p className="px-5 py-4 text-sm text-slate-500">No rows yet.</p>}
-            {!locked && (
-              <div className="border-t border-slate-100 px-5 py-3">
-                <button
-                  className="btn-ghost px-3 py-1.5 text-xs"
-                  onClick={() =>
-                    mutate((r) =>
-                      r[t.key].push(
-                        dt.key === "journal-entry" ? { costCenter: "cc-main", debit: 0, credit: 0 } : {},
-                      ),
-                    )
-                  }
-                >
-                  <Plus size={14} /> Add row
-                </button>
-              </div>
             )}
-          </section>
-        );
-      })}
+            setField={setField}
+            setCell={(i, k, v) => setCell("rows", i, k, v)}
+            removeRow={(i) => mutate((r) => r.rows?.splice(i, 1))}
+          />
+          <InvoicePrint d={data} r={draft} />
+        </>
+      )}
 
-      <Totals dt={dt} r={draft} d={data} />
+      {!tally && (
+        <section className="card p-5">
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleFields.map((f) => (
+              <div key={f.key} className={f.wide ? "sm:col-span-2 lg:col-span-3" : ""}>
+                <span className="label">
+                  {f.label}
+                  {f.required && !locked && <span className="text-red-500"> *</span>}
+                </span>
+                <FieldInput
+                  d={data}
+                  field={f}
+                  value={draft[f.key]}
+                  rec={draft}
+                  readOnly={locked || (!isNew && !dt.submittable && f.key === "name")}
+                  onChange={(v) => setField(f.key, v)}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!tally &&
+        dt.tables?.map((t) => {
+          const rows: Row[] = draft[t.key] ?? [];
+          return (
+            <section key={t.key} className="card overflow-hidden">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+                <h3 className="font-semibold">{t.label}</h3>
+                <span className="text-xs text-slate-500">{rows.length} row(s)</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="rtable stack min-w-full">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="th w-10">#</th>
+                      {t.fields.map((f) => (
+                        <th key={f.key} className="th" style={{ minWidth: f.width }}>
+                          {f.label}
+                        </th>
+                      ))}
+                      {!locked && <th className="th w-10" />}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((row, i) => (
+                      <tr key={i}>
+                        <td className="td text-slate-400">{i + 1}</td>
+                        {t.fields.map((f) => (
+                          <td key={f.key} className="px-2 py-1.5 align-top" style={{ minWidth: f.width }}>
+                            <FieldInput
+                              compact
+                              d={data}
+                              field={f}
+                              value={row[f.key]}
+                              rec={draft}
+                              row={row}
+                              readOnly={locked}
+                              onChange={(v) => setCell(t.key, i, f.key, v)}
+                            />
+                          </td>
+                        ))}
+                        {!locked && (
+                          <td className="px-2 py-1.5 align-top">
+                            <button
+                              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              onClick={() => mutate((r) => r[t.key].splice(i, 1))}
+                              aria-label="Remove row"
+                            >
+                              <X size={16} />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!rows.length && <p className="px-5 py-4 text-sm text-slate-500">No rows yet.</p>}
+              {!locked && (
+                <div className="border-t border-slate-100 px-5 py-3">
+                  <button
+                    className="btn-ghost px-3 py-1.5 text-xs"
+                    onClick={() =>
+                      mutate((r) =>
+                        r[t.key].push(
+                          dt.key === "journal-entry" ? { costCenter: "cc-main", debit: 0, credit: 0 } : {},
+                        ),
+                      )
+                    }
+                  >
+                    <Plus size={14} /> Add row
+                  </button>
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+      {!tally && <Totals dt={dt} r={draft} d={data} />}
 
       {!isNew && <Connections d={data} rec={saved!} portal={portal} />}
 

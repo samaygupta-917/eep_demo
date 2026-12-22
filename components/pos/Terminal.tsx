@@ -43,7 +43,7 @@ import {
   type PosItem,
 } from "@/lib/erp/pos";
 import { SECTION_META, fmtDateTime } from "@/lib/utils";
-import { Modal, modalOpen } from "@/components/ui";
+import { Modal, OnTop, modalOpen } from "@/components/ui";
 import { withSchemes } from "@/lib/erp/schemes";
 import { buildSuggester, spendNudge } from "@/lib/erp/basket";
 import { billText, waLink } from "@/lib/erp/credit";
@@ -720,22 +720,24 @@ export default function Terminal({
       </button>
       <div className="h-16 md:hidden" />
       {sheet && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setSheet(false)} />
-          <div className="absolute inset-x-0 bottom-0 flex h-[88vh] flex-col rounded-t-2xl bg-white">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <p className="font-semibold">{cart.isReturn ? "Return" : "Current bill"}</p>
-              <button
-                className="rounded p-1 text-slate-500"
-                onClick={() => setSheet(false)}
-                aria-label="Close cart"
-              >
-                <X size={20} />
-              </button>
+        <OnTop>
+          <div className="fixed inset-0 z-[60] md:hidden">
+            <div className="absolute inset-0 bg-slate-900/40" onClick={() => setSheet(false)} />
+            <div className="absolute inset-x-0 bottom-0 flex h-[88vh] flex-col rounded-t-2xl bg-white">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <p className="font-semibold">{cart.isReturn ? "Return" : "Current bill"}</p>
+                <button
+                  className="rounded p-1 text-slate-500"
+                  onClick={() => setSheet(false)}
+                  aria-label="Close cart"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">{cartPanel}</div>
             </div>
-            <div className="min-h-0 flex-1">{cartPanel}</div>
           </div>
-        </div>
+        </OnTop>
       )}
 
       {flash && (
@@ -789,7 +791,7 @@ export default function Terminal({
                 </p>
               </div>
             )}
-            <div className="max-h-[50vh] overflow-y-auto rounded-lg bg-slate-900/[0.035] p-3">
+            <div className="rounded-lg bg-slate-900/[0.035] p-3">
               <Receipt d={data} bill={receiptBill} />
             </div>
             <div className="mt-4 flex gap-2">

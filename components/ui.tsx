@@ -10,6 +10,7 @@ import { FullReportButton, useFullView } from "./FullView";
 import ScrollStrip from "./ScrollStrip";
 import { CountUpText } from "./CountUp";
 import { Children, isValidElement, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function PageHeader({
   title,
@@ -225,10 +226,21 @@ export function Modal({
       if (back && document.contains(back)) back.focus({ preventScroll: true });
     };
   }, [open]);
-  if (!open) return null;
-  return (
+  // the page behind doesn't scroll while a pop-up is open
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = was;
+    };
+  }, [open]);
+  if (!open || typeof document === "undefined") return null;
+  // drawn straight on the page body, above the header, sidebar and everything else
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-2 pt-4 sm:p-4 sm:pt-[10vh]"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[2px] sm:p-6"
       onMouseDown={(e) => {
         // close on a click on the dark backdrop only, not when a text selection ends outside the box
         if (e.target === e.currentTarget) onClose();
@@ -241,10 +253,10 @@ export function Modal({
         ref={box}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`panel w-full p-4 outline-none sm:p-5 ${size === "xl" ? "max-w-4xl" : size === "lg" ? "max-w-2xl" : "max-w-lg"}`}
+        className={`panel modal-in flex max-h-[min(85vh,760px)] w-full flex-col overflow-hidden outline-none ${size === "xl" ? "max-w-4xl" : size === "lg" ? "max-w-xl" : "max-w-md"}`}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <h2 className="truncate text-base font-semibold">{title}</h2>
           <button
             onClick={onClose}
             className="rounded p-1 text-slate-500 hover:bg-slate-100"
@@ -253,10 +265,18 @@ export function Modal({
             <X size={18} />
           </button>
         </div>
-        {children}
+        {/* only the inside scrolls */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
+}
+
+/** puts an overlay (a drawer, a sheet, a dialog) straight on the page body, so nothing on the page can cover or trap it */
+export function OnTop({ children }: { children: React.ReactNode }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(children, document.body);
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {

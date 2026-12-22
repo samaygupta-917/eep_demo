@@ -25,6 +25,10 @@ export default function SettingsPage() {
                 ...d.settings,
                 firmName: f.firmName,
                 ownerName: f.ownerName,
+                firmAddress: f.firmAddress,
+                firmPhone: f.firmPhone,
+                firmEmail: f.firmEmail,
+                firmTaxNo: f.firmTaxNo,
                 expiryWarningDays: f.expiryWarningDays,
               };
             });
@@ -46,6 +50,37 @@ export default function SettingsPage() {
               className="input"
               value={f.ownerName}
               onChange={(e) => setF({ ...f, ownerName: e.target.value })}
+            />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Address (printed on invoices)">
+              <textarea
+                className="input"
+                rows={2}
+                value={f.firmAddress ?? ""}
+                onChange={(e) => setF({ ...f, firmAddress: e.target.value })}
+              />
+            </Field>
+          </div>
+          <Field label="Phone">
+            <input
+              className="input"
+              value={f.firmPhone ?? ""}
+              onChange={(e) => setF({ ...f, firmPhone: e.target.value })}
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              className="input"
+              value={f.firmEmail ?? ""}
+              onChange={(e) => setF({ ...f, firmEmail: e.target.value })}
+            />
+          </Field>
+          <Field label="Tax registration no.">
+            <input
+              className="input"
+              value={f.firmTaxNo ?? ""}
+              onChange={(e) => setF({ ...f, firmTaxNo: e.target.value })}
             />
           </Field>
           <Field label="Warn about expiry (days before)">

@@ -395,7 +395,8 @@ const SALES_INVOICE: DocType = {
     f("deliveryNote", "From delivery note", "readonly", { hidden: (r) => !r.deliveryNote }),
     f("remarks", "Remarks", "textarea", { wide: true }),
   ],
-  tables: [{ key: "rows", label: "Items", fields: tradeRowFields(true) }],
+  // no UOM, batch or serial columns: batches and serial numbers are picked first-in, first-out on submit
+  tables: [{ key: "rows", label: "Items", fields: tradeRowFields(false).filter((x) => x.key !== "uom") }],
   list: [
     { key: "customer", label: "Customer" },
     { key: "postingDate", label: "Posting Date", date: true },
@@ -2137,6 +2138,7 @@ const CUSTOMER: DocType = {
     }),
     f("territory", "Territory", "select", { options: ["Local", "North", "South", "East", "West", "Export"] }),
     f("gstin", "Tax Registration No.", "text"),
+    f("address", "Address", "textarea", { wide: true }),
     f("phone", "Phone", "text"),
     f("email", "Email", "text"),
     f("creditLimit", "Credit limit", "currency"),

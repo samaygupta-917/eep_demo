@@ -509,7 +509,7 @@ function PermissionsEditor({ f, setF, isSelf }: { f: User; setF: (u: User) => vo
           </button>
         )}
       </div>
-      <div className="max-h-72 space-y-3 overflow-y-auto p-3">
+      <div className="space-y-3 p-3">
         {groups.map((g) => (
           <div key={g}>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{g}</p>

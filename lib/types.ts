@@ -130,6 +130,11 @@ export interface Transaction {
 export interface Settings {
   firmName: string;
   ownerName: string;
+  /** printed on invoices */
+  firmAddress?: string;
+  firmPhone?: string;
+  firmEmail?: string;
+  firmTaxNo?: string;
   currency: string;
   expiryWarningDays: number;
   approvalThreshold: number;

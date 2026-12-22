@@ -206,7 +206,7 @@ export default function StockCountPage() {
           title={viewing ? `${viewing.location} count · ${viewing.by}` : ""}
         >
           {viewing && (
-            <div className="max-h-[60vh] overflow-y-auto">
+            <div>
               <table className="rtable stack min-w-full">
                 <thead>
                   <tr>

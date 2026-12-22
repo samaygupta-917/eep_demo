@@ -330,7 +330,7 @@ export default function StoreSales() {
       <Modal open={!!bill} onClose={() => setBill(null)} title={bill?.name ?? ""}>
         {bill && (
           <>
-            <div className="max-h-[60vh] overflow-y-auto rounded-lg bg-slate-900/[0.035] p-3">
+            <div className="rounded-lg bg-slate-900/[0.035] p-3">
               <Receipt d={data} bill={bill} />
             </div>
             <button className="btn-ghost mt-3 w-full" onClick={printReceipt}>

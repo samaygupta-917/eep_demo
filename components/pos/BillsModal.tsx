@@ -103,7 +103,7 @@ export default function BillsModal({
         active={tab}
         onChange={setTab}
       />
-      <div className="mt-3 max-h-[60vh] overflow-y-auto">
+      <div className="mt-3">
         {tab === "shift" && (
           <ul className="divide-y divide-slate-100">
             {mine.map(row)}

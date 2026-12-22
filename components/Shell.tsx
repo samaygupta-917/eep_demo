@@ -564,8 +564,8 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   }, [pathname]);
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  // the sidebar stays closed (icons only); the handle in the middle of its edge opens it over the
-  // page, and it closes again on its own when a page is picked or you click away
+  // the sidebar starts closed (icons only); the handle in the middle of its edge opens it, the page
+  // moves over to make room, and it stays open until you close it with the same handle
   const [mini, setMini] = useState(true);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
   const toggleMini = () =>
@@ -575,10 +575,13 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
       return !m;
     });
   useEffect(() => {
-    setMini(true);
     setMobileOpen(false);
     setFly(null);
   }, [pathname]);
+  // pages with a bar fixed to the bottom of the screen line it up with the sidebar's width
+  useEffect(() => {
+    document.documentElement.style.setProperty("--side-w", mini ? "76px" : "256px");
+  }, [mini]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && window.innerWidth >= 1024) {
@@ -1369,18 +1372,10 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   return (
     <div className="min-h-screen">
       <aside
-        className={`soft-side on-dark fixed inset-y-0 left-0 z-40 hidden bg-gradient-to-b from-ink-900 to-[#06122a] text-white transition-[width,box-shadow] duration-300 ease-out lg:block ${mini ? "w-[76px]" : "w-64 shadow-2xl shadow-slate-900/40"}`}
+        className={`soft-side on-dark fixed inset-y-0 left-0 z-40 hidden bg-gradient-to-b from-ink-900 to-[#06122a] text-white transition-[width,box-shadow] duration-300 ease-out lg:block ${mini ? "w-[76px]" : "w-64"}`}
       >
         {renderSidebar(mini)}
       </aside>
-      {/* open sidebar floats over the page: clicking the page closes it */}
-      {!mini && (
-        <div
-          className="fixed inset-0 z-30 hidden bg-slate-900/10 lg:block"
-          aria-hidden
-          onClick={() => toggleMini()}
-        />
-      )}
       {/* the open/close handle, in the middle of the sidebar's edge */}
       <button
         type="button"
@@ -1388,7 +1383,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         aria-label={mini ? "Open menu" : "Close menu"}
         aria-expanded={!mini}
         title={`${mini ? "Open" : "Close"} menu (Ctrl+B)`}
-        className="fixed top-1/2 z-50 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-[left,transform,color] duration-300 ease-out hover:scale-110 hover:text-slate-900 lg:flex dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        className="fixed top-1/2 z-[45] hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-[left,transform,color] duration-300 ease-out hover:scale-110 hover:text-slate-900 lg:flex dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
         style={{ left: mini ? 76 : 256 }}
       >
         <ChevronRight size={16} className={`transition-transform duration-300 ${mini ? "" : "rotate-180"}`} />
@@ -1446,7 +1441,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         </div>
       )}
 
-      <div className="lg:pl-[76px]">
+      <div className={`transition-[padding] duration-300 ease-out ${mini ? "lg:pl-[76px]" : "lg:pl-64"}`}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-8">
           {/* where am I: section › page */}
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm md:flex">

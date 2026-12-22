@@ -742,6 +742,10 @@ export function buildSeed(): ErpData {
     settings: {
       firmName: "Warehousing Pvt Ltd",
       ownerName: "Vikram Mehta",
+      firmAddress: "120 Commerce Way, Unit 4\nMississauga, ON L5T 2N7",
+      firmPhone: "+1 905 555 0142",
+      firmEmail: "accounts@warehousing.example",
+      firmTaxNo: "81234 5678 RT0001",
       currency: "$",
       expiryWarningDays: 15,
       approvalThreshold: 20,

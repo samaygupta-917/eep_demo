@@ -54,7 +54,7 @@ import {
   type Section,
 } from "@/lib/erp/loyaltyProgram";
 import { loyaltyOf } from "@/lib/erp/loyalty";
-import { NoAccess } from "@/components/ui";
+import { NoAccess, OnTop } from "@/components/ui";
 import ProgramCard, { bannerStyle, ruleLine } from "@/components/loyalty/ProgramCard";
 
 type Step = "choose" | "build" | "activate" | "live";
@@ -1020,72 +1020,74 @@ export default function LoyaltyProgramPage() {
 
       {/* still to customise */}
       {checklist && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-lg font-semibold leading-snug text-slate-900">
-                You still have a few more things to customise in your loyalty
-              </p>
+        <OnTop>
+          <div
+            className="fixed inset-0 z-[60] grid place-items-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-lg font-semibold leading-snug text-slate-900">
+                  You still have a few more things to customise in your loyalty
+                </p>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setChecklist(false)}
+                  className="text-slate-400"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-4 space-y-2">
+                {secs.map((s) => {
+                  const done = p.touched.includes(s);
+                  const M = PANEL_META[s];
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        setChecklist(false);
+                        open(s);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${done ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900"}`}
+                    >
+                      <M.icon size={16} />
+                      <span className="flex-1 text-left">{M.label}</span>
+                      {done ? (
+                        <Check size={16} className="text-emerald-600" />
+                      ) : (
+                        <X size={16} className="text-red-600" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 type="button"
-                aria-label="Close"
-                onClick={() => setChecklist(false)}
-                className="text-slate-400"
+                className="btn-primary mt-4 w-full bg-teal-600 hover:bg-teal-700"
+                onClick={() => {
+                  setChecklist(false);
+                  open(secs.find((s) => !p.touched.includes(s)) ?? "theme");
+                }}
               >
-                <X size={18} />
+                Edit loyalty
+              </button>
+              <button
+                type="button"
+                className="btn-ghost mt-2 w-full"
+                onClick={() => {
+                  setChecklist(false);
+                  setStep("activate");
+                }}
+              >
+                Proceed anyway
               </button>
             </div>
-            <div className="mt-4 space-y-2">
-              {secs.map((s) => {
-                const done = p.touched.includes(s);
-                const M = PANEL_META[s];
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setChecklist(false);
-                      open(s);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${done ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900"}`}
-                  >
-                    <M.icon size={16} />
-                    <span className="flex-1 text-left">{M.label}</span>
-                    {done ? (
-                      <Check size={16} className="text-emerald-600" />
-                    ) : (
-                      <X size={16} className="text-red-600" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              className="btn-primary mt-4 w-full bg-teal-600 hover:bg-teal-700"
-              onClick={() => {
-                setChecklist(false);
-                open(secs.find((s) => !p.touched.includes(s)) ?? "theme");
-              }}
-            >
-              Edit loyalty
-            </button>
-            <button
-              type="button"
-              className="btn-ghost mt-2 w-full"
-              onClick={() => {
-                setChecklist(false);
-                setStep("activate");
-              }}
-            >
-              Proceed anyway
-            </button>
           </div>
-        </div>
+        </OnTop>
       )}
     </div>
   );

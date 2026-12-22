@@ -272,13 +272,11 @@ function Reorder() {
           <table className="rtable stack min-w-full text-sm">
             <thead>
               <tr>
-                <th className="th w-8">Order Qty</th>
+                <th className="th w-8">Buy</th>
                 <th className="th">SKU / Item</th>
-                <th className="th text-right">Warehouse Stock</th>
-                <th className="th text-right">Stores / On Order</th>
-                <th className="th">Quantity</th>
-                <th className="th">Vendor</th>
-                <th className="th">Unit Price</th>
+                <th className="th text-right">Stock</th>
+                <th className="th">Qty</th>
+                <th className="th">Supplier &amp; price</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -312,73 +310,70 @@ function Reorder() {
                       <p className="text-xs text-slate-500">
                         {r.basis === "Sales" ? (
                           <>
-                            Sells {r.perDay}/day
+                            {r.perDay}/day
                             {r.daysLeft !== null && (
                               <span className={r.daysLeft <= r.leadDays ? "font-medium text-red-700" : ""}>
                                 {" "}
-                                · lasts {r.daysLeft} day{r.daysLeft === 1 ? "" : "s"}
+                                · lasts {r.daysLeft}d
                               </span>
                             )}{" "}
-                            · supplier takes {r.leadDays}
+                            · lead {r.leadDays}d
                           </>
-                        ) : r.history ? (
-                          "No sales in 4 weeks"
                         ) : (
-                          "No sales in 4 weeks · fixed reorder level"
+                          "No sales in 4 weeks"
+                        )}
+                        {r.history && (
+                          <span
+                            className={r.history.due ? "font-medium text-amber-700" : ""}
+                            title={`Usually ordered every ${r.history.interval} days, last ${r.history.since} days ago. A usual order now: ${r.history.typical} ${r.uom}${
+                              r.history.season >= 1.1
+                                ? ` (busy season, +${Math.round((r.history.season - 1) * 100)}%)`
+                                : r.history.season <= 0.9
+                                  ? ` (quiet season, ${Math.round((r.history.season - 1) * 100)}%)`
+                                  : ""
+                            }`}
+                          >
+                            {" "}
+                            · <History size={11} className="inline" />{" "}
+                            {r.history.due ? "due now" : `next in ${r.history.dueIn}d`} · usual{" "}
+                            {r.history.typical}
+                          </span>
                         )}
                       </p>
-                      {r.history && (
-                        <p
-                          className={`text-xs ${r.history.due ? "font-medium text-amber-700" : "text-slate-500"}`}
-                        >
-                          <History size={11} className="mr-1 inline" />
-                          Usually ordered every {r.history.interval} days · last {r.history.since} days ago
-                          {r.history.due ? " · due now" : ` · next in ${r.history.dueIn} days`} · a usual
-                          order now: {r.history.typical}{" "}
-                          {r.history.typical === 1 || /s$|kg|^l$|ml/i.test(r.uom) ? r.uom : `${r.uom}s`}
-                          {r.history.season >= 1.1
-                            ? ` (busy season, +${Math.round((r.history.season - 1) * 100)}%)`
-                            : r.history.season <= 0.9
-                              ? ` (quiet season, ${Math.round((r.history.season - 1) * 100)}%)`
-                              : ""}
-                        </p>
-                      )}
                       {r.cheapNow > 0 ? (
                         <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
-                          <TrendingDown size={11} /> {r.cheapNow}% cheaper than usual this month: good time to
-                          buy ahead
+                          <TrendingDown size={11} /> {r.cheapNow}% cheaper this month
                         </p>
                       ) : r.cheapMonth ? (
                         <p className="text-xs text-slate-400">Cheapest in {r.cheapMonth}</p>
                       ) : null}
                     </td>
-                    <td
-                      className={`td text-right tabular-nums ${r.inWarehouse <= 0 ? "font-semibold text-red-700" : ""}`}
-                    >
-                      {r.inWarehouse} {r.uom}
+                    <td className="td whitespace-nowrap text-right tabular-nums">
+                      <p className={r.inWarehouse <= 0 ? "font-semibold text-red-700" : "font-medium"}>
+                        {r.inWarehouse} {r.uom}
+                      </p>
                       {r.storeRoom <= 0 && r.inWarehouse > 0 && (
-                        <p className="text-xs font-normal text-red-700">store room empty, rest on shelf</p>
+                        <p className="text-xs text-red-700">all on shelf</p>
                       )}
-                    </td>
-                    <td className="td text-right text-xs tabular-nums text-slate-600">
-                      <p title="Approved for stores but not yet sent, and asked for by stores">
-                        {r.reserved || r.asked
-                          ? `${r.reserved} promised · ${r.asked} asked`
-                          : "no store demand"}
+                      <p className="text-xs text-slate-500" title={r.pos.join(", ")}>
+                        {r.onOrder ? `${r.onOrder} on order` : "none on order"}
                       </p>
-                      <p title={r.pos.join(", ")}>
-                        {r.onOrder ? `${r.onOrder} on order` : "nothing on order"}
-                      </p>
-                      {lastDelivered.get(r.refId) && (
-                        <p className="font-medium text-emerald-700">
-                          delivered {fmtDate(lastDelivered.get(r.refId)!)}
+                      {(r.reserved > 0 || r.asked > 0) && (
+                        <p
+                          className="text-xs text-slate-500"
+                          title="Approved for stores but not yet sent, and asked for by stores"
+                        >
+                          stores {r.reserved + r.asked}
                         </p>
+                      )}
+                      {lastDelivered.get(r.refId) && (
+                        <p className="text-xs text-emerald-700">in {fmtDate(lastDelivered.get(r.refId)!)}</p>
                       )}
                     </td>
                     <td className="td">
                       <input
                         aria-label={`Quantity ${r.name}`}
-                        className="input w-24 text-right tabular-nums"
+                        className="input w-20 text-right tabular-nums"
                         inputMode="decimal"
                         placeholder={String(r.suggest || 0)}
                         value={p.qty}
@@ -386,40 +381,40 @@ function Reorder() {
                       />
                     </td>
                     <td className="td">
-                      <select
-                        aria-label={`Supplier ${r.name}`}
-                        className="input w-40 py-1.5"
-                        value={p.supplierId}
-                        onChange={(e) =>
-                          set(r.code, {
-                            supplierId: e.target.value,
-                            price: String(lastPrice(data, r.code, e.target.value) || p.price),
-                          })
-                        }
-                      >
-                        <option value="">Pick…</option>
-                        {sups.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="td">
-                      <input
-                        aria-label={`Price ${r.name}`}
-                        className="input w-20 text-right tabular-nums"
-                        inputMode="decimal"
-                        value={p.price}
-                        onChange={(e) => set(r.code, { price: e.target.value })}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          aria-label={`Supplier ${r.name}`}
+                          className="input w-36 py-1.5"
+                          value={p.supplierId}
+                          onChange={(e) =>
+                            set(r.code, {
+                              supplierId: e.target.value,
+                              price: String(lastPrice(data, r.code, e.target.value) || p.price),
+                            })
+                          }
+                        >
+                          <option value="">Pick…</option>
+                          {sups.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          aria-label={`Price ${r.name}`}
+                          className="input w-20 text-right tabular-nums"
+                          inputMode="decimal"
+                          value={p.price}
+                          onChange={(e) => set(r.code, { price: e.target.value })}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
               })}
               {!shown.length && (
                 <tr>
-                  <td className="td text-slate-500" colSpan={7}>
+                  <td className="td text-slate-500" colSpan={5}>
                     Nothing here. The warehouse has enough of everything.
                   </td>
                 </tr>
@@ -448,7 +443,7 @@ function Reorder() {
       </div>
 
       {/* sticky footer */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-[76px]">
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur transition-[left] duration-300 lg:left-[var(--side-w,76px)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
           <ShoppingCart size={18} className="text-slate-500" />
           <p className="min-w-0 flex-1 text-sm">
