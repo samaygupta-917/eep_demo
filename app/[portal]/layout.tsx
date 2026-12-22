@@ -27,8 +27,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     // a skeleton of the app while it loads, instead of a blank page
     return (
       <div className="min-h-screen" aria-busy="true" aria-label="Loading">
-        <div className="fixed inset-y-0 left-0 hidden w-64 bg-gradient-to-b from-ink-900 to-[#06122a] p-4 lg:block">
-          <div className="skel-dark mb-6 h-9 w-40 rounded-xl" />
+        <div className="fixed inset-y-0 left-0 hidden w-[76px] bg-gradient-to-b from-ink-900 to-[#06122a] p-4 lg:block">
+          <div className="skel-dark mb-6 h-9 w-9 rounded-xl" />
           {Array.from({ length: 9 }, (_, i) => (
             <div
               key={i}
@@ -37,7 +37,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             />
           ))}
         </div>
-        <div className="lg:pl-64">
+        <div className="lg:pl-[76px]">
           <div className="flex h-14 items-center gap-3 border-b border-slate-200 px-4 lg:px-8">
             <div className="skel h-5 w-40 rounded" />
             <div className="skel ml-auto h-9 w-72 rounded-lg" />

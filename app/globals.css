@@ -1145,3 +1145,80 @@ button:focus-visible,
 .dark .chart {
   color: #9ea5c0;
 }
+
+/* Liquid Glass: the floating AI button. See-through and blurred, so it takes on the colour of
+   whatever is behind it; data-tone switches the icon and edge light for dark or light backgrounds. */
+.liquid-glass {
+  position: fixed;
+  isolation: isolate;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1));
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.85),
+    inset 0 -2px 4px rgb(15 23 42 / 0.1),
+    inset 0 0 12px rgb(255 255 255 / 0.18),
+    0 10px 28px -6px rgb(15 23 42 / 0.32),
+    0 2px 6px rgb(15 23 42 / 0.12);
+  color: #4c1d95;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    color 0.3s ease,
+    background 0.3s ease;
+}
+/* the shine across the top */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto;
+  height: 45%;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: -1;
+}
+/* a soft coloured glow inside, like light bending through glass */
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 70% 80%, rgb(167 139 250 / 0.35), transparent 60%),
+    radial-gradient(circle at 25% 70%, rgb(45 212 191 / 0.25), transparent 55%);
+  pointer-events: none;
+  z-index: -1;
+}
+.liquid-glass[data-tone="dark"] {
+  color: #ffffff;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.04));
+  border-color: rgb(255 255 255 / 0.35);
+}
+.liquid-glass[data-tone="dark"]::before {
+  opacity: 0.4;
+}
+.liquid-glass:hover {
+  transform: scale(1.06);
+}
+.liquid-glass[data-dragging="true"] {
+  transform: scale(1.12);
+  cursor: grabbing;
+  transition: none;
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.85),
+    inset 0 -2px 4px rgb(15 23 42 / 0.1),
+    0 18px 40px -8px rgb(15 23 42 / 0.45);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background: rgb(255 255 255 / 0.92);
+  }
+  .liquid-glass[data-tone="dark"] {
+    background: rgb(30 27 75 / 0.92);
+  }
+}

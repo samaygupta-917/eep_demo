@@ -2,7 +2,8 @@
 
 import { roleFor } from "@/lib/perms";
 
-// Demo AI assistant: a floating "Ask AI" chat with a fixed set of questions.
+// Demo AI assistant: a Liquid Glass button you can drag anywhere; tapping it opens the assistant as a
+// panel on the right. Answers come from a fixed set of questions.
 // Answers are worked out from the live ERP data (no model is called), and every
 // answer carries links that open the PO / report in a new tab.
 
@@ -480,124 +481,247 @@ export default function AiAssistant({ base }: { base: string }) {
 
   return (
     <div className="no-print">
-      {!open && (
-        // a small round button, so it never hides what's under it; the label slides out on hover
-        <button
-          onClick={() => setOpen(true)}
-          className="group fixed bottom-20 right-4 z-40 flex h-11 items-center rounded-full bg-gradient-to-br from-rose-400 via-violet-500 to-teal-400 pl-3 pr-3 text-sm font-semibold text-white opacity-90 shadow-lg transition-all hover:opacity-100 hover:shadow-xl lg:bottom-5 lg:right-5"
-          aria-label="Ask AI"
-          title="Ask AI (Ctrl+J)"
-        >
-          <Sparkles size={18} className="shrink-0" />
-          <span className="max-w-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover:ml-2 group-hover:max-w-[120px] group-focus-visible:ml-2 group-focus-visible:max-w-[120px]">
-            Ask AI
-            <kbd className="ml-2 rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-medium">Ctrl J</kbd>
-          </span>
-        </button>
-      )}
+      {!open && <GlassButton onOpen={() => setOpen(true)} />}
 
+      {/* on a phone the panel covers the page, so tapping outside isn't possible: a dim backdrop on tablets */}
       {open && (
-        <div className="fixed inset-x-2 bottom-2 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[400px]">
-          <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-rose-400 via-violet-500 to-teal-400 text-white">
-              <Bot size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">ERP Assistant</p>
-              <p className="text-[11px] text-slate-500">Demo · answers from your live data · Ctrl+J</p>
-            </div>
-            <button
-              onClick={() => setOpen(false)}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-              aria-label="Close"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            <div className="rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800">
-              Hi {user?.name?.split(" ")[0]}! Ask me anything about purchase orders, sales, profit, stock,
-              expiry, customer balances, stores or approvals. Type your question below, or try:
-            </div>
-            {msgs.length === 0 && chips}
-
-            {msgs.map((m, i) =>
-              m.from === "me" ? (
-                <div key={i} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-3 py-2 text-sm text-white">
-                    {m.text}
-                  </div>
-                </div>
-              ) : (
-                <div key={i} className="space-y-2">
-                  <div className="max-w-[92%] space-y-2 rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800">
-                    <p>{m.answer?.text ?? m.text}</p>
-                    {!!m.answer?.facts?.length && (
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {m.answer.facts.map((f) => (
-                          <div key={f.label} className="rounded-lg bg-white px-2 py-1.5">
-                            <p className="text-[10px] uppercase tracking-wide text-slate-500">{f.label}</p>
-                            <p className="truncate text-sm font-semibold text-slate-900">{f.value}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {m.answer?.links.map((l) => (
-                      <a
-                        key={l.href}
-                        href={l.href}
-                        target="_blank"
-                        rel="noopener"
-                        className="flex items-center gap-2 rounded-lg border border-violet-200 bg-white px-2.5 py-2 transition hover:border-violet-400 hover:bg-violet-50"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-violet-700">{l.label}</span>
-                          {l.sub && (
-                            <span className="block truncate text-[11px] text-slate-500">{l.sub}</span>
-                          )}
-                        </span>
-                        <ArrowUpRight size={16} className="shrink-0 text-violet-500" />
-                      </a>
-                    ))}
-                  </div>
-                  {m.suggest && i === msgs.length - 1 && !typing && chips}
-                </div>
-              ),
-            )}
-
-            {typing && (
-              <div className="flex w-16 items-center justify-center gap-1 rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-3">
-                {[0, 150, 300].map((d) => (
-                  <span
-                    key={d}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400"
-                    style={{ animationDelay: `${d}ms` }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          <form
-            className="flex items-center gap-2 border-t border-slate-200 p-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (input.trim()) ask(input.trim());
-            }}
-          >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Type your question…"
-              className="input h-10 flex-1"
-            />
-            <button className="btn-primary h-10 px-3" disabled={!input.trim() || typing} aria-label="Send">
-              <Send size={16} />
-            </button>
-          </form>
-        </div>
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/20 sm:hidden lg:hidden"
+          onClick={() => setOpen(false)}
+        />
       )}
+      <aside
+        aria-label="ERP Assistant"
+        aria-hidden={!open}
+        className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out sm:w-[420px] ${open ? "translate-x-0" : "pointer-events-none translate-x-full"}`}
+      >
+        {open && (
+          <>
+            <div className="flex h-14 items-center gap-3 border-b border-slate-200 px-4">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-rose-400 via-violet-500 to-teal-400 text-white">
+                <Bot size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900">ERP Assistant</p>
+                <p className="text-[11px] text-slate-500">Demo · answers from your live data · Ctrl+J</p>
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+              <div className="rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800">
+                Hi {user?.name?.split(" ")[0]}! Ask me anything about purchase orders, sales, profit, stock,
+                expiry, customer balances, stores or approvals. Type your question below, or try:
+              </div>
+              {msgs.length === 0 && chips}
+
+              {msgs.map((m, i) =>
+                m.from === "me" ? (
+                  <div key={i} className="flex justify-end">
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-3 py-2 text-sm text-white">
+                      {m.text}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={i} className="space-y-2">
+                    <div className="max-w-[92%] space-y-2 rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800">
+                      <p>{m.answer?.text ?? m.text}</p>
+                      {!!m.answer?.facts?.length && (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {m.answer.facts.map((f) => (
+                            <div key={f.label} className="rounded-lg bg-white px-2 py-1.5">
+                              <p className="text-[10px] uppercase tracking-wide text-slate-500">{f.label}</p>
+                              <p className="truncate text-sm font-semibold text-slate-900">{f.value}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {m.answer?.links.map((l) => (
+                        <a
+                          key={l.href}
+                          href={l.href}
+                          target="_blank"
+                          rel="noopener"
+                          className="flex items-center gap-2 rounded-lg border border-violet-200 bg-white px-2.5 py-2 transition hover:border-violet-400 hover:bg-violet-50"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-violet-700">{l.label}</span>
+                            {l.sub && (
+                              <span className="block truncate text-[11px] text-slate-500">{l.sub}</span>
+                            )}
+                          </span>
+                          <ArrowUpRight size={16} className="shrink-0 text-violet-500" />
+                        </a>
+                      ))}
+                    </div>
+                    {m.suggest && i === msgs.length - 1 && !typing && chips}
+                  </div>
+                ),
+              )}
+
+              {typing && (
+                <div className="flex w-16 items-center justify-center gap-1 rounded-2xl rounded-tl-sm bg-slate-100 px-3 py-3">
+                  {[0, 150, 300].map((d) => (
+                    <span
+                      key={d}
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400"
+                      style={{ animationDelay: `${d}ms` }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form
+              className="flex items-center gap-2 border-t border-slate-200 p-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (input.trim()) ask(input.trim());
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your question…"
+                className="input h-10 flex-1"
+              />
+              <button className="btn-primary h-10 px-3" disabled={!input.trim() || typing} aria-label="Send">
+                <Send size={16} />
+              </button>
+            </form>
+          </>
+        )}
+      </aside>
     </div>
+  );
+}
+
+/* ---------------- the floating Liquid Glass button ---------------- */
+
+const SIZE = 56;
+const POS_KEY = "erp-ai-button";
+
+/** is the page behind this point dark? Reads the first solid background under it */
+function darkBehind(x: number, y: number, self: HTMLElement | null) {
+  const els = document.elementsFromPoint(x, y).filter((e) => e !== self && !self?.contains(e));
+  for (const el of els) {
+    const cs = getComputedStyle(el);
+    const img = cs.backgroundImage;
+    const m =
+      cs.backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/) ??
+      (img && img !== "none" ? img.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/) : null);
+    if (!m) continue;
+    const a = m[4] === undefined ? 1 : Number(m[4]);
+    if (a < 0.5) continue;
+    const [r, g, b] = [m[1], m[2], m[3]].map(Number);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
+  }
+  return document.documentElement.classList.contains("dark");
+}
+
+function GlassButton({ onOpen }: { onOpen: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [dark, setDark] = useState(false);
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+
+  const clamp = (x: number, y: number) => ({
+    x: Math.min(Math.max(8, x), window.innerWidth - SIZE - 8),
+    y: Math.min(Math.max(64, y), window.innerHeight - SIZE - 8),
+  });
+
+  // start where it was left, or bottom right (above a phone's bottom bar)
+  useEffect(() => {
+    let p: { x: number; y: number } | null = null;
+    try {
+      p = JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
+    } catch {}
+    const mobile = window.innerWidth < 1024;
+    setPos(
+      clamp(p?.x ?? window.innerWidth - SIZE - 20, p?.y ?? window.innerHeight - SIZE - (mobile ? 90 : 24)),
+    );
+    const onResize = () => setPos((q) => (q ? clamp(q.x, q.y) : q));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // keep the glass readable: check what's behind it when it moves, the page scrolls or changes
+  useEffect(() => {
+    if (!pos) return;
+    let raf = 0;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setDark(darkBehind(pos.x + SIZE / 2, pos.y + SIZE / 2, ref.current)));
+    };
+    check();
+    window.addEventListener("scroll", check, true);
+    const t = setInterval(check, 1500);
+    return () => {
+      window.removeEventListener("scroll", check, true);
+      clearInterval(t);
+      cancelAnimationFrame(raf);
+    };
+  }, [pos]);
+
+  if (!pos) return null;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label="Ask AI (drag to move)"
+      title="Ask AI (Ctrl+J). Drag to move."
+      data-tone={dark ? "dark" : "light"}
+      data-dragging={dragging}
+      className="liquid-glass z-40 flex items-center justify-center"
+      style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE, cursor: dragging ? "grabbing" : "grab" }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = {
+          dx: e.clientX - pos.x,
+          dy: e.clientY - pos.y,
+          sx: e.clientX,
+          sy: e.clientY,
+          moved: false,
+        };
+      }}
+      onPointerMove={(e) => {
+        const g = drag.current;
+        if (!g) return;
+        if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
+        g.moved = true;
+        setDragging(true);
+        setPos(clamp(e.clientX - g.dx, e.clientY - g.dy));
+      }}
+      onPointerUp={() => {
+        const g = drag.current;
+        drag.current = null;
+        setDragging(false);
+        if (g?.moved) {
+          try {
+            localStorage.setItem(POS_KEY, JSON.stringify(pos));
+          } catch {}
+        } else onOpen();
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setDragging(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <Sparkles size={24} strokeWidth={2.2} className="drop-shadow-sm" />
+    </button>
   );
 }

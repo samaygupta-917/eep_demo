@@ -40,7 +40,6 @@ import {
   LayoutDashboard,
   Lightbulb,
   LogOut,
-  Menu,
   MessageSquareText,
   MoreHorizontal,
   Users,
@@ -564,23 +563,21 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   }, [pathname]);
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  // folded sidebar (icons only) on big screens; remembered on this computer
-  const [mini, setMini] = useState(false);
+  // the sidebar stays closed (icons only); the handle in the middle of its edge opens it over the
+  // page, and it closes again on its own when a page is picked or you click away
+  const [mini, setMini] = useState(true);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
-  useEffect(() => {
-    try {
-      setMini(localStorage.getItem("erp-sidebar-mini") === "1");
-    } catch {}
-  }, []);
   const toggleMini = () =>
     setMini((m) => {
-      try {
-        localStorage.setItem("erp-sidebar-mini", m ? "0" : "1");
-      } catch {}
       setTip(null);
       setFly(null);
       return !m;
     });
+  useEffect(() => {
+    setMini(true);
+    setMobileOpen(false);
+    setFly(null);
+  }, [pathname]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && window.innerWidth >= 1024) {
@@ -1371,10 +1368,41 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   return (
     <div className="min-h-screen">
       <aside
-        className={`soft-side on-dark fixed inset-y-0 left-0 z-40 hidden bg-gradient-to-b from-ink-900 to-[#06122a] text-white transition-[width] duration-300 ease-out lg:block ${mini ? "w-[76px]" : "w-64"}`}
+        className={`soft-side on-dark fixed inset-y-0 left-0 z-40 hidden bg-gradient-to-b from-ink-900 to-[#06122a] text-white transition-[width,box-shadow] duration-300 ease-out lg:block ${mini ? "w-[76px]" : "w-64 shadow-2xl shadow-slate-900/40"}`}
       >
         {renderSidebar(mini)}
       </aside>
+      {/* open sidebar floats over the page: clicking the page closes it */}
+      {!mini && (
+        <div
+          className="fixed inset-0 z-30 hidden bg-slate-900/10 lg:block"
+          aria-hidden
+          onClick={() => toggleMini()}
+        />
+      )}
+      {/* the open/close handle, in the middle of the sidebar's edge */}
+      <button
+        type="button"
+        onClick={toggleMini}
+        aria-label={mini ? "Open menu" : "Close menu"}
+        aria-expanded={!mini}
+        title={`${mini ? "Open" : "Close"} menu (Ctrl+B)`}
+        className="fixed top-1/2 z-50 hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-[left,transform,color] duration-300 ease-out hover:scale-110 hover:text-slate-900 lg:flex dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        style={{ left: mini ? 76 : 256 }}
+      >
+        <ChevronRight size={16} className={`transition-transform duration-300 ${mini ? "" : "rotate-180"}`} />
+      </button>
+      {/* on a phone: a small tab on the left edge opens the menu */}
+      {!mobileOpen && (
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Open menu"
+          className="fixed left-0 top-1/2 z-40 flex h-14 w-5 -translate-y-1/2 items-center justify-center rounded-r-xl bg-ink-900/85 text-white shadow-lg backdrop-blur lg:hidden"
+        >
+          <ChevronRight size={15} />
+        </button>
+      )}
       <CommandPalette
         open={palette}
         onClose={() => setPalette(false)}
@@ -1399,25 +1427,25 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
             <button
               className="absolute right-3 top-5 p-1 text-slate-300"
               onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
             >
               <X size={20} />
             </button>
             {renderSidebar(false)}
           </aside>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close menu"
+            className="absolute left-72 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md"
+          >
+            <ChevronRight size={16} className="rotate-180" />
+          </button>
         </div>
       )}
 
-      <div className={`transition-[padding] duration-300 ease-out ${mini ? "lg:pl-[76px]" : "lg:pl-64"}`}>
+      <div className="lg:pl-[76px]">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-8">
-          <button
-            className="-ml-1 rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-            onClick={() => (window.innerWidth >= 1024 ? toggleMini() : setMobileOpen(true))}
-            aria-label="Menu"
-            aria-expanded={!mini}
-            title={`${mini ? "Expand" : "Collapse"} menu (Ctrl+B)`}
-          >
-            <Menu size={20} />
-          </button>
           {/* where am I: section › page */}
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm md:flex">
             {crumbs.map((c, k) => {

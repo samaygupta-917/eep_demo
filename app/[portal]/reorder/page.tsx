@@ -448,7 +448,7 @@ function Reorder() {
       </div>
 
       {/* sticky footer */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-[76px]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
           <ShoppingCart size={18} className="text-slate-500" />
           <p className="min-w-0 flex-1 text-sm">
