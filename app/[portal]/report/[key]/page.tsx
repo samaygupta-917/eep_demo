@@ -50,7 +50,11 @@ export default function ReportPage() {
       router.replace(`/${portal}/report/${RENAMED_REPORTS[rawKey]}${window.location.search}`);
   }, [rawKey, portal, router]);
   const [f, setF] = useState<Record<string, string>>(() => {
-    const base: Record<string, string> = { ...defaultFilters(), groupBy: def?.groupByOptions?.[0] ?? "" };
+    const base: Record<string, string> = {
+      ...defaultFilters(),
+      ...def?.defaults?.(),
+      groupBy: def?.groupByOptions?.[0] ?? "",
+    };
     if (typeof window !== "undefined")
       new URLSearchParams(window.location.search).forEach((v, k) => (base[k] = v));
     delete base.full;

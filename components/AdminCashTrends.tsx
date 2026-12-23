@@ -162,37 +162,6 @@ export default function AdminCashTrends({ base }: { base: string }) {
             label="Full report"
           />
         </div>
-        {/* best sellers in the same period, with their own full report (the list only) */}
-        <div className="mt-4 border-t border-slate-100 pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Top selling items</p>
-          {t.top.length ? (
-            <ol className="mt-2 divide-y divide-slate-100 text-sm">
-              {t.top.slice(0, 5).map((m, i) => (
-                <li key={m.key} className="flex items-center gap-3 py-1.5">
-                  <span className="w-4 text-xs text-slate-400">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{m.label}</span>
-                  <span className="text-xs tabular-nums text-slate-500">{fmtNum(m.qty)} sold</span>
-                  <span className="w-24 text-right tabular-nums text-slate-900">{fmtMoney(m.cur)}</span>
-                  <span className="w-16 text-right">
-                    <ChangeChip value={m.change} />
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-sm text-slate-500">No sales in this period.</p>
-          )}
-          <div className="table-foot no-print mt-3">
-            <span>
-              Top {Math.min(5, t.top.length)} of {t.top.length} items
-            </span>
-            <FullReportButton
-              href={`${base}/trends?full=1&only=${encodeURIComponent("nav:0:Top-Selling Items")}`}
-              state={{ period: salesSpan === "week" ? "7d" : "30d" }}
-              label="Full report"
-            />
-          </div>
-        </div>
       </Card>
     </div>
   );

@@ -74,7 +74,10 @@ export function OnlySection() {
       // a box without its own title gets the page's title (and the open tab) on top
       if (only.startsWith("card:") && !target.querySelector("h2,h3")) {
         const h1 = root.querySelector("h1")?.textContent?.trim() ?? "";
-        const tab = root.querySelector('button[aria-selected="true"]')?.textContent?.replace(/\d+$/, "").trim();
+        const tab = root
+          .querySelector('button[aria-selected="true"]')
+          ?.textContent?.replace(/\d+$/, "")
+          .trim();
         target.setAttribute("data-only-title", tab ? `${h1} · ${tab}` : h1);
       }
       let el: Element = target;
@@ -285,11 +288,16 @@ export function ShortList<T>({
   noun?: string;
 }) {
   const full = useFullView();
-  const shown = full ? items : items.slice(0, limit);
+  // a short list opens in full only in its own report (&only=…); in a whole-page full
+  // report it stays short, with its own "Full report" button
+  const [own, setOwn] = useState(true);
+  useEffect(() => setOwn(new URLSearchParams(window.location.search).has("only")), []);
+  const expanded = full && own;
+  const shown = expanded ? items : items.slice(0, limit);
   return (
     <>
       {children(shown)}
-      {!full && items.length > limit && (
+      {!expanded && items.length > limit && (
         <div className="table-foot no-print">
           <span>
             Showing {limit} of {items.length} {noun}

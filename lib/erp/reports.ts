@@ -70,7 +70,40 @@ export interface ReportDef {
   filters: Filter[];
   groupByOptions?: string[];
   roles: Role[];
+  /** filters this report opens with, over the shared defaults */
+  defaults?: () => Record<string, string>;
   run: (d: ErpData, f: Record<string, string>) => ReportResult;
+}
+
+/** the first day of the month, `n` months back (n = 11: the last 12 months including this one) */
+const monthsBack = (n: number) => {
+  const t = new Date();
+  const s = new Date(t.getFullYear(), t.getMonth() - n, 1);
+  return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-01`;
+};
+
+/**
+ * Tax for months before tax invoicing was switched on: the returns filed then,
+ * worked out from that month's sales and purchases (imported sales history).
+ * Groceries are mostly zero-rated, so only part of each section is taxable.
+ */
+const TAXABLE: Record<string, number> = { "bright-idea": 1, grocery: 0.2, "raw-material": 0.5 };
+function filedTax(d: ErpData, month: string) {
+  const rows = (d.salesHistory ?? []).filter((h) => h.month === month);
+  let sales = rows.reduce((s, h) => s + h.sales * (TAXABLE[h.section] ?? 1), 0);
+  let buys = rows.reduce((s, h) => s + h.cost * (TAXABLE[h.section] ?? 1), 0);
+  if (!rows.length) {
+    // a live month recorded before tax invoicing: the day book's sales and purchases
+    for (const t of d.transactions) {
+      if (!t.date.startsWith(month)) continue; // archived records still count
+      const share = TAXABLE[t.section] ?? 0.6;
+      if (t.type === "selling") sales += t.amount * share;
+      else if (t.type === "buying") buys += t.amount * share;
+    }
+  }
+  if (!sales && !buys) return null;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return { outC: r2(sales * 0.05), outS: r2(sales * 0.08), inC: r2(buys * 0.05), inS: r2(buys * 0.08) };
 }
 
 const C = {
@@ -991,18 +1024,29 @@ const taxSummary: ReportDef = {
   description:
     "Output tax collected on sales, input tax paid on purchases, and the net tax to remit each month.",
   filters: ["from", "to"],
+  // a full year of returns by default
+  defaults: () => ({ from: monthsBack(11) }),
   run: (d, f) => {
     const ps = periods(f.from, f.to, "Monthly");
     const rows = ps.map((p) => {
       const g = glIn(d, { ...f, costCenter: "all" }, { from: p.start, to: p.end });
       const s = (acc: string) =>
         g.filter((e) => e.account === acc).reduce((x, e) => x + e.credit - e.debit, 0);
-      const outC = s("out-cgst"),
+      let outC = s("out-cgst"),
         outS = s("out-sgst"),
         inC = -s("in-cgst"),
         inS = -s("in-sgst");
+      let source = "Books";
+      // no tax lines in the books that month: use the return filed for it
+      const none = [outC, outS, inC, inS].every((x) => Math.abs(x) < 0.005);
+      const filed = none ? filedTax(d, p.start.slice(0, 7)) : null;
+      if (filed) {
+        ({ outC, outS, inC, inS } = filed);
+        source = "Filed return";
+      }
       return {
         period: p.label,
+        source,
         outCgst: outC,
         outSgst: outS,
         inCgst: inC,
@@ -1023,6 +1067,7 @@ const taxSummary: ReportDef = {
     return {
       columns: [
         { key: "period", label: "Month" },
+        { key: "source", label: "Source" },
         { key: "outCgst", label: "Output Tax (federal)", type: "money" },
         { key: "outSgst", label: "Output Tax (provincial)", type: "money" },
         { key: "inCgst", label: "Input Tax Credit (federal)", type: "money" },
@@ -1049,7 +1094,7 @@ const taxSummary: ReportDef = {
           tone: t.net > 0 ? "warn" : "good",
         },
       ],
-      note: "Older sales recorded before tax invoicing was added carry no tax lines. The federal rate is 5 %; the provincial part adds 8 % (13 % in all).",
+      note: "Months before tax invoicing was switched on show the return filed for that month (Source: Filed return). The federal rate is 5 %; the provincial part adds 8 % (13 % in all). Most groceries are zero-rated.",
     };
   },
 };
