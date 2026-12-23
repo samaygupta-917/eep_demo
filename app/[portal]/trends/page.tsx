@@ -11,6 +11,7 @@ import { Card, NoAccess, PageHeader, StatCard } from "@/components/ui";
 import PeriodTabs, { defaultCustom } from "@/components/PeriodTabs";
 import CustomerBehaviour from "@/components/CustomerBehaviour";
 import ExportMenu from "@/components/ExportMenu";
+import { readFullViewState } from "@/components/FullView";
 import { ChangeBars, ChangeChip, CompareBars } from "@/components/TrendBits";
 import { ShortList } from "@/components/FullView";
 import { fmtDate, fmtMoney, fmtNum } from "@/lib/utils";
@@ -18,7 +19,9 @@ import { fmtDate, fmtMoney, fmtNum } from "@/lib/utils";
 export default function TrendsPage() {
   const { data, user } = useStore();
   // opens on the first period; "Custom range" picks any from / to
-  const [period, setPeriod] = useState<Period>(PERIODS[0].id);
+  const [period, setPeriod] = useState<Period>(
+    () => (readFullViewState<{ period: Period }>().period as Period) ?? PERIODS[0].id,
+  );
   const [custom, setCustom] = useState(() => defaultCustom());
   const [storeId, setStoreId] = useState("");
   const t = useMemo(

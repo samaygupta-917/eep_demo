@@ -42,6 +42,7 @@ import type { Rec, Row } from "@/lib/erp/types";
 import LinkInput from "@/components/erp/LinkInput";
 import TallyVoucher from "@/components/erp/TallyVoucher";
 import InvoicePrint from "@/components/erp/InvoicePrint";
+import { VOUCHERS } from "@/lib/erp/vouchers";
 import { Badge, Card, NoAccess, modalOpen } from "@/components/ui";
 import { fmtDate, fmtMoney } from "@/lib/utils";
 import type { ErpData } from "@/lib/types";
@@ -277,7 +278,7 @@ export default function DocFormPage() {
       const row = r[table][i];
       row[k] = v;
       if (k === "itemCode") fillItemRow(data, dt, r, row);
-      if (k === "itemCode" && dt.key === "sales-invoice" && !row.qty) row.qty = 1;
+      if (k === "itemCode" && VOUCHERS[dt.key] && !row.qty) row.qty = 1;
       if (dt.key === "stock-reconciliation" && k === "warehouse") {
         const it = item(data, row.itemCode);
         if (it) row.currentQty = legacyQty(data, it, String(v));
@@ -356,7 +357,8 @@ export default function DocFormPage() {
   const sle = !isNew && docstatus === 1 ? data.erp.sle.filter((e) => e.voucherNo === draft.name) : [];
   const visibleFields = dt.fields.filter((f) => !f.hidden?.(draft));
   // sales invoices get a Tally-style voucher on screen and a proper tax invoice on paper
-  const tally = dt.key === "sales-invoice";
+  const voucher = VOUCHERS[dt.key];
+  const tally = !!voucher && dt.tables?.[0]?.key === "rows";
 
   // extra buttons for a few document types
   const extras: { label: string; run: () => void }[] = [];
@@ -525,6 +527,7 @@ export default function DocFormPage() {
       {tally && (
         <>
           <TallyVoucher
+            kind={voucher}
             d={data}
             fields={visibleFields}
             rowFields={dt.tables![0].fields}
@@ -547,7 +550,7 @@ export default function DocFormPage() {
             setCell={(i, k, v) => setCell("rows", i, k, v)}
             removeRow={(i) => mutate((r) => r.rows?.splice(i, 1))}
           />
-          <InvoicePrint d={data} r={draft} />
+          <InvoicePrint d={data} r={draft} kind={voucher} />
         </>
       )}
 
@@ -574,8 +577,10 @@ export default function DocFormPage() {
         </section>
       )}
 
-      {!tally &&
-        dt.tables?.map((t) => {
+      {/* the voucher shows the item rows; any other table (e.g. POS payments) stays below it */}
+      {dt.tables
+        ?.filter((t) => !tally || t.key !== "rows")
+        .map((t) => {
           const rows: Row[] = draft[t.key] ?? [];
           return (
             <section key={t.key} className="card overflow-hidden">

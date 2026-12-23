@@ -5,6 +5,7 @@ import type { Rec, Row } from "@/lib/erp/types";
 import type { ErpData } from "@/lib/types";
 import { getRec } from "@/lib/erp/ledger";
 import { amountInWords } from "@/lib/erp/words";
+import type { VoucherKind } from "@/lib/erp/vouchers";
 import { fmtDate } from "@/lib/utils";
 
 const money = (n: number) =>
@@ -14,10 +15,36 @@ const money = (n: number) =>
  * The printed tax invoice. Lives in #print-root on <body>: hidden on screen,
  * and the only thing on paper when the page prints (see globals.css).
  */
-export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
+export default function InvoicePrint({ d, r, kind }: { d: ErpData; r: Rec; kind: VoucherKind }) {
   if (typeof document === "undefined") return null;
   const s = d.settings;
-  const c = r.customer ? getRec(d, "customer", r.customer) : undefined;
+  const partyName: string = r[kind.party] ?? "";
+  // customers are ERP records; suppliers live in the buying list
+  const c: { address?: string; phone?: string; email?: string; gstin?: string } | undefined =
+    kind.party === "customer"
+      ? (getRec(d, "customer", partyName) as
+          { address?: string; phone?: string; email?: string; gstin?: string } | undefined)
+      : d.suppliers.find((x) => x.name === partyName || x.id === partyName);
+  // references worth printing when the document has them
+  const refs: [string, unknown][] = (
+    [
+      ["Valid till", r.validTill && fmtDate(r.validTill)],
+      ["Delivery note", r.deliveryNote],
+      ["Purchase order", r.purchaseOrder],
+      ["Supplier invoice no.", r.supplierInvoiceNo],
+      ["Vehicle no.", r.vehicleNo],
+      ["Driver / transporter", r.driver],
+      ["Cashier", r.cashier],
+    ] as [string, unknown][]
+  ).filter(([, v]) => v);
+  const disc = (r.rows ?? []).some((x: Row) => x.discountPct);
+  const terms: string =
+    r.terms ||
+    (kind.print === "TAX INVOICE"
+      ? `Payment due ${r.dueDate ? `by ${fmtDate(r.dueDate)}` : "on receipt"}. Goods once sold are not taken back without a credit note.`
+      : kind.print === "QUOTATION" || kind.print === "SUPPLIER QUOTATION"
+        ? `Prices valid ${r.validTill ? `till ${fmtDate(r.validTill)}` : "for 30 days"}. Taxes as shown.`
+        : "Goods received in good condition unless noted above.");
   const rows: Row[] = (r.rows ?? []).filter((x: Row) => x.itemCode);
   const stamp = r.docstatus === 2 ? "CANCELLED" : r.docstatus === 1 ? "" : "DRAFT";
   const lines = (t?: string) => (t ? t.split("\n").map((l, i) => <div key={i}>{l}</div>) : null);
@@ -42,15 +69,15 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
             </div>
           </div>
           <div className="inv-title">
-            <div>TAX INVOICE</div>
+            <div>{kind.print}</div>
             <div className="inv-small">Original for recipient</div>
           </div>
         </div>
 
         <section className="inv-meta">
           <div className="inv-box">
-            <div className="inv-cap">Bill to</div>
-            <div className="inv-strong">{r.customer || "-"}</div>
+            <div className="inv-cap">{kind.partyCap}</div>
+            <div className="inv-strong">{partyName || "-"}</div>
             <div className="inv-small">
               {lines(c?.address)}
               {c?.phone && <div>Phone: {c.phone}</div>}
@@ -61,23 +88,25 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
           <table className="inv-box inv-kv">
             <tbody>
               <tr>
-                <td>Invoice no.</td>
+                <td>Number</td>
                 <td className="inv-strong">{r.name || "-"}</td>
               </tr>
               <tr>
-                <td>Invoice date</td>
+                <td>Date</td>
                 <td>{r.postingDate ? fmtDate(r.postingDate) : "-"}</td>
               </tr>
-              <tr>
-                <td>Due date</td>
-                <td>{r.dueDate ? fmtDate(r.dueDate) : "-"}</td>
-              </tr>
-              {r.deliveryNote && (
+              {r.dueDate && (
                 <tr>
-                  <td>Delivery note</td>
-                  <td>{r.deliveryNote}</td>
+                  <td>Due date</td>
+                  <td>{fmtDate(r.dueDate)}</td>
                 </tr>
               )}
+              {refs.map(([k, v]) => (
+                <tr key={k}>
+                  <td>{k}</td>
+                  <td>{String(v)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </section>
@@ -89,6 +118,7 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
               <th>Description</th>
               <th className="inv-r">Qty</th>
               <th className="inv-r">Rate</th>
+              {disc && <th className="inv-r">Disc %</th>}
               <th className="inv-r">Amount</th>
             </tr>
           </thead>
@@ -98,10 +128,15 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
                 <td className="inv-c">{i + 1}</td>
                 <td>
                   <div className="inv-strong">{x.itemName || x.itemCode}</div>
-                  <div className="inv-small">{x.itemCode}</div>
+                  <div className="inv-small">
+                    {x.itemCode}
+                    {x.batchNo ? ` · Batch ${x.batchNo}` : ""}
+                    {x.serialNos ? ` · S/N ${x.serialNos}` : ""}
+                  </div>
                 </td>
                 <td className="inv-r">{Number(x.qty || 0).toLocaleString("en-CA")}</td>
                 <td className="inv-r">{money(x.rate)}</td>
+                {disc && <td className="inv-r">{x.discountPct ? `${x.discountPct}%` : ""}</td>}
                 <td className="inv-r">{money(x.amount)}</td>
               </tr>
             ))}
@@ -123,10 +158,7 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
             <div className="inv-cap" style={{ marginTop: 12 }}>
               Terms
             </div>
-            <div className="inv-small">
-              Payment due {r.dueDate ? `by ${fmtDate(r.dueDate)}` : "on receipt"}. Goods once sold are not
-              taken back without a credit note.
-            </div>
+            <div className="inv-small">{terms}</div>
           </div>
           <table className="inv-totals">
             <tbody>
@@ -153,13 +185,15 @@ export default function InvoicePrint({ d, r }: { d: ErpData; r: Rec }) {
         </section>
 
         <section className="inv-sign">
-          <div className="inv-small">Customer signature</div>
+          <div className="inv-small">
+            {kind.party === "supplier" ? "Supplier signature" : "Customer signature"}
+          </div>
           <div className="inv-r">
             <div className="inv-small">for {s.firmName}</div>
             <div className="inv-sigline">Authorised signatory</div>
           </div>
         </section>
-        <div className="inv-thanks">Thank you for your business · This is a computer-generated invoice</div>
+        <div className="inv-thanks">Thank you for your business · This is a computer-generated document</div>
       </div>
     </div>,
     document.body,

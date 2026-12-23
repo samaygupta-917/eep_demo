@@ -5,6 +5,8 @@ import type { Field } from "@/lib/erp/doctypes";
 import type { Rec, Row } from "@/lib/erp/types";
 import type { ErpData } from "@/lib/types";
 import { creditOf } from "@/lib/erp/credit";
+import { getRec } from "@/lib/erp/ledger";
+import { NARRATION_KEYS, VOUCHER_LABELS, type VoucherKind } from "@/lib/erp/vouchers";
 import { fmtDate } from "@/lib/utils";
 import { X } from "lucide-react";
 
@@ -15,12 +17,13 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 type Render = (f: Field, value: unknown, onChange: (v: unknown) => void, row?: Row) => ReactNode;
 
 /**
- * Sales invoice laid out like a Tally "Accounting Voucher Creation" screen:
- * voucher no. and date on top, party and sales ledger, an item grid
- * (Name of Item | Godown | Quantity | Rate | Amount), tax ledgers under the
+ * A trade document (invoice, quotation, delivery or receipt note) laid out like a Tally
+ * "Accounting Voucher Creation" screen: voucher no. and date on top, party and ledgers,
+ * an item grid (Name of Item | Godown | Quantity | Rate | Amount), tax ledgers under the
  * items, the total line, then narration.
  */
 export default function TallyVoucher({
+  kind,
   d,
   fields,
   rowFields,
@@ -32,6 +35,7 @@ export default function TallyVoucher({
   setCell,
   removeRow,
 }: {
+  kind: VoucherKind;
   d: ErpData;
   fields: Field[];
   rowFields: Field[];
@@ -48,7 +52,18 @@ export default function TallyVoucher({
   const rows: Row[] = r.rows ?? [];
   // Tally always keeps an empty line ready for the next item
   const lines: Row[] = locked ? rows : [...rows, {}];
-  const bal = r.customer ? creditOf(d, r.customer) : undefined;
+  const party = kind.party;
+  const bal = party === "customer" && r.customer ? creditOf(d, r.customer) : undefined;
+  const narration = NARRATION_KEYS.find((k) => fld(k));
+  // every other header field, split over the two columns (empty read-only ones left out)
+  const extra = fields.filter(
+    (f) =>
+      ![party, "postingDate", narration].includes(f.key) &&
+      !(f.type === "readonly" && (r[f.key] === undefined || r[f.key] === "")),
+  );
+  // left column: party (+ balance) then fields until both columns are about even
+  const leftN = Math.max(0, Math.ceil((extra.length + 1 + (bal ? 1 : 0)) / 2) - 1 - (bal ? 1 : 0));
+  const hasDisc = !!col("discountPct");
   const date = r.postingDate ? new Date(r.postingDate + "T00:00:00") : null;
 
   const cell = (k: string, i: number, row: Row) => {
@@ -60,16 +75,40 @@ export default function TallyVoucher({
           {row.itemName && <div className="text-[11px] text-slate-400">{row.itemCode}</div>}
         </div>
       );
-    if (locked && (k === "qty" || k === "rate"))
+    if (locked && (k === "qty" || k === "rate" || k === "discountPct"))
       return (
         <div className="px-2 py-1.5 text-right tabular-nums">
-          {k === "qty" ? Number(row.qty || 0).toLocaleString("en-CA") : money(row.rate)}
+          {k === "qty"
+            ? Number(row.qty || 0).toLocaleString("en-CA")
+            : k === "rate"
+              ? money(row.rate)
+              : row.discountPct
+                ? `${row.discountPct} %`
+                : ""}
         </div>
       );
     const f = col(k);
     return f ? render(f, row[k], (v) => setCell(i, k, v), row) : null;
   };
-  const top = (k: string, label: string, extra?: ReactNode) => {
+  // batch / serial numbers only where the item is tracked (or one is already filled in)
+  const tracking = (i: number, row: Row) => {
+    const it = row.itemCode ? getRec(d, "item", row.itemCode) : undefined;
+    const keys = (["batchNo", "serialNos"] as const).filter(
+      (k) => col(k) && (row[k] || (k === "batchNo" ? it?.hasBatch : it?.hasSerial)),
+    );
+    if (!keys.length) return null;
+    return (
+      <div className="flex flex-wrap gap-2 px-1 pb-1">
+        {keys.map((k) => (
+          <label key={k} className="flex min-w-[10rem] flex-1 items-center gap-1 text-[11px] text-slate-500">
+            {k === "batchNo" ? "Batch" : "Serial nos"}
+            <div className="min-w-0 flex-1">{cell(k, i, row)}</div>
+          </label>
+        ))}
+      </div>
+    );
+  };
+  const top = (k: string, label = VOUCHER_LABELS[k] ?? fld(k)?.label ?? k, after?: ReactNode) => {
     const f = fld(k);
     if (!f) return null;
     return (
@@ -80,7 +119,7 @@ export default function TallyVoucher({
         </span>
         <span className="tally-colon">:</span>
         <div className="min-w-0 flex-1">{render(f, r[k], (v) => setField(k, v))}</div>
-        {extra}
+        {after}
       </div>
     );
   };
@@ -94,7 +133,7 @@ export default function TallyVoucher({
 
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#c9d6dc] bg-[#e8f1f4] px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <span className="rounded bg-[#1f4e5f] px-3 py-1 text-sm font-bold text-white">Sales</span>
+          <span className="rounded bg-[#1f4e5f] px-3 py-1 text-sm font-bold text-white">{kind.type}</span>
           <span className="text-sm">
             <span className="text-slate-500">No. </span>
             <b className="tabular-nums">{r.name || "(new)"}</b>
@@ -114,8 +153,8 @@ export default function TallyVoucher({
 
       <div className="grid gap-x-8 gap-y-0.5 border-b border-[#c9d6dc] bg-[#fbfaf3] px-4 py-3 text-sm lg:grid-cols-2">
         <div>
-          {top("customer", "Party A/c name")}
-          {r.customer && (
+          {top(party)}
+          {bal && (
             <div className="tally-line text-xs">
               <span className="tally-lbl text-slate-500">Current balance</span>
               <span className="tally-colon">:</span>
@@ -127,15 +166,14 @@ export default function TallyVoucher({
               </span>
             </div>
           )}
-          {top("priceList", "Sales ledger")}
+          {extra.slice(0, leftN).map((f) => (
+            <div key={f.key}>{top(f.key)}</div>
+          ))}
         </div>
         <div>
-          {top("dueDate", "Due date")}
-          {top("taxTemplate", "Tax ledger")}
-          <div className="flex flex-wrap gap-x-6">
-            {top("updateStock", "Update stock")}
-            {r.deliveryNote && top("deliveryNote", "Delivery note")}
-          </div>
+          {extra.slice(leftN).map((f) => (
+            <div key={f.key}>{top(f.key)}</div>
+          ))}
         </div>
       </div>
 
@@ -147,7 +185,10 @@ export default function TallyVoucher({
             <div key={i} className="tally-row space-y-1 px-3 py-2">
               <div className="flex items-start gap-1">
                 <span className="w-5 pt-2 text-xs text-slate-400">{blank ? "+" : i + 1}</span>
-                <div className="min-w-0 flex-1">{cell("itemCode", i, row)}</div>
+                <div className="min-w-0 flex-1">
+                  {cell("itemCode", i, row)}
+                  {!blank && tracking(i, row)}
+                </div>
                 {!locked && !blank && (
                   <button
                     className="rounded p-1.5 text-slate-300 hover:text-red-600"
@@ -168,6 +209,7 @@ export default function TallyVoucher({
                     Rate
                     {cell("rate", i, row)}
                   </label>
+                  {hasDisc && <label className="col-span-3">Disc %{cell("discountPct", i, row)}</label>}
                   <div className="text-right">
                     Amount
                     <div className="py-1.5 text-sm font-medium tabular-nums text-slate-800">
@@ -203,6 +245,7 @@ export default function TallyVoucher({
               )}
               <th className="w-24 px-2 py-2 text-right">Quantity</th>
               <th className="w-28 px-2 py-2 text-right">Rate</th>
+              {hasDisc && <th className="w-20 px-2 py-2 text-right">Disc %</th>}
               <th className="w-32 px-2 py-2 text-right">Amount</th>
               {!locked && <th className="w-8" />}
             </tr>
@@ -215,6 +258,7 @@ export default function TallyVoucher({
                   <td className="px-2 py-1 text-xs text-slate-400">{blank ? "" : i + 1}</td>
                   <td className="px-1 py-0.5">
                     {cell("itemCode", i, row)}
+                    {!blank && tracking(i, row)}
 
                     {col("warehouse") && !blank && (
                       <div className="px-1 md:hidden">{cell("warehouse", i, row)}</div>
@@ -227,6 +271,7 @@ export default function TallyVoucher({
                   )}
                   <td className="px-1 py-0.5">{!blank && cell("qty", i, row)}</td>
                   <td className="px-1 py-0.5">{!blank && cell("rate", i, row)}</td>
+                  {hasDisc && <td className="px-1 py-0.5">{!blank && cell("discountPct", i, row)}</td>}
                   <td className="px-3 py-2 text-right tabular-nums">{!blank && money(row.amount)}</td>
                   {!locked && (
                     <td className="py-1">
@@ -257,6 +302,7 @@ export default function TallyVoucher({
                 <td className="px-3 py-1 text-right tabular-nums text-slate-500">
                   {t.rate ? `${t.rate} %` : ""}
                 </td>
+                {hasDisc && <td />}
                 <td className="px-3 py-1 text-right tabular-nums">{money(t.amount)}</td>
                 {!locked && <td />}
               </tr>
@@ -272,6 +318,7 @@ export default function TallyVoucher({
                 {(r.totalQty ?? 0).toLocaleString("en-CA")}
               </td>
               <td />
+              {hasDisc && <td />}
               <td className="px-3 py-2 text-right tabular-nums">${money(r.grandTotal)}</td>
               {!locked && <td />}
             </tr>
@@ -280,7 +327,9 @@ export default function TallyVoucher({
       </div>
 
       <div className="flex flex-wrap items-start gap-x-8 gap-y-2 bg-[#fbfaf3] px-4 py-3 text-sm">
-        <div className="w-full min-w-0 sm:w-auto sm:flex-1">{top("remarks", "Narration")}</div>
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+          {narration && top(narration, narration === "terms" ? "Terms" : "Narration")}
+        </div>
         <div className="text-right text-xs text-slate-500">
           {r.postingDate && <>Dated {fmtDate(r.postingDate)} · </>}
           {rows.length} item(s) · net {money(r.netTotal)}
