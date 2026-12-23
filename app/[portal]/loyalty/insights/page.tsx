@@ -47,13 +47,17 @@ export default function InsightsPage() {
   const router = useRouter();
   const { data, user } = useStore();
   const rows = useMemo(() => customerRows(data), [data]);
-  const trend = useMemo(() => newVsRepeat(data), [data]);
   const segTrend = useMemo(() => segmentTrend(data), [data]);
-  const week = useMemo(() => visitsByWeekday(data), [data]);
   const [f, setF] = useState<CustomerFilter>(EMPTY_FILTER);
   const [panel, setPanel] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const shown = useMemo(() => applyFilter(rows, f).sort((a, b) => b.spend - a.spend), [rows, f]);
+  // the charts follow the filter: pick "New" and they show only new members
+  const filtered = JSON.stringify(f) !== JSON.stringify(EMPTY_FILTER);
+  const only = useMemo(() => (filtered ? new Set(shown.map((r) => r.m.id)) : undefined), [filtered, shown]);
+  const trend = useMemo(() => newVsRepeat(data, 12, new Date(), only), [data, only]);
+  const week = useMemo(() => visitsByWeekday(data, new Date(), only), [data, only]);
+  const segKeys = f.segments.length ? SEGMENT_ORDER.filter((k) => f.segments.includes(k)) : SEGMENT_ORDER;
   if (!isHeadOffice(user) || !canAny(user, ["loyalty.design", "loyalty.live", "money"])) return <NoAccess />;
   const P = pointsLabel(data);
 
@@ -176,14 +180,19 @@ export default function InsightsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
           title="Monthly Segment Trend"
-          subtitle="Where every member stood at the end of each month: new, loyal, at risk, lost …"
+          subtitle={
+            f.segments.length
+              ? `${segKeys.map((k) => SEGMENTS[k].label).join(", ")} members at the end of each month`
+              : "Where every member stood at the end of each month: new, loyal, at risk, lost …"
+          }
         >
           <BarChartBox
+            key={segKeys.join(",")}
             data={segTrend}
             xKey="label"
             stacked
             height={280}
-            series={SEGMENT_ORDER.map((k) => ({ key: k, label: SEGMENTS[k].label, color: SEGMENT_COLOR[k] }))}
+            series={segKeys.map((k) => ({ key: k, label: SEGMENTS[k].label, color: SEGMENT_COLOR[k] }))}
           />
         </Card>
         <Card title="Segments today" subtitle="Click a slice to see who's in it">
@@ -207,7 +216,11 @@ export default function InsightsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
           title="New vs repeat customers"
-          subtitle="Members who shopped each month: first visit vs coming back"
+          subtitle={
+            filtered
+              ? `Only the ${shown.length} members in your filter: first visit vs coming back`
+              : "Members who shopped each month: first visit vs coming back"
+          }
         >
           <BarChartBox
             data={trend}
@@ -220,7 +233,14 @@ export default function InsightsPage() {
             ]}
           />
         </Card>
-        <Card title="Busiest days" subtitle="Member visits by weekday, last 90 days">
+        <Card
+          title="Busiest days"
+          subtitle={
+            filtered
+              ? `Visits by the ${shown.length} members in your filter, last 90 days`
+              : "Member visits by weekday, last 90 days"
+          }
+        >
           <BarChartBox
             data={week}
             xKey="day"

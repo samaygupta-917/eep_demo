@@ -554,7 +554,7 @@ export function loyaltySummary(d: ErpData, now = new Date()) {
 
 /* ---------- starter data ---------- */
 
-const FIRST = [
+export const FIRST = [
   "Olivia",
   "Liam",
   "Emma",
@@ -604,7 +604,7 @@ const FIRST = [
   "Zoe",
   "Ali",
 ];
-const LAST = [
+export const LAST = [
   "Tremblay",
   "Martin",
   "Roy",
@@ -636,9 +636,61 @@ const LAST = [
   "Li",
   "Tanaka",
 ];
-const AREA = ["416", "647", "604", "514", "403", "613", "780", "204", "902", "905"];
+export const AREA = ["416", "647", "604", "514", "403", "613", "780", "204", "902", "905"];
 
 /** a starter set of members, attached to some of the counter bills already in the data */
+/** how many demo members the programme starts with */
+export const MEMBER_COUNT = 120;
+
+/** one demo member: a unique name, contact details, birthday, maybe an anniversary */
+export function makeMember(
+  i: number,
+  rnd: () => number,
+  int: (a: number, b: number) => number,
+  today: Date,
+  storeIds: string[],
+  used: Set<string>,
+): LoyaltyMember {
+  let name = "";
+  do name = `${FIRST[int(0, FIRST.length - 1)]} ${LAST[int(0, LAST.length - 1)]}`;
+  while (used.has(name));
+  used.add(name);
+  const age = int(22, 68);
+  // a few birthdays and anniversaries land today and this week, so the celebrations list has something
+  const bd =
+    i < 2
+      ? new Date(today.getFullYear() - age, today.getMonth(), today.getDate())
+      : i < 6
+        ? new Date(today.getFullYear() - age, today.getMonth(), today.getDate() + int(1, 6))
+        : new Date(today.getFullYear() - age, int(0, 11), int(1, 28));
+  const married = rnd() < 0.55;
+  const ad = married
+    ? i === 6
+      ? new Date(today.getFullYear() - int(3, 25), today.getMonth(), today.getDate())
+      : i < 10
+        ? new Date(today.getFullYear() - int(3, 25), today.getMonth(), today.getDate() + int(1, 20))
+        : new Date(today.getFullYear() - int(1, Math.max(2, age - 24)), int(0, 11), int(1, 28))
+    : null;
+  const joined = new Date(today.getFullYear(), today.getMonth(), today.getDate() - int(5, 400));
+  const [f, l] = name.split(" ");
+  const m: LoyaltyMember = {
+    id: `lm${i + 1}`,
+    name,
+    phone: `+1 (${AREA[i % AREA.length]}) 555-${String(1000 + i * 137 + int(0, 99)).slice(-4)}`,
+    email:
+      rnd() < 0.85
+        ? `${f.toLowerCase()}.${l.toLowerCase()}${int(1, 99)}@${["gmail.com", "outlook.com", "yahoo.ca", "icloud.com"][int(0, 3)]}`
+        : "",
+    birthday: rnd() < 0.92 || i < 6 ? ymd(bd) : "",
+    anniversary: ad ? ymd(ad) : "",
+    joinedOn: ymd(joined),
+    storeId: storeIds.length ? storeIds[i % storeIds.length] : undefined,
+    notes: "",
+    optIn: rnd() < 0.9,
+  };
+  return m;
+}
+
 export function seedLoyalty(d: ErpData, now = new Date()) {
   if (d.loyalty?.seeded || d.loyalty?.members.length) return;
   let seed = 7310;
@@ -648,44 +700,8 @@ export function seedLoyalty(d: ErpData, now = new Date()) {
   const storeIds = recs(d, "store").map((s) => s.id as string);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const used = new Set<string>();
-  for (let i = 0; i < 48; i++) {
-    let name = "";
-    do name = `${FIRST[int(0, FIRST.length - 1)]} ${LAST[int(0, LAST.length - 1)]}`;
-    while (used.has(name));
-    used.add(name);
-    const age = int(22, 68);
-    // a few birthdays and anniversaries land today and this week, so the celebrations list has something
-    const bd =
-      i < 2
-        ? new Date(today.getFullYear() - age, today.getMonth(), today.getDate())
-        : i < 6
-          ? new Date(today.getFullYear() - age, today.getMonth(), today.getDate() + int(1, 6))
-          : new Date(today.getFullYear() - age, int(0, 11), int(1, 28));
-    const married = rnd() < 0.55;
-    const ad = married
-      ? i === 6
-        ? new Date(today.getFullYear() - int(3, 25), today.getMonth(), today.getDate())
-        : i < 10
-          ? new Date(today.getFullYear() - int(3, 25), today.getMonth(), today.getDate() + int(1, 20))
-          : new Date(today.getFullYear() - int(1, Math.max(2, age - 24)), int(0, 11), int(1, 28))
-      : null;
-    const joined = new Date(today.getFullYear(), today.getMonth(), today.getDate() - int(5, 400));
-    const [f, l] = name.split(" ");
-    const m: LoyaltyMember = {
-      id: `lm${i + 1}`,
-      name,
-      phone: `+1 (${AREA[i % AREA.length]}) 555-${String(1000 + i * 137 + int(0, 99)).slice(-4)}`,
-      email:
-        rnd() < 0.85
-          ? `${f.toLowerCase()}.${l.toLowerCase()}${int(1, 99)}@${["gmail.com", "outlook.com", "yahoo.ca", "icloud.com"][int(0, 3)]}`
-          : "",
-      birthday: rnd() < 0.92 || i < 6 ? ymd(bd) : "",
-      anniversary: ad ? ymd(ad) : "",
-      joinedOn: ymd(joined),
-      storeId: storeIds.length ? storeIds[i % storeIds.length] : undefined,
-      notes: "",
-      optIn: rnd() < 0.9,
-    };
+  for (let i = 0; i < MEMBER_COUNT; i++) {
+    const m = makeMember(i, rnd, int, today, storeIds, used);
     L.members.push(m);
     L.txns.push({
       id: uid(),

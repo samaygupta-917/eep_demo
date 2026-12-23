@@ -10,7 +10,7 @@
 import type { ErpData, User } from "../types";
 import { logAudit } from "../audit";
 import { can } from "../perms";
-import { addPoints, loyaltyOf, pointsBalance, type LoyaltyMember } from "./loyalty";
+import { MEMBER_COUNT, addPoints, loyaltyOf, makeMember, pointsBalance, type LoyaltyMember } from "./loyalty";
 import { getRec, recs, round2 } from "./ledger";
 import { posterText, type Poster } from "./posters";
 
@@ -105,6 +105,8 @@ export interface EngageData {
   seeded?: boolean;
   /** tags, gender and imported flags were added to the demo members */
   extrasSeeded2?: boolean;
+  /** saved demo data was topped up to at least 100 members */
+  membersTopUp?: boolean;
 }
 
 /* ---------------- basics ---------------- */
@@ -405,7 +407,8 @@ export function customerRows(d: ErpData, now = new Date()): CustomerRow[] {
 }
 
 /** customers by month: new (first visit that month) vs repeat */
-export function newVsRepeat(d: ErpData, months = 12, now = new Date()) {
+/** `only`: just these members (e.g. one segment picked on the insights page) */
+export function newVsRepeat(d: ErpData, months = 12, now = new Date(), only?: Set<string>) {
   const idx = visitIndex(d);
   const out: { month: string; label: string; new: number; repeat: number }[] = [];
   for (let i = months - 1; i >= 0; i--) {
@@ -414,7 +417,8 @@ export function newVsRepeat(d: ErpData, months = 12, now = new Date()) {
     out.push({ month: key, label: t.toLocaleDateString("en-CA", { month: "short" }), new: 0, repeat: 0 });
   }
   const pos = new Map(out.map((o, i) => [o.month, i]));
-  for (const v of idx.values()) {
+  for (const [id, v] of idx) {
+    if (only && !only.has(id)) continue;
     const first = v[v.length - 1]?.date.slice(0, 7);
     const seen = new Set(v.map((x) => x.date.slice(0, 7)));
     for (const mo of seen) {
@@ -451,11 +455,12 @@ export function segmentTrend(d: ErpData, months = 12, now = new Date()) {
 }
 
 /** visits by weekday (Mon..Sun) over the last 90 days */
-export function visitsByWeekday(d: ErpData, now = new Date()) {
+export function visitsByWeekday(d: ErpData, now = new Date(), only?: Set<string>) {
   const counts = [0, 0, 0, 0, 0, 0, 0];
   const from = addDaysIso(ymd(now), -90);
-  for (const v of visitIndex(d).values())
-    for (const x of v) if (x.date >= from) counts[(new Date(x.date + "T00:00:00").getDay() + 6) % 7]++;
+  for (const [id, v] of visitIndex(d))
+    if (!only || only.has(id))
+      for (const x of v) if (x.date >= from) counts[(new Date(x.date + "T00:00:00").getDay() + 6) % 7]++;
   return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, i) => ({ day, visits: counts[i] }));
 }
 
@@ -1094,6 +1099,82 @@ export function referralStats(d: ErpData) {
 /* ---------------- demo data ---------------- */
 
 /** past visits, campaigns, auto sends and referrals so the pages have something to show */
+
+/* ---------------- demo shoppers ---------------- */
+
+type Persona = "new" | "regular" | "occasional" | "atRisk" | "lost" | "oneTime";
+
+/** a demo member's shopping pattern, so every segment has people in it */
+function pickPersona(m: LoyaltyMember, rnd: () => number, now: Date): Persona {
+  const p = rnd();
+  const age = daysAgo(m.joinedOn, now);
+  return age <= 30
+    ? "new"
+    : p < 0.36
+      ? "regular"
+      : p < 0.56
+        ? "occasional"
+        : p < 0.7
+          ? "atRisk"
+          : p < 0.88
+            ? age > 150
+              ? "lost"
+              : "atRisk"
+            : "oneTime";
+}
+
+/** imported visits before the live bills start, following the member's pattern */
+function addPastVisits(
+  E: EngageData,
+  m: LoyaltyMember,
+  p: Persona | undefined,
+  rnd: () => number,
+  int: (a: number, b: number) => number,
+  now: Date,
+) {
+  const today = ymd(now);
+  const time = (bias: number) => {
+    const h = [9, 11, 13, 15, 17, 18, 19, 20][Math.min(7, Math.max(0, bias + int(-1, 1)))];
+    return `${String(h).padStart(2, "0")}:${String(int(0, 59)).padStart(2, "0")}`;
+  };
+  const age = daysAgo(m.joinedOn, now);
+  const bias = int(0, 7);
+  const avg = [18, 32, 48, 75, 120][int(0, 4)];
+  const weekendFan = rnd() < 0.35;
+  const add = (ago: number) => {
+    if (ago < 11 || ago > age) return; // the last 10 days are real bills
+    let t = new Date(now.getTime() - ago * DAY);
+    if (weekendFan && ![0, 6].includes(t.getDay())) t = new Date(t.getTime() + ((6 - t.getDay()) % 7) * DAY);
+    if (ymd(t) >= addDaysIso(today, -10) || ymd(t) < m.joinedOn) return;
+    E.history.push({
+      memberId: m.id,
+      date: ymd(t),
+      time: time(bias),
+      amount: round2(avg * (0.6 + rnd() * 0.9)),
+      storeId: m.storeId,
+    });
+  };
+  const top = Math.min(age, 420);
+  switch (p) {
+    case "regular":
+      for (let ago = int(11, 20); ago <= top; ago += int(7, 21)) add(ago);
+      break;
+    case "occasional":
+      for (let i = int(1, 3); i > 0; i--) add(int(11, Math.min(age, 75)));
+      break;
+    case "atRisk":
+      for (let ago = int(50, 110); ago <= top; ago += int(8, 24)) add(ago);
+      break;
+    case "lost":
+      for (let ago = int(130, Math.max(131, Math.min(300, age - 5))); ago <= top; ago += int(10, 30))
+        add(ago);
+      break;
+    case "oneTime":
+      add(Math.min(age, int(35, 110)));
+      break;
+  }
+}
+
 export function seedEngage(d: ErpData, now = new Date()) {
   const E = engageOf(d);
   if (E.seeded) return;
@@ -1101,34 +1182,13 @@ export function seedEngage(d: ErpData, now = new Date()) {
   let seed = 9041;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const int = (a: number, b: number) => Math.floor(rnd() * (b - a + 1)) + a;
-  const today = ymd(now);
   const time = (bias: number) => {
     const h = [9, 11, 13, 15, 17, 18, 19, 20][Math.min(7, Math.max(0, bias + int(-1, 1)))];
     return `${String(h).padStart(2, "0")}:${String(int(0, 59)).padStart(2, "0")}`;
   };
   // each member gets a shopping pattern, so every segment has people in it
-  type Persona = "new" | "regular" | "occasional" | "atRisk" | "lost" | "oneTime";
   const persona = new Map<string, Persona>();
-  for (const m of L.members) {
-    const p = rnd();
-    const age = daysAgo(m.joinedOn, now);
-    persona.set(
-      m.id,
-      age <= 30
-        ? "new"
-        : p < 0.36
-          ? "regular"
-          : p < 0.56
-            ? "occasional"
-            : p < 0.7
-              ? "atRisk"
-              : p < 0.88
-                ? age > 150
-                  ? "lost"
-                  : "atRisk"
-                : "oneTime",
-    );
-  }
+  for (const m of L.members) persona.set(m.id, pickPersona(m, rnd, now));
   // this week's counter bills belong to the members who still shop (moved with their points)
   const cap: Record<Persona, number> = {
     new: 2,
@@ -1161,45 +1221,7 @@ export function seedEngage(d: ErpData, now = new Date()) {
     for (const t of L.txns) if (t.billNo === b.name) t.memberId = to.id;
   }
 
-  for (const m of L.members) {
-    const age = daysAgo(m.joinedOn, now);
-    const bias = int(0, 7);
-    const avg = [18, 32, 48, 75, 120][int(0, 4)];
-    const weekendFan = rnd() < 0.35;
-    const add = (ago: number) => {
-      if (ago < 11 || ago > age) return; // the last 10 days are real bills
-      let t = new Date(now.getTime() - ago * DAY);
-      if (weekendFan && ![0, 6].includes(t.getDay()))
-        t = new Date(t.getTime() + ((6 - t.getDay()) % 7) * DAY);
-      if (ymd(t) >= addDaysIso(today, -10) || ymd(t) < m.joinedOn) return;
-      E.history.push({
-        memberId: m.id,
-        date: ymd(t),
-        time: time(bias),
-        amount: round2(avg * (0.6 + rnd() * 0.9)),
-        storeId: m.storeId,
-      });
-    };
-    const top = Math.min(age, 420);
-    switch (persona.get(m.id)) {
-      case "regular":
-        for (let ago = int(11, 20); ago <= top; ago += int(7, 21)) add(ago);
-        break;
-      case "occasional":
-        for (let i = int(1, 3); i > 0; i--) add(int(11, Math.min(age, 75)));
-        break;
-      case "atRisk":
-        for (let ago = int(50, 110); ago <= top; ago += int(8, 24)) add(ago);
-        break;
-      case "lost":
-        for (let ago = int(130, Math.max(131, Math.min(300, age - 5))); ago <= top; ago += int(10, 30))
-          add(ago);
-        break;
-      case "oneTime":
-        add(Math.min(age, int(35, 110)));
-        break;
-    }
-  }
+  for (const m of L.members) addPastVisits(E, m, persona.get(m.id), rnd, int, now);
 
   // past campaigns, with some of the members coming back in the 14 days after
   const rowsThen = customerRows(d, now);
@@ -1338,6 +1360,7 @@ export function ensureEngage(d: ErpData) {
   }
   seedEngage(d);
   seedExtras(d);
+  topUpMembers(d);
 }
 
 export type { LoyaltyMember };
@@ -1599,46 +1622,103 @@ function seedExtras(d: ErpData) {
   if (E.extrasSeeded2) return;
   let seed = 5521;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const FEMALE =
-    /^(Priya|Chloe|Jasmine|Camila|Amelia|Olivia|Emma|Sophia|Ananya|Mei|Hannah|Grace|Nina|Zoe|Fatima|Kavya|Sarah|Isabella|Ava|Mia|Charlotte|Emily|Aisha|Sofia|Lily|Leah|Maya|Anika|Ella|Chloé)$/;
-  const MALE =
-    /^(Daniel|Jacob|Liam|Noah|Ethan|Owen|Diego|Mateo|Benjamin|Lucas|William|James|Arjun|Rohan|Omar|Ali|Hiro|Wei|Jack|Ryan|Michael|Samuel|Aarav|Vikram|Ravi|Logan|Nathan|Leo|Raj)$/;
-  for (const m of loyaltyOf(d).members) {
-    const first = m.name.split(" ")[0];
-    m.gender ??=
-      rnd() < 0.12
-        ? "Not specified"
-        : FEMALE.test(first)
-          ? "Female"
-          : MALE.test(first)
-            ? "Male"
-            : rnd() < 0.5
-              ? "Female"
-              : "Male";
-    m.imported ??= rnd() < 0.22;
-    if ((m.tags?.length ?? 0) < 2) {
-      const picks = new Set<string>(m.tags ?? []);
-      for (const s of suggestTags(d, m.id)) if (rnd() < 0.7) picks.add(s.tag);
-      // common tags come up more often, so filters like "Meat lover" find a good group
-      const WEIGHTED = [
-        ...Array(6).fill("Meat lover"),
-        ...Array(4).fill("Vegetarian"),
-        ...Array(4).fill("Family shopper"),
-        ...Array(3).fill("Sweet tooth"),
-        ...Array(3).fill("Spice lover"),
-        ...Array(3).fill("Fresh produce"),
-        ...Array(2).fill("Bulk buyer"),
-        ...Array(2).fill("Tea & coffee"),
-        ...DEFAULT_TAGS,
-      ] as string[];
-      const extra = 1 + Math.floor(rnd() * 2);
-      for (let i = 0; i < extra; i++) picks.add(WEIGHTED[Math.floor(rnd() * WEIGHTED.length)]);
-      if (picks.has("Meat lover") || picks.has("Seafood fan")) {
-        picks.delete("Vegetarian");
-        picks.delete("Vegan");
+  for (const m of loyaltyOf(d).members) extrasFor(d, m, rnd);
+  E.extrasSeeded2 = true;
+}
+
+const FEMALE =
+  /^(Priya|Chloe|Jasmine|Camila|Amelia|Olivia|Emma|Sophia|Ananya|Mei|Hannah|Grace|Nina|Zoe|Fatima|Kavya|Sarah|Isabella|Ava|Mia|Charlotte|Emily|Aisha|Sofia|Lily|Leah|Maya|Anika|Ella|Chloé)$/;
+const MALE =
+  /^(Daniel|Jacob|Liam|Noah|Ethan|Owen|Diego|Mateo|Benjamin|Lucas|William|James|Arjun|Rohan|Omar|Ali|Hiro|Wei|Jack|Ryan|Michael|Samuel|Aarav|Vikram|Ravi|Logan|Nathan|Leo|Raj)$/;
+
+/** a demo member's gender, imported flag and a few tags */
+function extrasFor(d: ErpData, m: LoyaltyMember, rnd: () => number) {
+  const first = m.name.split(" ")[0];
+  m.gender ??=
+    rnd() < 0.12
+      ? "Not specified"
+      : FEMALE.test(first)
+        ? "Female"
+        : MALE.test(first)
+          ? "Male"
+          : rnd() < 0.5
+            ? "Female"
+            : "Male";
+  m.imported ??= rnd() < 0.22;
+  if ((m.tags?.length ?? 0) < 2) {
+    const picks = new Set<string>(m.tags ?? []);
+    for (const s of suggestTags(d, m.id)) if (rnd() < 0.7) picks.add(s.tag);
+    // common tags come up more often, so filters like "Meat lover" find a good group
+    const WEIGHTED = [
+      ...Array(6).fill("Meat lover"),
+      ...Array(4).fill("Vegetarian"),
+      ...Array(4).fill("Family shopper"),
+      ...Array(3).fill("Sweet tooth"),
+      ...Array(3).fill("Spice lover"),
+      ...Array(3).fill("Fresh produce"),
+      ...Array(2).fill("Bulk buyer"),
+      ...Array(2).fill("Tea & coffee"),
+      ...DEFAULT_TAGS,
+    ] as string[];
+    const extra = 1 + Math.floor(rnd() * 2);
+    for (let i = 0; i < extra; i++) picks.add(WEIGHTED[Math.floor(rnd() * WEIGHTED.length)]);
+    if (picks.has("Meat lover") || picks.has("Seafood fan")) {
+      picks.delete("Vegetarian");
+      picks.delete("Vegan");
+    }
+    m.tags = [...picks].slice(0, 4);
+  }
+}
+
+/**
+ * Saved demo data from before the bigger member list: add members up to 120,
+ * each with a shopping pattern (past visits), tags and a welcome bonus.
+ */
+function topUpMembers(d: ErpData, now = new Date()) {
+  const E = engageOf(d);
+  if (E.membersTopUp) return;
+  const L = loyaltyOf(d);
+  if (L.members.length < 100) {
+    let seed = 6143;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const int = (a: number, b: number) => Math.floor(rnd() * (b - a + 1)) + a;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const storeIds = recs(d, "store").map((x) => x.id as string);
+    const used = new Set(L.members.map((m) => m.name));
+    const ids = new Set(L.members.map((m) => m.id));
+    for (let i = L.members.length; L.members.length < MEMBER_COUNT && i < MEMBER_COUNT * 3; i++) {
+      // skip the "today / this week" birthdays the first few starter members get
+      const m = makeMember(Math.max(i, 12), rnd, int, today, storeIds, used);
+      m.id = ids.has(`lm${i + 1}`) ? `lm${uid().slice(0, 6)}` : `lm${i + 1}`;
+      ids.add(m.id);
+      // spread joins over the last 20 months, so every segment fills
+      const joined = new Date(today.getTime() - int(3, 600) * DAY);
+      m.joinedOn = ymd(joined);
+      L.members.push(m);
+      L.txns.push({
+        id: uid(),
+        memberId: m.id,
+        date: m.joinedOn,
+        kind: "welcome",
+        points: L.settings.welcomeBonus,
+        note: "Welcome bonus",
+      });
+      addPastVisits(E, m, pickPersona(m, rnd, now), rnd, int, now);
+      // points for those visits, like the till gives
+      for (const v of E.history.filter((h) => h.memberId === m.id)) {
+        const pts = Math.floor(v.amount * L.settings.earnPerDollar);
+        if (pts)
+          L.txns.push({
+            id: uid(),
+            memberId: m.id,
+            date: v.date,
+            kind: "earn",
+            points: pts,
+            note: "Past visit",
+          });
       }
-      m.tags = [...picks].slice(0, 4);
+      extrasFor(d, m, rnd);
     }
   }
-  E.extrasSeeded2 = true;
+  E.membersTopUp = true;
 }
