@@ -82,6 +82,7 @@ import {
 } from "@/lib/erp/modules";
 import { useStore } from "@/lib/store";
 import { modalOpen } from "@/components/ui";
+import ShortcutsHelp from "@/components/ShortcutsHelp";
 import { FullViewContext, OnlySection, isFullUrl } from "@/components/FullView";
 import ScrollStrip from "@/components/ScrollStrip";
 import { isOpen, storeOfUser, storeSummary, transfers } from "@/lib/erp/stores";
@@ -1401,6 +1402,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
           <ChevronRight size={15} />
         </button>
       )}
+      <ShortcutsHelp />
       <CommandPalette
         open={palette}
         onClose={() => setPalette(false)}

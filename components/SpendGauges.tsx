@@ -1,6 +1,6 @@
 "use client";
 
-// Admin dashboard "Targets vs actual": what each section (Grocery, Bright Idea, Raw Material) spent on
+// Admin dashboard "Budget": what each section (Grocery, Bright Idea, Raw Material) spent on
 // stock this month, against its monthly buying budget.
 
 import { useMemo } from "react";
@@ -20,7 +20,7 @@ export default function SpendGauges({ settingsHref }: { settingsHref?: string })
   const budget = rows.reduce((s, r) => s + r.budget, 0);
   return (
     <Card
-      title="Targets vs actual"
+      title="Budget"
       subtitle={`Stock bought ${from} - ${fmtDate(isoDate(now))}, by section, against each monthly buying budget · ${fmtMoney(total)} of ${fmtMoney(budget)} spent`}
       action={
         settingsHref && (

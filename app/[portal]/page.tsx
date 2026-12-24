@@ -49,6 +49,7 @@ import { repStats } from "@/lib/perf";
 import { useStore } from "@/lib/store";
 import { Badge, Card, PageHeader, StatCard } from "@/components/ui";
 import { AreaChartBox, BarChartBox, DonutChart, topSlices } from "@/components/charts";
+import { FullReportButton } from "@/components/FullView";
 import { groceryByCategory, rawByCategory, stockValues } from "@/lib/analytics";
 import {
   SECTION_META,
@@ -254,7 +255,7 @@ function Dashboard() {
       {isAdmin && <BuyingPanel base={base} />}
 
       {isAdmin && (
-        <div data-nav="Targets vs actual">
+        <div data-nav="Budget">
           <SpendGauges settingsHref={`${base}/settings`} />
         </div>
       )}
@@ -304,6 +305,13 @@ function Dashboard() {
                 color: SECTION_META[x.key].color,
               }))}
             />
+            <div className="table-foot no-print mt-3">
+              <span>Sales, cost and margin by section</span>
+              <FullReportButton
+                href={`${base}/report/profitability?groupBy=Section&from=${dd.cur.from}&to=${dd.cur.to}&full=1`}
+                label="Full report"
+              />
+            </div>
           </Card>
           <Card title="Sales by store" subtitle={`Counter sales, ${dates} · click a store`}>
             <DonutChart
@@ -318,6 +326,10 @@ function Dashboard() {
                 8,
               )}
             />
+            <div className="table-foot no-print mt-3">
+              <span>Every store&apos;s sales, stock and orders</span>
+              <FullReportButton href={`${base}/stores?full=1`} label="Full report" />
+            </div>
           </Card>
           <Card title="Where the stock is" subtitle={`Value at cost, as on ${fmtDate(isoDate())}`}>
             <DonutChart
@@ -336,6 +348,10 @@ function Dashboard() {
                 { label: "On the road", value: transitValue, color: "#e8a317" },
               ]}
             />
+            <div className="table-foot no-print mt-3">
+              <span>Stock by item and location</span>
+              <FullReportButton href={`${base}/report/stock-balance?full=1`} label="Full report" />
+            </div>
           </Card>
         </div>
       )}

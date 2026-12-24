@@ -144,7 +144,7 @@ export interface Settings {
   salesTarget?: number; // $ per month
   marginTarget?: number; // gross margin %
   stockTurnTarget?: number; // times a year
-  /** monthly buying budget per section, $ (dashboard 'Targets vs actual'; default: the last 3 months' average) */
+  /** monthly buying budget per section, $ (dashboard 'Budget'; default: the last 3 months' average) */
   spendTargets?: Partial<Record<Section, number>>;
   /** demo mode: fill in counter sales for days the app wasn't opened (default on) */
   demoTopUp?: boolean;

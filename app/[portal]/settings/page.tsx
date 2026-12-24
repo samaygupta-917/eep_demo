@@ -126,7 +126,7 @@ export default function SettingsPage() {
       </Card>
       <Card
         title="Monthly buying budgets"
-        subtitle="What each section should spend on stock a month. Shown as 'Targets vs actual' on the admin dashboard. Leave at 0 to use the last 3 months' average."
+        subtitle="What each section should spend on stock a month. Shown as 'Budget' on the admin dashboard. Leave at 0 to use the last 3 months' average."
       >
         <div className="grid gap-4 sm:grid-cols-3">
           {(
