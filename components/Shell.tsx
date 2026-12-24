@@ -30,6 +30,8 @@ import {
   Boxes,
   CheckSquare,
   ChevronRight,
+  ChevronDown,
+  Star,
   ClipboardCheck,
   Layers,
   FileText,
@@ -565,9 +567,35 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   }, [pathname]);
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  // the sidebar starts closed (icons only); the handle in the middle of its edge opens it, the page
-  // moves over to make room, and it stays open until you close it with the same handle
+  // the sidebar starts closed (icons only); clicking the logo opens it, the page
+  // moves over to make room, and it stays open until the logo is clicked again (or Ctrl+B)
   const [mini, setMini] = useState(true);
+  // favourites pinned to the top of the sidebar, and menu groups folded shut (kept in this browser)
+  const [pins, setPins] = useState<string[]>([]);
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setPins(JSON.parse(localStorage.getItem(`erp-pins-${user?.id}`) ?? "[]"));
+      setClosed(JSON.parse(localStorage.getItem(`erp-closed-groups-${user?.id}`) ?? "[]"));
+    } catch {}
+  }, [user?.id]);
+  const keep = (key: string, v: string[]) => {
+    try {
+      localStorage.setItem(`${key}-${user?.id}`, JSON.stringify(v));
+    } catch {}
+  };
+  const togglePin = (href: string) =>
+    setPins((p) => {
+      const next = p.includes(href) ? p.filter((x) => x !== href) : [...p, href];
+      keep("erp-pins", next);
+      return next;
+    });
+  const toggleGroup = (title: string) =>
+    setClosed((c) => {
+      const next = c.includes(title) ? c.filter((x) => x !== title) : [...c, title];
+      keep("erp-closed-groups", next);
+      return next;
+    });
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
   const toggleMini = () =>
     setMini((m) => {
@@ -1142,7 +1170,17 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
       <div
         className={`flex items-center gap-2.5 py-4 ${mini ? "justify-center px-2" : "pl-5 pr-10 lg:pr-5"}`}
       >
-        <BrandLogo size={36} />
+        {/* the logo opens and closes the sidebar (on a phone it closes the menu) */}
+        <button
+          type="button"
+          onClick={() => (mobileOpen ? setMobileOpen(false) : toggleMini())}
+          aria-label={mobileOpen || !mini ? "Close menu" : "Open menu"}
+          aria-expanded={mobileOpen || !mini}
+          title={mobileOpen ? "Close menu" : `${mini ? "Open" : "Close"} menu (Ctrl+B)`}
+          className="shrink-0 rounded-xl transition-transform duration-200 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+        >
+          <BrandLogo size={36} />
+        </button>
         {!mini && (
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{data.settings.firmName}</p>
@@ -1154,17 +1192,40 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
         className={`sidebar-scroll flex-1 overflow-y-auto pb-4 ${mini ? "space-y-2 px-2" : "space-y-3 pl-3 pr-2"}`}
         onScroll={() => setTip(null)}
       >
-        {groups.map((g, gi) => (
-          <ul key={gi} className="space-y-0.5">
+        {[
+          // favourites first, in the order they were pinned
+          ...(() => {
+            const all = groups.flatMap((g) => g.items);
+            const items = pins
+              .map((h) => all.find((n) => n.href === h))
+              .filter((n): n is (typeof all)[number] => !!n);
+            return items.length ? [{ title: "Pinned", items }] : [];
+          })(),
+          ...groups,
+        ].map((g, gi) => (
+          <ul key={`${g.title ?? ""}-${gi}`} className="space-y-0.5">
             {g.title &&
               (mini ? (
                 gi > 0 && <li aria-hidden className="mx-3 mb-2 border-t border-white/10" />
               ) : (
-                <li className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  {g.title}
+                <li>
+                  {/* click a heading to fold its group away (or open it again) */}
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(g.title!)}
+                    aria-expanded={!closed.includes(g.title)}
+                    className="flex w-full items-center gap-1 rounded px-3 pb-1 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300"
+                  >
+                    {g.title === "Pinned" && <Star size={11} className="fill-amber-400 text-amber-400" />}
+                    {g.title}
+                    <ChevronDown
+                      size={13}
+                      className={`ml-auto transition-transform duration-200 ${closed.includes(g.title) ? "-rotate-90" : ""}`}
+                    />
+                  </button>
                 </li>
               ))}
-            {g.items.map((n) => {
+            {(mini || !g.title || !closed.includes(g.title) ? g.items : []).map((n) => {
               const Icon = n.icon;
               const cls = `relative flex w-full items-center rounded-lg text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-white/40 ${
                 mini ? "h-10 justify-center" : "gap-3 px-3 py-[7px]"
@@ -1272,6 +1333,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               return (
                 <li
                   key={n.label}
+                  className="group/pin relative"
                   onMouseEnter={
                     mini
                       ? (e) => showTip(n.label + (n.badge ? ` (${n.badge})` : ""), e.currentTarget)
@@ -1279,12 +1341,27 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   }
                   onMouseLeave={mini ? () => setTip(null) : undefined}
                 >
+                  {!mini && (
+                    <button
+                      type="button"
+                      onClick={() => togglePin(n.href)}
+                      aria-label={pins.includes(n.href) ? `Unpin ${n.label}` : `Pin ${n.label}`}
+                      title={pins.includes(n.href) ? "Unpin" : "Pin to the top"}
+                      className={`absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded p-1 transition hover:bg-white/10 ${
+                        pins.includes(n.href)
+                          ? "text-amber-400 opacity-0 group-hover/pin:opacity-100"
+                          : "text-slate-400 opacity-0 hover:text-white group-hover/pin:opacity-100"
+                      }`}
+                    >
+                      <Star size={14} className={pins.includes(n.href) ? "fill-amber-400" : ""} />
+                    </button>
+                  )}
                   <Link href={n.href} className={cls} aria-label={n.label}>
                     <Icon size={18} />
                     {dot}
                     {!mini && n.label}
                     {!!n.badge && !mini && (
-                      <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
+                      <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white transition group-hover/pin:opacity-0">
                         {n.badge}
                       </span>
                     )}
@@ -1379,29 +1456,6 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
       >
         {renderSidebar(mini)}
       </aside>
-      {/* the open/close handle, in the middle of the sidebar's edge */}
-      <button
-        type="button"
-        onClick={toggleMini}
-        aria-label={mini ? "Open menu" : "Close menu"}
-        aria-expanded={!mini}
-        title={`${mini ? "Open" : "Close"} menu (Ctrl+B)`}
-        className="fixed top-1/2 z-[45] hidden h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-[left,transform,color] duration-300 ease-out hover:scale-110 hover:text-slate-900 lg:flex dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-        style={{ left: mini ? 76 : 256 }}
-      >
-        <ChevronRight size={16} className={`transition-transform duration-300 ${mini ? "" : "rotate-180"}`} />
-      </button>
-      {/* on a phone: a small tab on the left edge opens the menu */}
-      {!mobileOpen && (
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
-          className="fixed left-0 top-1/2 z-40 flex h-14 w-5 -translate-y-1/2 items-center justify-center rounded-r-xl bg-ink-900/85 text-white shadow-lg backdrop-blur lg:hidden"
-        >
-          <ChevronRight size={15} />
-        </button>
-      )}
       <ShortcutsHelp />
       <CommandPalette
         open={palette}
@@ -1434,19 +1488,20 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
             </button>
             {renderSidebar(false)}
           </aside>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
-            className="absolute left-72 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md"
-          >
-            <ChevronRight size={16} className="rotate-180" />
-          </button>
         </div>
       )}
 
       <div className={`transition-[padding] duration-300 ease-out ${mini ? "lg:pl-[76px]" : "lg:pl-64"}`}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-8">
+          {/* on a phone or tablet the logo here opens the menu */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="shrink-0 rounded-xl lg:hidden"
+          >
+            <BrandLogo size={32} />
+          </button>
           {/* where am I: section › page */}
           <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm md:flex">
             {crumbs.map((c, k) => {
