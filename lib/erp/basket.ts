@@ -128,6 +128,21 @@ export function basketReport(d: ErpData, days: number, storeId?: string, now = n
   const byHour = by((b) => b.hour)
     .map((x) => ({ ...x, label: `${String(x.key).padStart(2, "0")}:00` }))
     .sort((a, b) => Number(a.key) - Number(b.key));
+  // bills by size: how many small, medium and big bills, and what share of sales each brings
+  const BANDS = [10, 25, 50, 100, 200, Infinity];
+  const total = cur.reduce((s, b) => s + b.amount, 0);
+  const byBand = BANDS.map((hi, i) => {
+    const lo = i ? BANDS[i - 1] : 0;
+    const list = cur.filter((b) => b.amount >= lo && b.amount < hi);
+    const sales = list.reduce((s, b) => s + b.amount, 0);
+    return {
+      label: hi === Infinity ? `$${lo}+` : `$${lo}-${hi}`,
+      bills: list.length,
+      sales: round2(sales),
+      billShare: cur.length ? Math.round((list.length / cur.length) * 100) : 0,
+      salesShare: total ? Math.round((sales / total) * 100) : 0,
+    };
+  });
   const byGroup = (() => {
     const m = new Map<string, { units: number; sales: number }>();
     for (const b of cur)
@@ -164,6 +179,7 @@ export function basketReport(d: ErpData, days: number, storeId?: string, now = n
     byStore,
     byStaff,
     byHour,
+    byBand,
     byGroup,
     pairs: topPairs(cur.length >= 30 ? cur : all, 10),
   };

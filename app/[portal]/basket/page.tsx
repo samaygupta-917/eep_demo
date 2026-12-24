@@ -85,6 +85,14 @@ export default function BasketPage() {
               ...r.byStore.map((x) => ({ View: "Store", Name: x.label, ...nums(x) })),
               ...r.byStaff.map((x) => ({ View: "Staff", Name: x.label, ...nums(x) })),
               ...r.byHour.map((x) => ({ View: "Hour", Name: x.label, ...nums(x) })),
+              ...r.byBand.map((x) => ({
+                View: "Bill size",
+                Name: x.label,
+                Bills: x.bills,
+                Sales: x.sales,
+                "% of bills": x.billShare,
+                "% of sales": x.salesShare,
+              })),
             ]}
           />
         }
@@ -192,14 +200,29 @@ export default function BasketPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Hourly Average Transaction Value">
+        <Card
+          title="Bill Value Distribution"
+          subtitle="How many bills fall in each size, and the share of sales each brings"
+        >
           <BarChartBox
-            data={r.byHour}
+            data={r.byBand}
             xKey="label"
-            money
-            height={240}
-            series={[{ key: "atv", label: "Average bill", color: "#7c3aed" }]}
+            height={220}
+            series={[
+              { key: "billShare", label: "% of bills", color: "#a78bfa" },
+              { key: "salesShare", label: "% of sales", color: "#f9a8d4" },
+            ]}
           />
+          {(() => {
+            const big = r.byBand.slice(3);
+            const bills = big.reduce((s, x) => s + x.billShare, 0);
+            const sales = big.reduce((s, x) => s + x.salesShare, 0);
+            return r.cur.bills ? (
+              <p className="mt-3 text-sm text-slate-600">
+                Bills of $50 or more are <b>{bills}%</b> of bills but bring <b>{sales}%</b> of sales.
+              </p>
+            ) : null;
+          })()}
         </Card>
         <Card title="Item Group Contribution" subtitle="Which groups lift the average item price">
           <Table
