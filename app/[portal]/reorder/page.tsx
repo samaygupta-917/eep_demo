@@ -27,7 +27,7 @@ import {
   type ReorderRow,
 } from "@/lib/erp/reorder";
 import { SECTION_META, addDays, fmtDate, fmtMoney, isoDate, today } from "@/lib/utils";
-import { POStatusBadge, ReceivePOModal } from "@/components/PurchaseOrderParts";
+import { POSplitChips, POStatusBadge, ReceivePOModal } from "@/components/PurchaseOrderParts";
 import { poValue } from "@/lib/perf";
 import type { PurchaseOrder } from "@/lib/types";
 import { buyReminders, reminderText } from "@/lib/erp/buyHistory";
@@ -507,6 +507,7 @@ function Deliveries() {
         <span className="text-xs text-slate-500">expected {fmtDate(p.expectedOn)}</span>
       )}
       <POStatusBadge po={p} />
+      <POSplitChips po={p} />
       {p.status !== "received" && (
         <button className="btn-primary px-2.5 py-1 text-xs" onClick={() => setReceiving(p)}>
           <PackageCheck size={14} /> Receive

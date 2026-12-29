@@ -22,6 +22,7 @@ import { addDays, isoDate, today, usd } from "./utils";
 import { round2 } from "./erp/ledger";
 import { buildCore } from "./erp/seed";
 import { seedDocs } from "./erp/seedDocs";
+import { ensureZones } from "./erp/zones";
 import { seedPOS } from "./erp/seedPos";
 import { seedStores } from "./erp/seedStores";
 import { ensureDemoStoreOrders } from "./erp/reorder";
@@ -824,6 +825,7 @@ export function buildSeed(): ErpData {
     counts,
   };
   data.erp = buildCore(data, r);
+  ensureZones(data); // frozen / chilled / dry stores before any document is made
   seedDocs(data, r);
   seedPOS(data, r);
   seedStores(data, r);

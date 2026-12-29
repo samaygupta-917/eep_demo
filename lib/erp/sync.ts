@@ -2,7 +2,7 @@
 import type { BrightProduct, ErpData, GroceryItem, RawCategory } from "../types";
 import type { Rec } from "./types";
 import { isoDate, today, uid } from "../utils";
-import { WH, itemByRef, legacyQty, recordSLE, recs, warehousesFor } from "./ledger";
+import { WH, itemByRef, legacyQty, recordSLE, recs, warehousesFor, zoneOf } from "./ledger";
 
 export function ensureItemForGrocery(d: ErpData, g: GroceryItem): Rec {
   let it = itemByRef(d, g.id);
@@ -14,7 +14,7 @@ export function ensureItemForGrocery(d: ErpData, g: GroceryItem): Rec {
       itemGroup: g.category,
       uom: g.unit,
       section: "grocery",
-      defaultWarehouse: WH.groceryStore,
+      defaultWarehouse: WH.groceryStore, // set to its frozen / chilled / dry store just below
       valuationRate: g.costPrice,
       standardRate: g.sellPrice,
       hasSerial: false,
@@ -26,6 +26,7 @@ export function ensureItemForGrocery(d: ErpData, g: GroceryItem): Rec {
       disabled: false,
       description: "",
     };
+    it.defaultWarehouse = zoneOf(it);
     recs(d, "item").unshift(it);
   } else
     Object.assign(it, {

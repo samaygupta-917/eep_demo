@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useClickAway } from "@/lib/useClickAway";
 import { Toast } from "@/components/StockAction";
+import ZoneStores from "@/components/ZoneStores";
 import { ensureItemForGrocery, logStockChange, snapshot } from "@/lib/erp/sync";
 import {
   ArrowRightLeft,
@@ -224,6 +225,8 @@ function Overview() {
           hint="At or below re-order level"
         />
       </div>
+
+      <ZoneStores />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Stock by category" subtitle="Store room vs shelf (units)">
           <BarChartBox

@@ -9,6 +9,7 @@ import { ensureBuyHistory } from "./erp/buyHistory";
 import { ensureDemoStaff, ensureSalesOrders, migrateRepToSales } from "./demoStaff";
 import { ensureEngage } from "./erp/engage";
 import { ensureStoreBuying } from "./erp/storeBuying";
+import { ensureZones } from "./erp/zones";
 import { STAFF_ROLES } from "./perms";
 import { seedSchemes } from "./erp/schemes";
 import { keepDemoFresh } from "./erp/demoTopUp";
@@ -103,6 +104,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (d.settings.ownerName === "Rajesh Sharma") d.settings.ownerName = "Vikram Mehta";
         // offers came later: give older saved data the starter schemes
         if (!d.erp.records.scheme) seedSchemes(d);
+        // the grocery back store split into frozen, chilled and dry stores
+        ensureZones(d);
         // demo data: trade the days since it was last opened, so "this month" is never empty
         keepDemoFresh(d);
         ensureLoyalty(d);

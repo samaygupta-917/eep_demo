@@ -10,6 +10,8 @@ import {
   descendants,
   getRec,
   isOutsideWh,
+  isZone,
+  zoneOf,
   isoAdd,
   item,
   itemByRef,
@@ -31,6 +33,12 @@ import { FY_LABEL, FY_START } from "./seed";
 
 /* ---------- field definitions ---------- */
 
+
+/** for a transfer: the item's other place (grocery: its frozen / chilled / dry store <-> the shelf) */
+function otherWarehouse(it: Rec, wh: string): string {
+  if (it.section === "grocery") return wh === WH.groceryShelf ? zoneOf(it) : WH.groceryShelf;
+  return warehousesFor(it.section).find((w) => w !== wh) ?? it.defaultWarehouse;
+}
 export type LinkTarget =
   | "item"
   | "customer"
@@ -152,7 +160,7 @@ export function fillItemRow(d: ErpData, dt: DocType, r: Rec, row: Row) {
     if (r.purpose !== "Material Issue")
       row.tWarehouse ||=
         r.purpose === "Material Transfer"
-          ? (warehousesFor(it.section).find((w) => w !== row.sWarehouse) ?? it.defaultWarehouse)
+          ? otherWarehouse(it, row.sWarehouse)
           : it.defaultWarehouse;
   }
   if (dt.key === "stock-reconciliation") {
@@ -1561,7 +1569,7 @@ const MATERIAL_REQUEST: DocType = {
         materialRequest: r.name,
         rows: r.rows!.map((x) => {
           const it = item(d, x.itemCode)!;
-          const from = warehousesFor(it.section).find((w) => w !== x.warehouse) ?? it.defaultWarehouse;
+          const from = otherWarehouse(it, x.warehouse);
           return {
             itemCode: x.itemCode,
             itemName: x.itemName,
@@ -1989,7 +1997,10 @@ const ITEM: DocType = {
   }),
   validate: (d, r) => {
     if (!/^[A-Za-z0-9-]{2,24}$/.test(r.name || "")) return "Item code: 2-24 letters, numbers or dashes";
-    if (!warehousesFor(r.section).includes(r.defaultWarehouse))
+    // grocery: the back-store stock sits in the frozen, chilled or dry store that suits the item
+    if (r.section === "grocery" && (r.defaultWarehouse === WH.groceryStore || isZone(r.defaultWarehouse)))
+      r.defaultWarehouse = zoneOf(r);
+    else if (!warehousesFor(r.section).includes(r.defaultWarehouse))
       r.defaultWarehouse = warehousesFor(r.section)[0];
     return null;
   },

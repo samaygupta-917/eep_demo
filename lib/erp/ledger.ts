@@ -19,6 +19,33 @@ export const WH = {
   transit: "WH-GIT",
 } as const;
 
+/**
+ * The grocery back store is split by how goods must be kept: a Frozen store, a Chilled store
+ * and a Dry store. Each grocery item lives in one of them (its back-store stock is that
+ * warehouse's stock); WH-GS still names the back store as a whole.
+ */
+export const ZONES = { frozen: "WH-FZ", chilled: "WH-CH", dry: "WH-DRY" } as const;
+export type Storage = keyof typeof ZONES;
+export const ZONE_LIST: { key: Storage; wh: string; name: string; address: string }[] = [
+  { key: "frozen", wh: ZONES.frozen, name: "Frozen Store (-18 °C)", address: "Block A, cold room 1" },
+  { key: "chilled", wh: ZONES.chilled, name: "Chilled Store (2-4 °C)", address: "Block A, cold room 2" },
+  { key: "dry", wh: ZONES.dry, name: "Dry Store", address: "Block A, ground floor" },
+];
+export const isZone = (wh: string) => wh === ZONES.frozen || wh === ZONES.chilled || wh === ZONES.dry;
+const FROZEN_GROUPS = new Set(["Meat", "Seafood", "Frozen"]);
+const CHILLED_GROUPS = new Set(["Dairy"]);
+/** how a grocery item must be kept: set on the item, else worked out from its group */
+export function storageOf(it: Rec): Storage {
+  if (it.storage === "frozen" || it.storage === "chilled" || it.storage === "dry") return it.storage;
+  const g = String(it.itemGroup ?? "");
+  if (FROZEN_GROUPS.has(g)) return "frozen";
+  if (CHILLED_GROUPS.has(g) || /juice|milk|yogurt|cheese|cream/i.test(String(it.itemName ?? "")))
+    return "chilled";
+  return "dry";
+}
+/** the warehouse a grocery item's back-store stock sits in */
+export const zoneOf = (it: Rec) => ZONES[storageOf(it)];
+
 /** store shelves (WH-S01…) and goods in transit hold any section; their stock lives in erp.bins */
 export const isOutsideWh = (wh: string) => wh === WH.transit || /^WH-S\d+$/.test(wh);
 const binKey = (code: string, wh: string) => `${code}|${wh}`;
@@ -380,7 +407,9 @@ export function legacyQty(d: ErpData, it: Rec, wh: string): number {
   if (it.section === "grocery") {
     const g = d.grocery.find((x) => x.id === it.refId);
     if (!g) return 0;
-    return wh === WH.groceryShelf ? g.shelfQty : wh === WH.groceryStore ? g.storeQty : 0;
+    if (wh === WH.groceryShelf) return g.shelfQty;
+    if (wh === WH.groceryStore) return g.storeQty;
+    return isZone(wh) && zoneOf(it) === wh ? g.storeQty : 0;
   }
   if (it.section === "bright-idea") {
     if (wh !== WH.bright) return 0;
@@ -401,6 +430,11 @@ export const totalItemQty = (d: ErpData, it: Rec) =>
 /** append a stock ledger row only (the quantity was already changed elsewhere) */
 export function recordSLE(d: ErpData, e: Omit<SLE, "id">) {
   if (!e.qty) return;
+  // grocery back-store stock is booked in the item's own store (frozen, chilled or dry)
+  if (e.warehouse === WH.groceryStore) {
+    const it = item(d, e.itemCode);
+    if (it?.section === "grocery") e = { ...e, warehouse: zoneOf(it) };
+  }
   d.erp.sle.push({ id: uid(), ...e });
 }
 
@@ -421,8 +455,11 @@ export interface StockMove {
 export function moveStock(d: ErpData, m: StockMove): string | null {
   const it = item(d, m.itemCode);
   if (!it) return `Item ${m.itemCode} not found`;
+  if (it.section === "grocery" && m.warehouse === WH.groceryStore) m = { ...m, warehouse: zoneOf(it) };
+  if (it.section === "grocery" && isZone(m.warehouse) && m.warehouse !== zoneOf(it))
+    return `${it.itemName} is kept in the ${whName(d, zoneOf(it))}, not the ${whName(d, m.warehouse)}`;
   const outside = isOutsideWh(m.warehouse);
-  if (!outside && !warehousesFor(it.section).includes(m.warehouse))
+  if (!outside && !warehousesFor(it.section).includes(m.warehouse) && !isZone(m.warehouse))
     return `${it.itemName} can't be stored in ${whName(d, m.warehouse)}`;
   if (!m.qty) return null;
   const have = legacyQty(d, it, m.warehouse);

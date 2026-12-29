@@ -10,7 +10,13 @@ import { CheckCircle2, PackageCheck, Plus, Send, ShoppingCart, Trash2, XCircle }
 import { useStore } from "@/lib/store";
 import type { POLine, POStatus, PurchaseOrder } from "@/lib/types";
 import { Field, Modal, NoAccess, PageHeader, StatCard, TabButtons, Table } from "@/components/ui";
-import { POStatusBadge, ReceivePOModal, Stars } from "@/components/PurchaseOrderParts";
+import {
+  POPartsList,
+  POSplitChips,
+  POStatusBadge,
+  ReceivePOModal,
+  Stars,
+} from "@/components/PurchaseOrderParts";
 import { poOverdue, poValue } from "@/lib/perf";
 import { storeById } from "@/lib/erp/stores";
 import { SECTION_META, addDays, fmtDate, fmtMoney, isLow, isoDate, today, totalQty, uid } from "@/lib/utils";
@@ -193,6 +199,7 @@ export default function PurchaseOrders() {
             <td className="td text-right tabular-nums">{fmtMoney(poValue(p))}</td>
             <td className="td">
               <POStatusBadge po={p} showDate={false} />
+              <POSplitChips po={p} />
             </td>
             <td className="td no-print text-right" onClick={(e) => e.stopPropagation()}>
               {p.status === "draft" && (
@@ -237,23 +244,11 @@ export default function PurchaseOrders() {
               <span>· Expected {fmtDate(view.expectedOn)}</span>
               {view.receivedOn && <span>· Delivered {fmtDate(view.receivedOn)}</span>}
             </div>
-            <div className="divide-y divide-slate-100 rounded-lg bg-slate-900/[0.035]">
-              {view.lines.map((l, i) => (
-                <div key={i} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                  <span className="tabular-nums text-slate-500">
-                    {l.receivedQty} of {l.qty} delivered
-                  </span>
-                  <span className="w-20 text-right tabular-nums">${l.unitPrice}</span>
-                  <span className="w-24 text-right font-medium tabular-nums">
-                    {fmtMoney(l.qty * l.unitPrice)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between px-3 py-2 text-sm font-semibold">
-                <span>Total</span>
-                <span className="tabular-nums">{fmtMoney(poValue(view))}</span>
-              </div>
+            {/* lines grouped by the warehouse that books them in */}
+            <POPartsList po={view} />
+            <div className="flex justify-between rounded-lg bg-slate-900/[0.035] px-3 py-2 text-sm font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{fmtMoney(poValue(view))}</span>
             </div>
             {view.rating && (
               <p className="flex items-center gap-2 text-sm text-slate-600">
