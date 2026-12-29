@@ -242,12 +242,14 @@ export function seedStores(d: ErpData, rnd: () => number) {
 
   /* history: opening stock, then a restock, then today's pipeline */
   storeList.forEach((_, s) =>
-    flow(s, 20, "Received", { byAdmin: true, notes: "Opening stock for the store" }),
+    flow(s, 34, "Received", { byAdmin: true, notes: "Opening stock for the store" }),
   );
+  // a mid-month restock too, now that the stores trade for a whole month
+  storeList.forEach((_, s) => flow(s, 23 - (s % 3), "Received"));
   storeList.forEach((_, s) => flow(s, 11 - (s % 3), s === 2 ? "Issues" : "Received"));
 
-  // store POS: a week of shifts
-  for (let n = 7; n >= 0; n--)
+  // store POS: two weeks of shifts
+  for (let n = 14; n >= 0; n--)
     storeList.forEach((_, s) => {
       if (n === 0 && s >= 4) return; // half the stores haven't opened their till yet today
       posShift(
@@ -255,7 +257,7 @@ export function seedStores(d: ErpData, rnd: () => number) {
         managers[s],
         `pos-s${String(s + 1).padStart(2, "0")}`,
         n,
-        n === 0 ? 2 : int(3, 6),
+        n === 0 ? 2 : int(2, 3),
         n !== 0,
         int,
         pick,
@@ -341,7 +343,7 @@ export function seedStores(d: ErpData, rnd: () => number) {
           "expense",
         );
     }
-    const stock = storeStock(d, st).filter((x) => x.qty > 3);
+    const stock = storeStock(d, st).filter((x) => x.qty > 0);
     const counted = Object.fromEntries(
       shuffle(stock)
         .slice(0, 8)
@@ -459,7 +461,9 @@ export function posShift(
     const stock = posItems(d, prof).filter((i) => !i.serial && i.stock >= 3 && i.price > 0);
     if (!stock.length) break;
     const chosen = [
-      ...new Map(Array.from({ length: int(1, 3) }, () => pick(stock)).map((l) => [l.code, l])).values(),
+      ...new Map(
+        Array.from({ length: pick([1, 1, 2, 2, 3, 3, 4, 5, 6]) }, () => pick(stock)).map((l) => [l.code, l]),
+      ).values(),
     ];
     const r = newRec(d, DOCTYPES["pos-invoice"], u, {
       posProfile: prof.name,
@@ -472,7 +476,7 @@ export function posShift(
         itemCode: l.code,
         itemName: l.name,
         uom: l.uom,
-        qty: l.uom === "kg" ? int(2, 5) : int(1, 2),
+        qty: l.uom === "kg" ? int(2, 5) : pick([1, 1, 1, 2, 2, 3]),
         rate: l.price,
         discountPct: 0,
         gstRate: l.gst,

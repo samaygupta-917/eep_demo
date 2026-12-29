@@ -5,7 +5,7 @@ import type { Rec, Row } from "@/lib/erp/types";
 import type { ErpData } from "@/lib/types";
 import { getRec } from "@/lib/erp/ledger";
 import { amountInWords } from "@/lib/erp/words";
-import type { VoucherKind } from "@/lib/erp/vouchers";
+import { docLocation, type VoucherKind } from "@/lib/erp/vouchers";
 import { fmtDate } from "@/lib/utils";
 
 const money = (n: number) =>
@@ -38,6 +38,7 @@ export default function InvoicePrint({ d, r, kind }: { d: ErpData; r: Rec; kind:
     ] as [string, unknown][]
   ).filter(([, v]) => v);
   const disc = (r.rows ?? []).some((x: Row) => x.discountPct);
+  const loc = docLocation(d, r);
   const terms: string =
     r.terms ||
     (kind.print === "TAX INVOICE"
@@ -95,6 +96,16 @@ export default function InvoicePrint({ d, r, kind }: { d: ErpData; r: Rec; kind:
                 <td>Date</td>
                 <td>{r.postingDate ? fmtDate(r.postingDate) : "-"}</td>
               </tr>
+              {loc && (
+                <tr>
+                  <td>{kind.party === "supplier" ? "Received at" : "Store / location"}</td>
+                  <td>
+                    <div className="inv-strong">{loc.name}</div>
+                    {loc.address && <div className="inv-small">{loc.address}</div>}
+                    {loc.phone && <div className="inv-small">{loc.phone}</div>}
+                  </td>
+                </tr>
+              )}
               {r.dueDate && (
                 <tr>
                   <td>Due date</td>

@@ -6,9 +6,9 @@ import type { Rec, Row } from "@/lib/erp/types";
 import type { ErpData } from "@/lib/types";
 import { creditOf } from "@/lib/erp/credit";
 import { getRec } from "@/lib/erp/ledger";
-import { NARRATION_KEYS, VOUCHER_LABELS, type VoucherKind } from "@/lib/erp/vouchers";
+import { NARRATION_KEYS, VOUCHER_LABELS, docLocation, type VoucherKind } from "@/lib/erp/vouchers";
 import { fmtDate } from "@/lib/utils";
-import { X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 
 const money = (n: number) =>
   (Number(n) || 0).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,6 +64,7 @@ export default function TallyVoucher({
   // left column: party (+ balance) then fields until both columns are about even
   const leftN = Math.max(0, Math.ceil((extra.length + 1 + (bal ? 1 : 0)) / 2) - 1 - (bal ? 1 : 0));
   const hasDisc = !!col("discountPct");
+  const loc = docLocation(d, r);
   const date = r.postingDate ? new Date(r.postingDate + "T00:00:00") : null;
 
   const cell = (k: string, i: number, row: Row) => {
@@ -140,6 +141,12 @@ export default function TallyVoucher({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          {loc && (
+            <span className="flex items-center gap-1.5 text-slate-600" title={loc.address}>
+              <MapPin size={14} className="tally-ink" />
+              <span className="font-medium">{loc.name}</span>
+            </span>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-slate-500">Date</span>
             <div className="w-40">

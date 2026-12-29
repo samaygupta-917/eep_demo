@@ -1,3 +1,7 @@
+import type { ErpData } from "../types";
+import type { Rec, Row } from "./types";
+import { getRec, recs } from "./ledger";
+
 // Documents shown as a Tally-style voucher on screen and printed as a proper document with the logo.
 
 export interface VoucherKind {
@@ -45,3 +49,29 @@ export const VOUCHER_LABELS: Record<string, string> = {
 
 /** the free-text box at the foot of the voucher */
 export const NARRATION_KEYS = ["remarks", "terms"];
+
+/**
+ * Where a document happens: the store (name, city, address, phone) for store counters and
+ * store stock locations, otherwise the warehouse the goods leave from or arrive in.
+ */
+export function docLocation(d: ErpData, r: Rec): { name: string; address?: string; phone?: string } | null {
+  const store = (s: Rec | undefined) =>
+    s
+      ? {
+          name: `${s.storeName ?? s.name}${s.city ? `, ${s.city}` : ""}`,
+          address: (s.address as string) || undefined,
+          phone: (s.phone as string) || undefined,
+        }
+      : null;
+  const prof = r.posProfile ? recs(d, "pos-profile").find((p) => p.name === r.posProfile) : undefined;
+  if (prof?.storeId) return store(getRec(d, "store", prof.storeId));
+  const wh = (prof?.warehouse as string) || (r.rows ?? []).find((x: Row) => x.warehouse)?.warehouse;
+  if (!wh) return null;
+  const byWh = recs(d, "store").find((s) => s.warehouse === wh);
+  if (byWh) return store(byWh);
+  const w = getRec(d, "warehouse", wh);
+  return {
+    name: (w?.warehouseName as string) ?? wh,
+    address: d.settings.firmAddress?.split("\n").join(", "),
+  };
+}

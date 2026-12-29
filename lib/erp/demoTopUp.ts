@@ -18,14 +18,15 @@ export function keepDemoFresh(d: ErpData, now = today()): number {
   const last = bills.reduce((m, b) => (b.postingDate > m ? b.postingDate : m), "");
   const todayStr = isoDate(now);
   if (last >= todayStr) return 0;
-  const gap = Math.min(30, Math.round((Date.parse(todayStr) - Date.parse(last)) / 864e5));
+  // at most two weeks: keeps the saved data within what the browser can store
+  const gap = Math.min(14, Math.round((Date.parse(todayStr) - Date.parse(last)) / 864e5));
   if (gap <= 0) return 0;
 
   // a repeatable "random" per day, so the same gap always fills the same way
   let seed = Number(todayStr.replace(/-/g, "")) % 2147483647;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const int = (a: number, b: number) => Math.floor(rnd() * (b - a + 1)) + a;
-  const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
+  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
   const at = (n: number, h: number, m = 0) => {
     const t = addDays(now, -n);
     t.setHours(h, m, 0, 0);
@@ -39,10 +40,14 @@ export function keepDemoFresh(d: ErpData, now = today()): number {
   for (const oe of recs(d, "pos-opening-entry").filter((x) => x.docstatus === 1 && x.status === "Open")) {
     const u = d.users.find((x) => x.name === oe.user || x.name === oe.cashier || x.name === oe.owner);
     const by = u ?? d.users.find((x) => x.role === "admin")!;
-    const c = newRec(d, DOCTYPES["pos-closing-entry"], by, { openingEntry: oe.name, postingDate: oe.postingDate });
+    const c = newRec(d, DOCTYPES["pos-closing-entry"], by, {
+      openingEntry: oe.name,
+      postingDate: oe.postingDate,
+    });
     DOCTYPES["pos-closing-entry"].compute!(d, c);
     c.payments = (c.payments ?? []).map((p: Row) => ({ ...p, counted: p.expected }));
-    const e = saveRec(d, DOCTYPES["pos-closing-entry"], c) ?? submitRec(d, DOCTYPES["pos-closing-entry"], c.id, by);
+    const e =
+      saveRec(d, DOCTYPES["pos-closing-entry"], c) ?? submitRec(d, DOCTYPES["pos-closing-entry"], c.id, by);
     if (e) fails.push(`close ${oe.name}: ${e}`);
   }
 
@@ -51,7 +56,10 @@ export function keepDemoFresh(d: ErpData, now = today()): number {
     { prof: "pos-bright", user: d.users.find((u) => u.name === "Ravi Kumar") },
     ...recs(d, "pos-profile")
       .filter((p) => p.storeId && !p.disabled)
-      .map((p) => ({ prof: p.id as string, user: d.users.find((u) => u.role === "store" && u.storeId === p.storeId) })),
+      .map((p) => ({
+        prof: p.id as string,
+        user: d.users.find((u) => u.role === "store" && u.storeId === p.storeId),
+      })),
   ];
   for (let n = gap - 1; n >= 0; n--)
     for (const c of counters) {

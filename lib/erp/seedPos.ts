@@ -82,11 +82,67 @@ export function seedPOS(d: ErpData, rnd: () => number) {
     );
     if (!oe) return;
     oe.periodStart = at(n, 9, int(0, 20)).toISOString();
+    // the weekly grocery delivery into the back store (bought on account, like any receipt)
+    if (prof.warehouse === WH.groceryShelf && n % 7 === 0) {
+      const sup = d.suppliers.find((x) => x.sections?.includes("grocery"));
+      const rows = posItems(d, { ...prof, warehouse: WH.groceryStore })
+        .filter((i) => !i.serial && i.stock < 40)
+        .slice(0, 15)
+        .map((i) => ({
+          itemCode: i.code,
+          qty: 80,
+          rate: Number(getRec(d, "item", i.code)?.valuationRate) || round2(i.price * 0.7),
+          warehouse: WH.groceryStore,
+        }));
+      if (sup && rows.length)
+        run(
+          "purchase-receipt",
+          newRec(d, DOCTYPES["purchase-receipt"], admin, {
+            supplier: sup.name,
+            postingDate: day(n),
+            supplierInvoiceNo: `WK-${day(n).replace(/-/g, "").slice(2)}`,
+            remarks: "Weekly grocery delivery",
+            rows,
+          }),
+          admin,
+        );
+    }
+    // morning shelf refill from the back store, so the grocery counter doesn't run dry
+    if (prof.warehouse === WH.groceryShelf) {
+      const back = new Map(
+        posItems(d, { ...prof, warehouse: WH.groceryStore }).map((i) => [i.code, i.stock]),
+      );
+      const rows = posItems(d, prof)
+        .filter((i) => !i.serial && i.stock < 12 && (back.get(i.code) ?? 0) >= 30)
+        .slice(0, 12)
+        .map((i) => ({
+          itemCode: i.code,
+          qty: 24,
+          sWarehouse: WH.groceryStore,
+          tWarehouse: WH.groceryShelf,
+        }));
+      if (rows.length)
+        run(
+          "stock-entry",
+          newRec(d, DOCTYPES["stock-entry"], u, {
+            purpose: "Material Transfer",
+            postingDate: day(n),
+            remarks: "Morning shelf refill",
+            rows,
+          }),
+          u,
+        );
+    }
     const made: Rec[] = [];
     for (let b = 0; b < bills; b++) {
       const stock = posItems(d, prof).filter((i) => !i.serial && i.stock >= 4 && i.price > 0);
       if (!stock.length) break;
-      const lines = Array.from({ length: int(1, prof.section === "grocery" ? 4 : 2) }, () => pick(stock));
+      // grocery baskets run from a single item to a full weekly shop; electrical ones stay small
+      const size =
+        prof.section === "grocery"
+          ? pick([1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8, 10])
+          : pick([1, 1, 1, 2, 2, 3]);
+      const lines = Array.from({ length: size }, () => pick(stock));
       const rows = [...new Map(lines.map((l) => [l.code, l])).values()].map((l) => ({
         itemCode: l.code,
         itemName: l.name,
@@ -157,9 +213,17 @@ export function seedPOS(d: ErpData, rnd: () => number) {
     if (done) done.periodEnd = at(n, 20, int(0, 30)).toISOString();
   };
 
-  for (let n = 10; n >= 1; n--) {
-    shift(n, n % 3 === 0 ? ravi : anita, "pos-grocery", int(5, 8), true);
-    if (n % 2 === 0) shift(n, ravi, "pos-bright", int(2, 4), true);
+  // a month of trading, busier at weekends, so the basket figures have history to compare
+  // (kept to a size the browser can still save)
+  // and the month before, quieter (one counter), so "vs the 30 days before" has something to compare
+  for (let n = 60; n >= 1; n--) {
+    const wk = [0, 6].includes(addDays(today(), -n).getDay()) ? 2 : 0;
+    if (n > 30) {
+      shift(n, n % 3 === 0 ? ravi : anita, "pos-grocery", int(2, 4) + (wk ? 1 : 0), true);
+      continue;
+    }
+    shift(n, n % 3 === 0 ? ravi : anita, "pos-grocery", int(4, 6) + wk, true);
+    if (n % 2 === 0) shift(n, ravi, "pos-bright", int(1, 3), true);
   }
   // Anita's shift is running right now
   shift(0, anita, "pos-grocery", 4, false);
