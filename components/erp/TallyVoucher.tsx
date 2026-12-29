@@ -131,7 +131,7 @@ export default function TallyVoucher({
         <span className="opacity-80">{d.settings.firmName}</span>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#c9d6dc] bg-[#e8f1f4] px-4 py-2.5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b tally-line-b tally-soft px-4 py-2.5">
         <div className="flex items-center gap-3">
           <span className="rounded bg-[#1f4e5f] px-3 py-1 text-sm font-bold text-white">{kind.type}</span>
           <span className="text-sm">
@@ -147,18 +147,18 @@ export default function TallyVoucher({
                 render(fld("postingDate")!, r.postingDate, (v) => setField("postingDate", v))}
             </div>
           </div>
-          {date && <b className="text-[#1f4e5f]">{DAYS[date.getDay()]}</b>}
+          {date && <b className="tally-ink">{DAYS[date.getDay()]}</b>}
         </div>
       </div>
 
-      <div className="grid gap-x-8 gap-y-0.5 border-b border-[#c9d6dc] bg-[#fbfaf3] px-4 py-3 text-sm lg:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-0.5 border-b tally-line-b tally-panel px-4 py-3 text-sm lg:grid-cols-2">
         <div>
           {top(party)}
           {bal && (
             <div className="tally-line text-xs">
               <span className="tally-lbl text-slate-500">Current balance</span>
               <span className="tally-colon">:</span>
-              <span className="tabular-nums font-semibold text-[#1f4e5f]">
+              <span className="tabular-nums font-semibold tally-ink">
                 {money(bal?.due ?? 0)} Dr
                 {bal && bal.overdue > 0 && (
                   <span className="ml-2 font-normal text-red-600">({money(bal.overdue)} overdue)</span>
@@ -178,7 +178,7 @@ export default function TallyVoucher({
       </div>
 
       {/* phones: one block per line instead of a squeezed grid */}
-      <div className="divide-y divide-slate-100 bg-white sm:hidden">
+      <div className="tally-grid divide-y divide-slate-100 sm:hidden">
         {lines.map((row, i) => {
           const blank = i === rows.length;
           return (
@@ -228,16 +228,16 @@ export default function TallyVoucher({
             <span className="tabular-nums">{money(t.amount)}</span>
           </div>
         ))}
-        <div className="flex justify-between border-y-2 border-[#1f4e5f]/50 bg-[#e8f1f4] px-3 py-2 font-bold">
+        <div className="flex justify-between border-y-2 tally-rule tally-soft px-3 py-2 font-bold">
           <span>Total · {(r.totalQty ?? 0).toLocaleString("en-CA")} qty</span>
           <span className="tabular-nums">${money(r.grandTotal)}</span>
         </div>
       </div>
 
-      <div className="hidden bg-white sm:block">
+      <div className="tally-grid hidden sm:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[#1f4e5f]/40 text-xs font-semibold text-[#1f4e5f]">
+            <tr className="border-b tally-rule text-xs font-semibold tally-ink">
               <th className="w-8 px-2 py-2 text-left">Sl</th>
               <th className="px-2 py-2 text-left">Name of Item</th>
               {col("warehouse") && (
@@ -309,7 +309,7 @@ export default function TallyVoucher({
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-y-2 border-[#1f4e5f]/50 bg-[#e8f1f4] font-bold">
+            <tr className="border-y-2 tally-rule tally-soft font-bold">
               <td />
               <td className="px-3 py-2" colSpan={col("warehouse") ? 2 : 1}>
                 Total
@@ -326,7 +326,7 @@ export default function TallyVoucher({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-2 bg-[#fbfaf3] px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-2 tally-panel px-4 py-3 text-sm">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           {narration && top(narration, narration === "terms" ? "Terms" : "Narration")}
         </div>

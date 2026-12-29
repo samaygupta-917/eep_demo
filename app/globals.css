@@ -1328,3 +1328,23 @@ button:focus-visible,
   font-weight: 600;
   color: #0f172a;
 }
+
+/* voucher colours: light by default, deep teal in the dark theme */
+.tally .tally-soft { background: #e8f1f4; }
+.tally .tally-panel { background: #fbfaf3; }
+.tally .tally-grid { background: #fff; }
+.tally .tally-ink { color: #1f4e5f; }
+.tally .tally-line-b { border-color: #c9d6dc; }
+.tally .tally-rule { border-color: rgba(31, 78, 95, 0.45); }
+.dark .tally .tally-soft { background: #1d3a45; }
+.dark .tally .tally-panel { background: #262c3b; }
+.dark .tally .tally-grid { background: #2d3344; }
+.dark .tally .tally-ink { color: #8fd3e8; }
+.dark .tally .tally-line-b { border-color: #3a4a57; }
+.dark .tally .tally-rule { border-color: rgba(143, 211, 232, 0.35); }
+.dark .tally .tally-lbl { color: #cbd5e1; }
+.dark .tally .input:focus,
+.dark .tally .input:focus-within { background: rgba(250, 204, 21, 0.14); border-color: #a1851f; }
+.dark .tally textarea.input { border-color: #475569; }
+.dark .tally .tally-row:hover { background: rgba(255, 255, 255, 0.03); }
+.dark .tally .tally-row:focus-within { background: rgba(250, 204, 21, 0.06); }

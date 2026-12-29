@@ -15,7 +15,8 @@ const files = [];
 const src = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 const re = /(?<![\w-])((?:hover:|focus:|group-hover:)?)(bg|text|border|divide|ring|from|to|via|placeholder)-(white|black|slate|gray|red|amber|emerald|green|blue|sky|violet|indigo|orange|rose|teal|cyan|yellow|purple)(?:-(\d{2,3}))?(?:\/(\[[\d.]+\]|\d{1,3}))?(?![\w-])/g;
 const set = new Set(); let m;
-while ((m = re.exec(src))) set.add(m[0]);
+// classes written as dark:… are already the dark look: leave them alone
+while ((m = re.exec(src))) if (src.slice(m.index - 5, m.index) !== "dark:") set.add(m[0]);
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${+a.toFixed(3)})`; };
 // "soft slate" palette: a calm, lifted dark theme (mid slate-indigo surfaces, off-white text), easy on the eyes
 const SURF = { white: "#363b51" };
@@ -54,7 +55,9 @@ for (const cls of [...set].sort()) {
   else if (col === "slate" || col === "gray") {
     if (shade == null) continue;
     if (prop === "bg") {
-      if (shade >= 800 && op < 1) val = `rgba(226,232,240,${+(op * 1.6).toFixed(3)})`; // subtle fills
+      // pop-up backdrops (slate-900 at 15 % or more) stay dark; faint tints become light tints
+      if (shade >= 800 && op >= 0.15 && op < 1) val = `rgba(8,10,18,${+Math.min(0.75, op + 0.15).toFixed(3)})`;
+      else if (shade >= 800 && op < 1) val = `rgba(226,232,240,${+(op * 1.6).toFixed(3)})`; // subtle fills
       else if (shade >= 800) continue; // dark chips stay dark
       else val = op < 1 ? hexA(slateDark[shade], op) : slateDark[shade];
     } else if (prop === "text" || prop === "placeholder") val = slateDark[shade];

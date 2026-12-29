@@ -36,10 +36,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* theme and row density before first paint, so there's no flash */}
+        {/* the app draws its own dark theme: browsers must not darken the light one themselves */}
+        <meta name="color-scheme" content="light dark" />
+        {/* theme and row density before first paint, so there's no flash.
+            No choice saved (or "system"): follow the computer's light / dark setting. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=JSON.parse(localStorage.getItem("erp-display-v1")||"{}");var c=document.documentElement.classList;if(d.theme==="dark")c.add("dark");if(d.density==="compact")c.add("density-compact")}catch(e){}`,
+            __html: `try{var d=JSON.parse(localStorage.getItem("erp-display-v1")||"{}");var c=document.documentElement.classList;var t=d.theme==="light"||d.theme==="dark"?d.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");if(t==="dark")c.add("dark");if(d.density==="compact")c.add("density-compact")}catch(e){}`,
           }}
         />
       </head>

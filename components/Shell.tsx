@@ -62,6 +62,7 @@ import {
   TrendingUp,
   Sun,
   Moon,
+  Monitor,
   CreditCard,
   Hourglass,
   Search,
@@ -525,25 +526,40 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
   const [palette, setPalette] = useState(false);
   const fullView = useMemo(() => isFullUrl(), [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   // (8, 10) display: light / dark theme and comfortable / compact rows, remembered on this computer
-  const [display, setDisplay] = useState<{ theme: "light" | "dark"; density: "comfortable" | "compact" }>({
-    theme: "light",
+  // theme "system" (the default) follows the computer's light / dark setting
+  const [display, setDisplay] = useState<{
+    theme: "light" | "dark" | "system";
+    density: "comfortable" | "compact";
+  }>({
+    theme: "system",
     density: "comfortable",
   });
+  const sysDark = () => typeof window !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = display.theme === "dark" || (display.theme === "system" && sysDark());
   const [displayOpen, setDisplayOpen] = useState(false);
   useEffect(() => {
     try {
       const d = JSON.parse(localStorage.getItem("erp-display-v1") ?? "{}");
       setDisplay({
-        theme: d.theme === "dark" ? "dark" : "light",
+        theme: d.theme === "dark" || d.theme === "light" ? d.theme : "system",
         density: d.density === "compact" ? "compact" : "comfortable",
       });
     } catch {}
   }, []);
+  // on "system", switch along when the computer changes between light and dark
+  useEffect(() => {
+    if (display.theme !== "system") return;
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => document.documentElement.classList.toggle("dark", mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [display.theme]);
   const setDisp = (patch: Partial<typeof display>) =>
     setDisplay((cur) => {
       const next = { ...cur, ...patch };
       const c = document.documentElement.classList;
-      c.toggle("dark", next.theme === "dark");
+      c.toggle("dark", next.theme === "dark" || (next.theme === "system" && sysDark()));
       c.toggle("density-compact", next.density === "compact");
       try {
         localStorage.setItem("erp-display-v1", JSON.stringify(next));
@@ -1601,7 +1617,7 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
               aria-label="Display settings"
               title="Theme and row density"
             >
-              {display.theme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
+              {isDark ? <Moon size={18} /> : <Sun size={18} />}
             </button>
             {displayOpen && (
               <>
@@ -1609,8 +1625,8 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                   <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Theme
                   </p>
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-900/[0.05] p-1">
-                    {(["light", "dark"] as const).map((t) => (
+                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-900/[0.05] p-1">
+                    {(["light", "dark", "system"] as const).map((t) => (
                       <button
                         key={t}
                         onClick={() => setDisp({ theme: t })}
@@ -1618,8 +1634,14 @@ export default function Shell({ portal, children }: { portal: Role; children: Re
                           display.theme === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
                         }`}
                       >
-                        {t === "light" ? <Sun size={14} /> : <Moon size={14} />}
-                        {t === "light" ? "Light" : "Dark"}
+                        {t === "light" ? (
+                          <Sun size={14} />
+                        ) : t === "dark" ? (
+                          <Moon size={14} />
+                        ) : (
+                          <Monitor size={14} />
+                        )}
+                        {t === "light" ? "Light" : t === "dark" ? "Dark" : "Auto"}
                       </button>
                     ))}
                   </div>
